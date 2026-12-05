@@ -3,7 +3,6 @@ package com.bonbon.backend.inputs;
 import java.math.BigDecimal;
 import java.util.Collections;
 
-import com.bonbon.backend.marketplace.servicearea.dto.ServiceAreaRequests;
 import com.bonbon.backend.payments.payment.dto.RefundRequests;
 import com.bonbon.backend.support.dto.ContactRequests;
 import com.bonbon.backend.support.dto.TicketRequests;
@@ -15,7 +14,7 @@ import static com.bonbon.backend.inputs.Inputs.verdict;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * UC-007 Thanh toán (the account a refund goes to), UC-025 Quản lý khu vực phục vụ and UC-030 Hỗ trợ khách (support ticket, contact
+ * UC-007 Thanh toán (the account a refund goes to) and UC-030 Hỗ trợ khách (support ticket, contact
  * form).
  */
 class SupportAndAdminInputTests {
@@ -34,24 +33,6 @@ class SupportAndAdminInputTests {
             """)
     void refundDestination(String id, String bank, String account, String name, String expected) {
         assertThat(verdict(new RefundRequests.Destination(bank, expand(account), name))).as(id).isEqualTo(expected);
-    }
-
-    @ParameterizedTest(name = "{0} -> {6}")
-    @CsvSource(delimiter = '|', textBlock = """
-            KV-01 | Vinhomes Smart City | 21.0035 | 105.7480 | 2.0  | 1.5  | OK
-            KV-02 | A                   | 21.0035 | 105.7480 | 2.0  | 1.5  | name
-            KV-03 | AB                  | 21.0035 | 105.7480 | 2.0  | 1.5  | OK
-            KV-04 | letters:101         | 21.0035 | 105.7480 | 2.0  | 1.5  | name
-            KV-05 | Khu A               | 5.9     | 105.7480 | 2.0  | 1.5  | centerLat
-            KV-06 | Khu A               | 21.0035 | 118.1    | 2.0  | 1.5  | centerLng
-            KV-07 | Khu A               | 21.0035 | 105.7480 | 0.05 | 1.5  | radiusKm
-            KV-08 | Khu A               | 21.0035 | 105.7480 | 50.1 | 1.5  | radiusKm
-            KV-09 | Khu A               | 21.0035 | 105.7480 | 2.25 | 1.5  | radiusKm
-            KV-10 | Khu A               | 21.0035 | 105.7480 | 2.0  | 0    | maxDeliveryRadiusKm
-            KV-11 | Khu A               | 21.0035 | 105.7480 | 50   | 50   | OK
-            """)
-    void serviceArea(String id, String name, Double lat, Double lng, BigDecimal radius, BigDecimal maxDelivery, String expected) {
-        assertThat(verdict(new ServiceAreaRequests.Save(expand(name), lat, lng, radius, maxDelivery, true))).as(id).isEqualTo(expected);
     }
 
     @ParameterizedTest(name = "{0} -> {4}")

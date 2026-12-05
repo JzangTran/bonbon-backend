@@ -21,7 +21,6 @@ public record ShopApplicationView(
         Integer firstIncompleteStep,
         List<StepState> steps,
         BigDecimal maxDeliveryRadiusKm,
-        ServiceAreaInfo serviceArea,
         Boolean acceptingOrders,
         Boolean openNow,
         ShopInfo shop,
@@ -31,10 +30,6 @@ public record ShopApplicationView(
         @Schema(description = "Tạm ngưng nhận đơn đến lúc này rồi tự mở lại; rỗng khi không tạm ngưng có hạn.") Instant pausedUntil,
         @Schema(description = "Lý do tạm ngưng quán đã chọn.") String pauseReason) {
 
-    /** The service area the shop's map point falls in; its limit is the largest delivery radius the shop may set. */
-    @Schema(name = "ShopServiceArea")
-    public record ServiceAreaInfo(java.util.UUID id, String name, BigDecimal maxDeliveryRadiusKm) {
-    }
 
     /** {@code missing} names the fields still needed for the step to be complete. */
     @Schema(name = "ShopApplicationStep")

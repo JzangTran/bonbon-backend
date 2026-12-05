@@ -82,9 +82,6 @@ public class Vendor {
 
     private Double lng;
 
-    @Column(name = "service_area_id")
-    private UUID serviceAreaId;
-
     @Column(name = "delivery_radius_km", precision = 4, scale = 1)
     private BigDecimal deliveryRadiusKm;
 
@@ -183,13 +180,7 @@ public class Vendor {
         this.wardCode = wardCode;
     }
 
-    public UUID getServiceAreaId() {
-        return serviceAreaId;
-    }
 
-    public void setServiceAreaId(UUID serviceAreaId) {
-        this.serviceAreaId = serviceAreaId;
-    }
 
     public Integer getProvinceCode() {
         return provinceCode;

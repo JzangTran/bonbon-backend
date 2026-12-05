@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 import com.bonbon.backend.common.exception.BusinessException;
 import com.bonbon.backend.common.geo.AdministrativeUnits;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
-import com.bonbon.backend.marketplace.servicearea.ServiceAreas;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -21,11 +20,9 @@ import org.springframework.stereotype.Component;
 class ShopAddressRules {
 
     private final AdministrativeUnits units;
-    private final ServiceAreas areas;
 
-    ShopAddressRules(AdministrativeUnits units, ServiceAreas areas) {
+    ShopAddressRules(AdministrativeUnits units) {
         this.units = units;
-        this.areas = areas;
     }
 
     /**
@@ -39,7 +36,6 @@ class ShopAddressRules {
         if (provinceCode == null && wardCode == null && lat == null && lng == null) {
             vendor.setAddress(null, null, null, null, null, null);
             vendor.setAddressUnits(null, null);
-            vendor.setServiceAreaId(null);
             vendor.setAddressDetail(detail);
             return !before.equals(signature(vendor));
         }
@@ -66,26 +62,10 @@ class ShopAddressRules {
         if ((lat == null) != (lng == null)) {
             errors.add(Map.of("field", "location", "message", "Vị trí trên bản đồ chưa đầy đủ."));
         }
-        // The area is looked up when the point is new, or the shop has none yet. A shop approved before areas existed that did not
-        // move keeps having none; one that moves must land inside an area.
-        boolean pointMoved = lat != null && lng != null && !(lat.equals(vendor.getLat()) && lng.equals(vendor.getLng()));
-        ServiceAreas.Area area = null;
-        if (errors.isEmpty() && lat != null && lng != null && (pointMoved || vendor.getServiceAreaId() == null)) {
-            area = areas.locate(lat, lng).orElse(null);
-            if (area == null && pointMoved) {
-                errors.add(Map.of("field", "location", "message", "Vị trí này nằm ngoài các khu vực bonbon đang phục vụ. Hãy chọn một vị trí khác."));
-            }
-        }
         if (!errors.isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Một số thông tin chưa hợp lệ.")
                     .withProperty("errors", errors);
         }
-        if (lat == null) {
-            vendor.setServiceAreaId(null);
-        } else if (area != null) {
-            vendor.setServiceAreaId(area.id());
-        }
-
         String formatted = String.join(", ", Stream.of(detail, ward == null ? null : ward.name(), province == null ? null : province.name())
                 .filter(s -> s != null && !s.isBlank()).toList());
         vendor.setAddress(null, formatted.isEmpty() ? null : formatted, ward == null ? null : ward.name(),
