@@ -2,8 +2,8 @@ package com.bonbon.backend.marketplace.merchant.service;
 
 import java.math.BigDecimal;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.settings.SystemSettingsService;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;

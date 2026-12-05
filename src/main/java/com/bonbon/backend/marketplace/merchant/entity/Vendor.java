@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.persistence.ActorType;
+import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.marketplace.merchant.ShopCommissionStanding;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
 import jakarta.persistence.CollectionTable;

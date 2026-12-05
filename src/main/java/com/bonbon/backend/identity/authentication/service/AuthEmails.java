@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.service;
 
-import com.bonbon.backend.common.mail.EmailSender;
-import com.bonbon.backend.common.mail.EmailSender.EmailMessage;
+import com.bonbon.backend.shared.mail.EmailSender;
+import com.bonbon.backend.shared.mail.EmailSender.EmailMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;

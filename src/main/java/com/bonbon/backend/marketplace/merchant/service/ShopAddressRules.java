@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.geo.AdministrativeUnits;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.geo.AdministrativeUnits;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;

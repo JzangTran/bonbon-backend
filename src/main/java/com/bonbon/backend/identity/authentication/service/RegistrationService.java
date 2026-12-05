@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication.service;
 
-import com.bonbon.backend.common.validation.PasswordPolicy;
+import com.bonbon.backend.shared.validation.PasswordPolicy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -12,12 +12,12 @@ import com.bonbon.backend.identity.authentication.dto.RegisterResponse;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
-import com.bonbon.backend.common.security.CaptchaVerifier;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.settings.SystemSettingsService;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.security.CaptchaVerifier;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.settings.SystemSettingsService;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.legal.DocumentType;
 import com.bonbon.backend.identity.legal.LegalConsentService;
 import org.springframework.dao.DataIntegrityViolationException;

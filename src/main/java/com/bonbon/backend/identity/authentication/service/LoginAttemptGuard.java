@@ -3,8 +3,8 @@ package com.bonbon.backend.identity.authentication.service;
 import java.time.Duration;
 import java.util.Locale;
 
-import com.bonbon.backend.common.ratelimit.RateLimiter;
-import com.bonbon.backend.common.settings.SystemSettingsService;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.settings.SystemSettingsService;
 import org.springframework.stereotype.Component;
 
 /**

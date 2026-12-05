@@ -3,9 +3,9 @@ package com.bonbon.backend.inputs;
 import java.math.BigDecimal;
 import java.util.Collections;
 
-import com.bonbon.backend.payments.payment.dto.RefundRequests;
-import com.bonbon.backend.support.dto.ContactRequests;
-import com.bonbon.backend.support.dto.TicketRequests;
+import com.bonbon.backend.commerce.payment.dto.RefundRequests;
+import com.bonbon.backend.engagement.support.dto.ContactRequests;
+import com.bonbon.backend.engagement.support.dto.TicketRequests;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 

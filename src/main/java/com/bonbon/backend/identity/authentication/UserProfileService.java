@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication;
 
-import com.bonbon.backend.common.validation.PasswordPolicy;
+import com.bonbon.backend.shared.validation.PasswordPolicy;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
@@ -9,7 +9,7 @@ import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.service.TokenService;
 import com.bonbon.backend.identity.authentication.service.TokenService.TokenPair;
-import com.bonbon.backend.common.exception.BusinessException;
+import com.bonbon.backend.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

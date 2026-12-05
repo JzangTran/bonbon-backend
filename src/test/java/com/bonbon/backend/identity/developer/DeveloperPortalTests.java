@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.common.mail.EmailSender;
+import com.bonbon.backend.shared.mail.EmailSender;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
@@ -70,7 +70,7 @@ class DeveloperPortalTests {
     String tag;
 
     @Autowired
-    com.bonbon.backend.common.ratelimit.RateLimiter limiter;
+    com.bonbon.backend.shared.ratelimit.RateLimiter limiter;
 
     @BeforeEach
     void setUp() {

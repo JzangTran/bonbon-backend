@@ -1,14 +1,14 @@
 package com.bonbon.backend.identity.account.controller;
 
-import com.bonbon.backend.common.validation.VnPhone;
-import com.bonbon.backend.common.validation.PersonName;
+import com.bonbon.backend.shared.validation.VnPhone;
+import com.bonbon.backend.shared.validation.PersonName;
 import java.time.Instant;
 
 import com.bonbon.backend.identity.authentication.IssuedSession;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.UserProfileService;
 import com.bonbon.backend.identity.authentication.UserProfileService.Profile;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -21,8 +21,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 

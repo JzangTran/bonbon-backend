@@ -3,8 +3,8 @@ package com.bonbon.backend.marketplace.merchant.service;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.ShopAutoReplies;
 import com.bonbon.backend.marketplace.merchant.dto.ShopProfileRequests;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;

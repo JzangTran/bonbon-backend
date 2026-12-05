@@ -11,7 +11,7 @@ import com.bonbon.backend.identity.authentication.service.PasswordRecoveryServic
 import com.bonbon.backend.identity.authentication.service.SessionService;
 import com.bonbon.backend.identity.authentication.service.TokenService;
 import com.bonbon.backend.identity.authentication.service.TokenService.TokenPair;
-import com.bonbon.backend.common.exception.BusinessException;
+import com.bonbon.backend.shared.exception.BusinessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;

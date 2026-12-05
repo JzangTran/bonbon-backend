@@ -10,10 +10,10 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.storage.ObjectStorage;
-import com.bonbon.backend.common.storage.ObjectStorage.Visibility;
-import com.bonbon.backend.common.storage.ValidatedFile;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.storage.ObjectStorage;
+import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
+import com.bonbon.backend.shared.storage.ValidatedFile;
 import com.bonbon.backend.marketplace.category.dto.DisplayCategoryViews;
 import com.bonbon.backend.marketplace.category.entity.Category;
 import com.bonbon.backend.marketplace.category.entity.DisplayCategory;

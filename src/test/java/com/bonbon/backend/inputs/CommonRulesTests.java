@@ -1,12 +1,12 @@
 package com.bonbon.backend.inputs;
 
-import com.bonbon.backend.common.validation.KnownBank;
-import com.bonbon.backend.common.validation.PasswordPolicy;
-import com.bonbon.backend.common.validation.PersonName;
-import com.bonbon.backend.common.validation.RealEmail;
-import com.bonbon.backend.common.validation.VnIdNumber;
-import com.bonbon.backend.common.validation.VnPhone;
-import com.bonbon.backend.common.validation.VnPhoneValidator;
+import com.bonbon.backend.shared.validation.KnownBank;
+import com.bonbon.backend.shared.validation.PasswordPolicy;
+import com.bonbon.backend.shared.validation.PersonName;
+import com.bonbon.backend.shared.validation.RealEmail;
+import com.bonbon.backend.shared.validation.VnIdNumber;
+import com.bonbon.backend.shared.validation.VnPhone;
+import com.bonbon.backend.shared.validation.VnPhoneValidator;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 

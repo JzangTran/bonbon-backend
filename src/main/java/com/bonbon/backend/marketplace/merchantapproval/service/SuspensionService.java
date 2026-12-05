@@ -7,9 +7,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.settings.SystemSettingsService;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.ShopApplications;
 import com.bonbon.backend.marketplace.merchant.ShopOrdering;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;

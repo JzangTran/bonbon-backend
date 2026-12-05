@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.dto;
 
-import com.bonbon.backend.common.validation.RealEmail;
-import com.bonbon.backend.common.validation.PersonName;
+import com.bonbon.backend.shared.validation.RealEmail;
+import com.bonbon.backend.shared.validation.PersonName;
 import java.util.Set;
 import java.util.UUID;
 

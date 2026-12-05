@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication.service;
 
-import com.bonbon.backend.common.validation.PasswordPolicy;
+import com.bonbon.backend.shared.validation.PasswordPolicy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
@@ -11,8 +11,8 @@ import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.PasswordResetTokenRepository;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.service.AuthEmails.PasswordLinkRequested;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;

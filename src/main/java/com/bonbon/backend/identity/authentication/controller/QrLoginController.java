@@ -2,12 +2,12 @@ package com.bonbon.backend.identity.authentication.controller;
 
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
-import com.bonbon.backend.common.persistence.ActorType;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
+import com.bonbon.backend.shared.persistence.ActorType;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Inspect;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Poll;

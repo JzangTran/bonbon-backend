@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Inspect;

@@ -7,14 +7,14 @@ import java.util.List;
 import java.util.UUID;
 
 import com.bonbon.backend.identity.account.dto.GeoViews;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.geo.AdministrativeUnits;
-import com.bonbon.backend.common.geo.Geocoder;
-import com.bonbon.backend.common.geo.PlaceDetail;
-import com.bonbon.backend.common.geo.PlaceSuggestion;
-import com.bonbon.backend.common.geo.RoutePlanner;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
-import com.bonbon.backend.common.settings.SystemSettingsService;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.geo.AdministrativeUnits;
+import com.bonbon.backend.shared.geo.Geocoder;
+import com.bonbon.backend.shared.geo.PlaceDetail;
+import com.bonbon.backend.shared.geo.PlaceSuggestion;
+import com.bonbon.backend.shared.geo.RoutePlanner;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.settings.SystemSettingsService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 

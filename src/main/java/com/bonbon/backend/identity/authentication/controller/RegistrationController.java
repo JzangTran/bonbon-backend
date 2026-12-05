@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication.controller;
 
-import com.bonbon.backend.common.validation.RealEmail;
+import com.bonbon.backend.shared.validation.RealEmail;
 import java.util.Optional;
 
 import com.bonbon.backend.identity.authentication.dto.EmailRequest;
@@ -9,8 +9,8 @@ import com.bonbon.backend.identity.authentication.dto.RegisterResponse;
 import com.bonbon.backend.identity.authentication.dto.StatusResponse;
 import com.bonbon.backend.identity.authentication.service.EmailVerificationService;
 import com.bonbon.backend.identity.authentication.service.RegistrationService;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.web.ClientContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,8 +26,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Schema;

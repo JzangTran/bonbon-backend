@@ -3,9 +3,9 @@ package com.bonbon.backend.identity.sellerteam.service;
 import java.security.SecureRandom;
 import java.time.Duration;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.mail.EmailSender;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.mail.EmailSender;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.identity.authentication.service.SecureTokens;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

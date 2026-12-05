@@ -5,7 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.common.security.TokenRevocationCheck;
+import com.bonbon.backend.shared.security.TokenRevocationCheck;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +35,7 @@ class AccessTokenRevocationCheck implements TokenRevocationCheck {
         }
         UUID userId = UUID.fromString(jwt.getSubject());
         // a seller-team console without a shop has no user behind it; TeamTokenRevocationCheck covers the team principal
-        if (jwt.getSubject().equals(jwt.getClaimAsString(com.bonbon.backend.common.security.CurrentPrincipal.CLAIM_TEAM))) {
+        if (jwt.getSubject().equals(jwt.getClaimAsString(com.bonbon.backend.shared.security.CurrentPrincipal.CLAIM_TEAM))) {
             return false;
         }
         Instant validAfter = store.cachedValidAfter(userId).orElseGet(() -> loadAndCache(userId));

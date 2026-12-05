@@ -3,9 +3,9 @@ package com.bonbon.backend.marketplace.merchant.service;
 import java.time.Duration;
 import java.time.Instant;
 
-import com.bonbon.backend.common.crypto.FieldCipher;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.crypto.FieldCipher;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.PayoutAccountChanged;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationView;
 import com.bonbon.backend.marketplace.merchant.dto.ShopProfileRequests;

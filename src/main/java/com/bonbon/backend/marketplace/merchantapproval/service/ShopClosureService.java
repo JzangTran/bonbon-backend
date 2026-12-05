@@ -3,8 +3,8 @@ package com.bonbon.backend.marketplace.merchantapproval.service;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.ShopApplications;
 import com.bonbon.backend.marketplace.merchant.ShopClosureChanged;
 import com.bonbon.backend.marketplace.merchantapproval.ClosureTally;

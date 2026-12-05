@@ -3,9 +3,9 @@ package com.bonbon.backend.identity.sellerteam.controller;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.identity.sellerteam.dto.TeamDtos;
 import com.bonbon.backend.identity.sellerteam.service.TeamAccountService;
 import com.bonbon.backend.identity.sellerteam.service.TeamLinkService;

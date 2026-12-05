@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.legal.entity.ConsentRecord;
 import com.bonbon.backend.identity.legal.entity.LegalDocument;
 import com.bonbon.backend.identity.legal.repository.ConsentRecordRepository;
