@@ -71,10 +71,13 @@ public class OrderService {
     private final OnlinePayments payments;
     private final OrderSettings orderSettings;
     private final TransactionTemplate tx;
+    private final com.bonbon.backend.identity.authentication.AccountLinks accounts;
 
     OrderService(OrderRepository orders, OrderStatusHistoryRepository history, ShopOrdering shops, ShopVouchers vouchers, DeliveryAddresses addresses,
             CategoryCatalog categories, SystemSettingsService settings, OrderTransitions transitions,
-            ReviewRepository reviews, OnlinePayments payments, OrderSettings orderSettings, PlatformTransactionManager transactions) {
+            ReviewRepository reviews, OnlinePayments payments, OrderSettings orderSettings, PlatformTransactionManager transactions,
+            com.bonbon.backend.identity.authentication.AccountLinks accounts) {
+        this.accounts = accounts;
         this.orders = orders;
         this.history = history;
         this.shops = shops;
@@ -123,7 +126,8 @@ public class OrderService {
         if (!shop.open()) {
             throw BusinessException.conflict("SHOP_CLOSED", "Quán đang đóng cửa hoặc tạm ngưng nhận đơn.");
         }
-        if (shop.ownerUserId().equals(customerId)) {
+        // the seller account is separate from the customer account, so the same email or a linked account counts as the owner
+        if (accounts.samePerson(shop.ownerUserId(), customerId)) {
             throw BusinessException.conflict("CANNOT_ORDER_OWN_SHOP", "Bạn không thể đặt món từ quán của chính mình.");
         }
         int maxOpen = settings.getInt(MAX_OPEN_ORDERS_KEY, 3);

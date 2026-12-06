@@ -59,15 +59,14 @@ public class AdminAccountService {
 
     /**
      * Creates an administrator without a password (email trusted, so already verified) and emails a
-     * set-your-password link. Email is unique across every role.
+     * set-your-password link. An administrator account is separate from any customer or seller account of the same email.
      */
     @Transactional
     public UUID createAdmin(String email, String name) {
-        if (users.findByEmail(email.trim()).isPresent()) {
+        if (users.findByEmailAndType(email.trim(), Role.ADMIN).isPresent()) {
             throw emailTaken();
         }
-        User admin = new User(email.trim(), null, name.trim());
-        admin.addRole(Role.ADMIN);
+        User admin = new User(email.trim(), null, name.trim(), Role.ADMIN);
         admin.markEmailVerified();
         try {
             admin = users.saveAndFlush(admin);
@@ -84,8 +83,7 @@ public class AdminAccountService {
         if (users.existsWithRole(Role.ADMIN)) {
             return false;
         }
-        User admin = new User(email.trim(), passwords.encode(password), "Quản trị viên");
-        admin.addRole(Role.ADMIN);
+        User admin = new User(email.trim(), passwords.encode(password), "Quản trị viên", Role.ADMIN);
         admin.markEmailVerified();
         users.save(admin);
         return true;

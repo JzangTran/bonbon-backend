@@ -38,29 +38,36 @@ class IdentitySchemaTests {
     JdbcClient jdbc;
 
     @Test
-    void userWithRolesRoundTrips() {
-        User user = new User("lan@example.com", "hash", "Lan");
-        user.addRole(Role.CUSTOMER);
-        user.addRole(Role.SELLER);
-        users.saveAndFlush(user);
+    void oneEmailHoldsASeparateAccountPerRole() {
+        users.saveAndFlush(new User("lan@example.com", "hash-customer", "Lan", Role.CUSTOMER));
+        users.saveAndFlush(new User("LAN@example.com", "hash-seller", "Lan", Role.SELLER));
 
-        User found = users.findByEmail("LAN@Example.com").orElseThrow();
-        assertThat(found.getRoles()).containsExactlyInAnyOrder(Role.CUSTOMER, Role.SELLER);
-        assertThat(found.isEmailVerified()).isFalse();
-        assertThat(found.getTokensValidAfter()).isNotNull();
+        assertThat(users.findAllByEmail("LAN@Example.com")).extracting(User::getAccountType)
+                .containsExactly(Role.CUSTOMER, Role.SELLER);
+        User seller = users.findByEmailAndType("lan@example.com", Role.SELLER).orElseThrow();
+        assertThat(seller.getRoles()).containsExactly(Role.SELLER);
+        assertThat(seller.getPasswordHash()).isEqualTo("hash-seller");
+        assertThat(seller.isEmailVerified()).isFalse();
+        assertThat(seller.getTokensValidAfter()).isNotNull();
     }
 
     @Test
-    void emailIsUniqueIgnoringCase() {
-        users.saveAndFlush(new User("minh@example.com", "hash", "Minh"));
-        assertThatThrownBy(() -> users.saveAndFlush(new User("MINH@example.com", "hash", "Minh 2")))
+    void anAccountNeverHoldsBothCustomerAndSeller() {
+        User user = new User("mai@example.com", "hash", "Mai", Role.CUSTOMER);
+        assertThatThrownBy(() -> user.addRole(Role.SELLER)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void emailIsUniquePerAccountTypeIgnoringCase() {
+        users.saveAndFlush(new User("minh@example.com", "hash", "Minh", Role.CUSTOMER));
+        assertThatThrownBy(() -> users.saveAndFlush(new User("MINH@example.com", "hash", "Minh 2", Role.CUSTOMER)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void adminCannotHoldAnotherRole() {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO users (id, email, name) VALUES (:id, 'admin@example.com', 'Admin')")
+        jdbc.sql("INSERT INTO users (id, email, name, account_type) VALUES (:id, 'admin@example.com', 'Admin', 'ADMIN')")
                 .param("id", id).update();
         jdbc.sql("INSERT INTO user_roles (user_id, role) VALUES (:id, 'ADMIN')").param("id", id).update();
 
@@ -72,7 +79,7 @@ class IdentitySchemaTests {
     @Test
     void sellerCannotBecomeAdmin() {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO users (id, email, name) VALUES (:id, 'shop@example.com', 'Shop')")
+        jdbc.sql("INSERT INTO users (id, email, name, account_type) VALUES (:id, 'shop@example.com', 'Shop', 'SELLER')")
                 .param("id", id).update();
         jdbc.sql("INSERT INTO user_roles (user_id, role) VALUES (:id, 'SELLER')").param("id", id).update();
 

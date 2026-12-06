@@ -11,7 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface PushDeviceRepository extends JpaRepository<PushDevice, UUID> {
 
-    Optional<PushDevice> findByKindAndToken(String kind, String token);
+    List<PushDevice> findByKindAndToken(String kind, String token);
 
     @Query("select d from PushDevice d where d.userId = :userId and d.status = 'ACTIVE'")
     List<PushDevice> findActiveByUser(@Param("userId") UUID userId);

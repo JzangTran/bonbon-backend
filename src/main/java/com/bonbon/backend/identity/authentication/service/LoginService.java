@@ -2,7 +2,7 @@ package com.bonbon.backend.identity.authentication.service;
 
 import java.time.Instant;
 import java.util.EnumSet;
-import java.util.Optional;
+import java.util.List;
 import java.util.Set;
 
 import com.bonbon.backend.identity.authentication.Role;
@@ -21,8 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Customer/Seller sign-in (flows/authentication/login-email-password.md), role selection for identities
- * holding both roles, and switching the active role (switch-role.md). Admins sign in elsewhere.
+ * Customer and seller sign-in (flows/authentication/login-email-password.md). One email may hold a customer account and a seller
+ * account with passwords of their own; the request names which one, and a session switches only to a linked account
+ * (flows/authentication/link-accounts.md). Admins sign in elsewhere.
  */
 @Service
 public class LoginService {
@@ -34,68 +35,66 @@ public class LoginService {
     private final LoginAttemptGuard guard;
     private final CaptchaVerifier captcha;
     private final TokenService tokens;
-    private final RoleSelectionStore roleSelections;
+    private final AccountLinkStore links;
     private final com.bonbon.backend.identity.authentication.AccountLifecycle lifecycle;
 
     LoginService(UserRepository users, PasswordEncoder passwords, LoginAttemptGuard guard, CaptchaVerifier captcha,
-            TokenService tokens, RoleSelectionStore roleSelections, com.bonbon.backend.identity.authentication.AccountLifecycle lifecycle) {
+            TokenService tokens, AccountLinkStore links, com.bonbon.backend.identity.authentication.AccountLifecycle lifecycle) {
         this.users = users;
         this.passwords = passwords;
         this.guard = guard;
         this.captcha = captcha;
         this.tokens = tokens;
-        this.roleSelections = roleSelections;
+        this.links = links;
         this.lifecycle = lifecycle;
     }
 
     @Transactional
-    public LoginResponse login(String email, String password, String captchaToken, String ip) {
-        User user = authenticate(email, password, captchaToken, ip, APP_ROLES);
-        return complete(user, null, Instant.now());
+    public LoginResponse login(String email, String password, String captchaToken, String ip, Role role) {
+        if (role != null && !APP_ROLES.contains(role)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ROLE", "Chỉ đăng nhập được tài khoản khách hàng hoặc bán hàng ở đây.");
+        }
+        User user = authenticate(email, password, captchaToken, ip, role == null ? APP_ROLES : EnumSet.of(role));
+        return complete(user, Instant.now());
+    }
+
+    /** Ends any successful sign-in of a customer or seller account: tokens for that account's role. */
+    LoginResponse complete(User user, Instant authTime) {
+        // Signing in during the grace period of a deletion cancels it (delete-account.md step 4).
+        boolean restored = lifecycle.restoreIfPending(user.getId());
+        Role role = user.getAccountType();
+        if (!APP_ROLES.contains(role)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "ROLE_NOT_HELD", "Tài khoản không có vai trò này.");
+        }
+        return LoginResponse.signedIn(TokenResponse.of(tokens.issue(user, role, authTime)), links.summary(user, role), restored);
     }
 
     /**
-     * Ends any successful sign-in: tokens for {@code requested} (already held) or the only app role, otherwise
-     * a role-selection step.
+     * Issues tokens for the linked account holding {@code role} (or this account again when it is its own role); the current
+     * session is left alone. The linked account signs in with the same authentication time.
      */
-    LoginResponse complete(User user, Role requested, Instant authTime) {
-        // Signing in during the grace period of a deletion cancels it (delete-account.md step 4).
-        boolean restored = lifecycle.restoreIfPending(user.getId());
-        Set<Role> roles = EnumSet.copyOf(user.getRoles());
-        roles.retainAll(APP_ROLES);
-        if (requested == null && roles.size() > 1) {
-            return LoginResponse.selectRole(roles, roleSelections.create(user.getId(), authTime), restored);
-        }
-        Role role = requested != null ? requested : roles.iterator().next();
-        requireRole(user, role);
-        return LoginResponse.signedIn(TokenResponse.of(tokens.issue(user, role, authTime)), UserSummary.of(user, role), restored);
-    }
-
-    @Transactional
-    public LoginResponse selectRole(String roleToken, Role role) {
-        RoleSelectionStore.PendingSelection pending = Optional.ofNullable(roleToken).flatMap(roleSelections::consume)
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ROLE_TOKEN",
-                        "Phiên chọn vai trò đã hết hạn, vui lòng đăng nhập lại."));
-        User user = users.findById(pending.userId()).orElseThrow();
-        requireRole(user, role);
-        return LoginResponse.signedIn(TokenResponse.of(tokens.issue(user, role, pending.authTime())), UserSummary.of(user, role));
-    }
-
-    /** Issues tokens for the other role; the current session is left alone (one active role is a UI rule). */
     @Transactional
     public LoginResponse switchRole(Jwt current, Role role) {
         CurrentPrincipal principal = CurrentPrincipal.from(current);
-        User user = users.findById(principal.id()).orElseThrow();
-        requireRole(user, role);
+        User me = users.findById(principal.id()).orElseThrow();
+        User target = me.getAccountType() == role ? me : links.linkedUser(me.getId())
+                .filter(other -> other.getAccountType() == role)
+                .orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "ACCOUNT_NOT_LINKED",
+                        "Tài khoản này chưa liên kết với tài khoản " + AccountLinkService.label(role) + "."));
+        if (!APP_ROLES.contains(role) || !target.isEmailVerified()) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "ROLE_NOT_HELD", "Tài khoản không có vai trò này.");
+        }
         Object claim = current.getClaims().get(CurrentPrincipal.CLAIM_AUTH_TIME);
         Instant authTime = claim instanceof Number n ? Instant.ofEpochSecond(n.longValue())
                 : claim instanceof Instant i ? i : Instant.now();
-        return LoginResponse.signedIn(TokenResponse.of(tokens.issue(user, role, authTime)), UserSummary.of(user, role));
+        lifecycle.restoreIfPending(target.getId());
+        return LoginResponse.signedIn(TokenResponse.of(tokens.issue(target, role, authTime)), links.summary(target, role));
     }
 
     /**
-     * Shared password check behind the brute-force guard. Unknown email, wrong password, a role outside
-     * {@code allowedRoles} and an account without a password all give the same answer.
+     * Shared password check behind the brute-force guard, over the accounts of this email holding one of {@code allowedRoles}.
+     * Unknown email, wrong password, a role outside {@code allowedRoles} and an account without a password all give the same
+     * answer. When the password opens two accounts (both set to the same password) the caller has to name the role.
      */
     public User authenticate(String email, String password, String captchaToken, String ip, Set<Role> allowedRoles) {
         String normalized = email.trim();
@@ -103,25 +102,26 @@ public class LoginService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "CAPTCHA_REQUIRED",
                     "Vui lòng xác nhận bạn không phải robot.");
         }
-        Optional<User> found = users.findByEmail(normalized)
+        List<User> matched = users.findAllByEmail(normalized).stream()
                 .filter(u -> u.getRoles().stream().anyMatch(allowedRoles::contains))
-                .filter(User::hasPassword);
-        if (found.isEmpty() || !passwords.matches(password, found.get().getPasswordHash())) {
+                .filter(User::hasPassword)
+                .filter(u -> passwords.matches(password, u.getPasswordHash()))
+                .toList();
+        if (matched.isEmpty()) {
             guard.recordFailure(normalized, ip);
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
         }
-        User user = found.get();
         guard.recordSuccess(normalized, ip);
+        if (matched.size() > 1) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ROLE_REQUIRED",
+                    "Email này có cả tài khoản khách hàng và tài khoản bán hàng. Hãy chọn tài khoản muốn đăng nhập.")
+                    .withProperty("roles", matched.stream().map(u -> u.getAccountType().name()).sorted().toList());
+        }
+        User user = matched.get(0);
         if (!user.isEmailVerified()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
                     "Email chưa được xác thực. Hãy mở liên kết trong email hoặc yêu cầu gửi lại.");
         }
         return user;
-    }
-
-    private static void requireRole(User user, Role role) {
-        if (role == Role.ADMIN || !user.hasRole(role)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "ROLE_NOT_HELD", "Tài khoản không có vai trò này.");
-        }
     }
 }

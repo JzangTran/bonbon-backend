@@ -56,6 +56,11 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Set<Role> roles = EnumSet.noneOf(Role.class);
 
+    /** Which of the per-role accounts of this email this is; one email holds at most one account of each type. */
+    @Column(name = "account_type", nullable = false, updatable = false, columnDefinition = "text")
+    @Enumerated(EnumType.STRING)
+    private Role accountType;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -71,6 +76,13 @@ public class User {
         this.name = name;
     }
 
+    /** A new account of {@code type}, already holding that role. */
+    public User(String email, String passwordHash, String name, Role type) {
+        this(email, passwordHash, name);
+        addRole(type);
+        this.accountType = type;
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
@@ -78,6 +90,11 @@ public class User {
         updatedAt = now;
         if (tokensValidAfter == null) {
             tokensValidAfter = now;
+        }
+        if (accountType == null) {
+            accountType = roles.contains(Role.ADMIN) ? Role.ADMIN
+                    : roles.contains(Role.CUSTOMER) ? Role.CUSTOMER
+                    : roles.contains(Role.SELLER) ? Role.SELLER : Role.DEVELOPER;
         }
     }
 
@@ -160,8 +177,25 @@ public class User {
         return roles.contains(role);
     }
 
+    /**
+     * The customer and seller roles each live in an account of their own (linked accounts switch between them), so an
+     * account never holds both. DEVELOPER may sit beside either for accounts approved before the split.
+     */
     public void addRole(Role role) {
+        Role other = role == Role.CUSTOMER ? Role.SELLER : role == Role.SELLER ? Role.CUSTOMER : null;
+        if (other != null && (roles.contains(other) || accountType == other)) {
+            throw new IllegalStateException("a " + other + " account cannot also hold " + role);
+        }
         roles.add(role);
+    }
+
+    public Role getAccountType() {
+        if (accountType != null) {
+            return accountType;
+        }
+        return roles.contains(Role.ADMIN) ? Role.ADMIN
+                : roles.contains(Role.CUSTOMER) ? Role.CUSTOMER
+                : roles.contains(Role.SELLER) ? Role.SELLER : Role.DEVELOPER;
     }
 
     public void removeRole(Role role) {

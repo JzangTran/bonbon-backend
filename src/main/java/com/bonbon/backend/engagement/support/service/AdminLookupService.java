@@ -65,7 +65,7 @@ public class AdminLookupService {
             orders.byNumber(number(code)).ifPresent(o -> found.add(new AdminOrderLine(o.id(), o.number(), o.status(), o.shopName(), o.grandTotal(), o.placedAt())));
         } else if (!blank(customerEmail)) {
             query = customerEmail.strip();
-            customers.byEmail(query).filter(a -> !a.roles().contains("ADMIN")).ifPresent(a -> found.addAll(orders.ofCustomer(a.id(), CAP)));
+            customers.byEmail(query).stream().filter(a -> a.roles().contains("CUSTOMER")).forEach(a -> found.addAll(orders.ofCustomer(a.id(), CAP)));
         } else {
             query = customerPhone.strip();
             customers.byPhone(query, CAP).stream().filter(a -> !a.roles().contains("ADMIN")).forEach(a -> found.addAll(orders.ofCustomer(a.id(), CAP)));
@@ -114,7 +114,7 @@ public class AdminLookupService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "IDENTIFIER_REQUIRED", "Nhập đúng một trong: email hoặc số điện thoại (khớp chính xác).");
         }
         String query = blank(email) ? phone.strip() : email.strip();
-        List<CustomerDirectory.Account> found = blank(email) ? customers.byPhone(query, CAP) : customers.byEmail(query).stream().toList();
+        List<CustomerDirectory.Account> found = blank(email) ? customers.byPhone(query, CAP) : customers.byEmail(query);
         List<LookupViews.CustomerRow> rows = found.stream().filter(a -> !a.roles().contains("ADMIN"))
                 .map(a -> new LookupViews.CustomerRow(a.id(), a.name(), Masking.email(a.email()), Masking.phone(a.phone()), a.roles(), a.createdAt())).toList();
         audit.record(admin.id(), "SEARCH_CUSTOMERS", query, null, rows.size(), null, null);

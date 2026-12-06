@@ -97,7 +97,7 @@ class AdminAuthTests {
 
     @Test
     void creatingAnAdminNeedsAdminWrite() throws Exception {
-        String customerAccess = tokens.issue(users.findByEmail(user("nguoimua", Role.CUSTOMER)).orElseThrow(),
+        String customerAccess = tokens.issue(users.findAllByEmail(user("nguoimua", Role.CUSTOMER)).stream().findFirst().orElseThrow(),
                 Role.CUSTOMER, Instant.now()).accessToken();
         createAdmin(customerAccess, "moi-" + System.nanoTime() + "@example.com").andExpect(status().isForbidden());
         createAdmin(null, "moi-" + System.nanoTime() + "@example.com").andExpect(status().isUnauthorized());
@@ -109,7 +109,7 @@ class AdminAuthTests {
         String newEmail = "admin2-" + System.nanoTime() + "@example.com";
         createAdmin(access, newEmail).andExpect(status().isCreated()).andExpect(jsonPath("$.id").isNotEmpty());
 
-        User created = users.findByEmail(newEmail).orElseThrow();
+        User created = users.findAllByEmail(newEmail).stream().findFirst().orElseThrow();
         assertThat(created.hasPassword()).isFalse();
         assertThat(created.isEmailVerified()).isTrue();
         adminLogin(newEmail, PASSWORD).andExpect(status().isUnauthorized());
@@ -129,10 +129,12 @@ class AdminAuthTests {
     }
 
     @Test
-    void emailIsUniqueAcrossRoles() throws Exception {
+    void anAdministratorAccountIsSeparateFromTheSellerAccountOfItsEmail() throws Exception {
         String sellerEmail = user("nguoiban", Role.SELLER);
-        createAdmin(adminAccess(), sellerEmail.toUpperCase()).andExpect(status().isConflict())
+        createAdmin(adminAccess(), sellerEmail.toUpperCase()).andExpect(status().isCreated());
+        createAdmin(adminAccess(), sellerEmail).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_REGISTERED"));
+        assertThat(users.findAllByEmail(sellerEmail)).extracting(User::getAccountType).containsExactly(Role.SELLER, Role.ADMIN);
     }
 
     @Test
