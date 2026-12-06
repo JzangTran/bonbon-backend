@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.order.services.impl;
 
-import com.bonbon.backend.commerce.order.*;
 import com.bonbon.backend.commerce.order.services.*;
 
 import java.util.List;
@@ -10,7 +9,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.commerce.order.services.OrderIncidentsService;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;

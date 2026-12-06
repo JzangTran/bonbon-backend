@@ -39,10 +39,6 @@ class LegalGate implements WebMvcConfigurer {
                     return true;
                 }
                 CurrentPrincipal principal = CurrentPrincipal.from(jwt);
-                // a seller-team console with no shop selected has no consents of its own; with a shop it answers to the owner's
-                if (principal.isTeam() && principal.shopId() == null) {
-                    return true;
-                }
                 if (!"CUSTOMER".equals(principal.activeRole()) && !"SELLER".equals(principal.activeRole())) {
                     return true;
                 }
@@ -53,6 +49,6 @@ class LegalGate implements WebMvcConfigurer {
                 }
                 return true;
             }
-        }).addPathPatterns("/api/**").excludePathPatterns("/api/legal/**", "/api/auth/**", "/api/admin/**", "/api/public/**", "/api/payments/**");
+        }).addPathPatterns("/api/**").excludePathPatterns("/api/legal/**", "/api/auth/**", "/api/public/**", "/api/payments/**");
     }
 }

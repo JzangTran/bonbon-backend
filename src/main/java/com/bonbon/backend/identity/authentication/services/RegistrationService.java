@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.RegisterRequest;
 import com.bonbon.backend.identity.authentication.dto.RegisterResponse;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
@@ -18,8 +18,8 @@ import com.bonbon.backend.shared.security.CaptchaVerifier;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.shared.web.ClientContext;
-import com.bonbon.backend.identity.legal.DocumentType;
-import com.bonbon.backend.identity.legal.LegalConsentService;
+import com.bonbon.backend.identity.legal.models.DocumentType;
+import com.bonbon.backend.identity.legal.services.LegalConsentService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -117,9 +117,6 @@ public class RegistrationService {
      * gets a password of its own; the tokens returned are the new account's, for switching to it.
      */
     private RegisterResponse createLinkedAccount(CurrentPrincipal caller, RegisterRequest req, ClientContext client) {
-        if (caller.isTeam()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Phiên của tài khoản chính hoặc thành viên không tạo được tài khoản.");
-        }
         User me = users.findById(caller.id()).orElseThrow(RegistrationService::emailTaken);
         if (me.getAccountType() == req.role()) {
             throw new BusinessException(HttpStatus.CONFLICT, "ROLE_ALREADY_HELD", "Bạn đã có vai trò này.");

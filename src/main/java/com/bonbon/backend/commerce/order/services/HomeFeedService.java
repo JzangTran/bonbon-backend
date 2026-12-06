@@ -18,7 +18,7 @@ import com.bonbon.backend.marketplace.category.services.CategoryService;
 import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
 import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService.FeedEntry;
 import com.bonbon.backend.marketplace.merchant.services.VoucherService;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.dto.FeedPage;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import org.springframework.http.HttpStatus;

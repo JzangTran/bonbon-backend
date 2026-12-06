@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -204,7 +204,25 @@ class OrderLifecycleTests {
         mvc.perform(get("/api/merchant/orders/" + first).header("Authorization", "Bearer " + otherToken)).andExpect(status().isConflict());
         mvc.perform(post("/api/merchant/orders/" + first + "/confirm").header("Authorization", "Bearer " + otherToken)).andExpect(status().isConflict());
         call(customer, get("/api/merchant/orders"), null).andExpect(status().isForbidden());
-        call(seller, get("/api/orders"), null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void oneOrdersResourceServesBothSidesByTheirRole() throws Exception {
+        String id = place(1);
+        // The shop reads the same path and gets its own view.
+        call(seller, get("/api/orders"), null).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].customerName").value("Khách Thử")).andExpect(jsonPath("$.items[0].responseDeadline").exists());
+        call(seller, get("/api/orders/" + id), null).andExpect(status().isOk()).andExpect(jsonPath("$.delivery.phone").value("0987654321"))
+                .andExpect(jsonPath("$.contactMasked").value(false));
+        call(customer, get("/api/orders"), null).andExpect(jsonPath("$.items[0].shopName").exists()).andExpect(jsonPath("$.items[0].customerName").doesNotExist());
+        // Each side may only do its own actions.
+        call(customer, post("/api/orders/" + id + "/confirm"), null).andExpect(status().isForbidden());
+        call(customer, post("/api/orders/" + id + "/reject"), Map.of("reason", "x")).andExpect(status().isForbidden());
+        call(seller, post("/api/orders/" + id + "/received"), null).andExpect(status().isForbidden());
+        call(seller, post("/api/orders/" + id + "/confirm"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONFIRMED"));
+        call(seller, post("/api/orders/" + id + "/status"), Map.of("to", "PREPARING")).andExpect(jsonPath("$.status").value("PREPARING"));
+        call(seller, post("/api/orders/" + id + "/cancel"), Map.of()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
+        call(seller, post("/api/orders/" + id + "/cancel"), Map.of("reason", "Hỏng bếp")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
     }
 
     @Test

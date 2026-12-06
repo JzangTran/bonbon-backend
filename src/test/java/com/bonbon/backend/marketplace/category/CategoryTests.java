@@ -1,5 +1,7 @@
 package com.bonbon.backend.marketplace.category;
 
+import com.bonbon.backend.marketplace.category.services.CategoryUsage;
+
 import com.bonbon.backend.marketplace.category.services.CategoryService;
 
 import java.math.BigDecimal;
@@ -8,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -87,9 +89,9 @@ class CategoryTests {
 
     @Test
     void managementNeedsCategoryWrite() throws Exception {
-        mvc.perform(get("/api/admin/categories")).andExpect(status().isUnauthorized());
-        mvc.perform(auth(get("/api/admin/categories"), customer)).andExpect(status().isForbidden());
-        mvc.perform(auth(get("/api/admin/categories"), admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/categories/all")).andExpect(status().isUnauthorized());
+        mvc.perform(auth(get("/api/categories/all"), customer)).andExpect(status().isForbidden());
+        mvc.perform(auth(get("/api/categories/all"), admin)).andExpect(status().isOk());
     }
 
     @Test
@@ -99,7 +101,7 @@ class CategoryTests {
         assertThat(catalog.isAssignableLeaf(UUID.fromString(l3))).isTrue();
         assertThat(catalog.isAssignableLeaf(UUID.fromString(l2))).isFalse();
 
-        send(post("/api/admin/categories"), Map.of("parentId", l3, "name", "Cấp bốn"))
+        send(post("/api/categories"), Map.of("parentId", l3, "name", "Cấp bốn"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CATEGORY_DEPTH_EXCEEDED"));
     }
@@ -108,7 +110,7 @@ class CategoryTests {
     void siblingNamesAreUniqueIgnoringCase() throws Exception {
         String name = unique("Món chay");
         String l2 = create(rootId, name, null);
-        send(post("/api/admin/categories"), Map.of("parentId", rootId, "name", "  " + name.toUpperCase() + " "))
+        send(post("/api/categories"), Map.of("parentId", rootId, "name", "  " + name.toUpperCase() + " "))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORY_NAME_TAKEN"));
         // The same name under a different parent is fine.
@@ -117,10 +119,10 @@ class CategoryTests {
 
     @Test
     void rootIsFixedExceptForItsRate() throws Exception {
-        send(patch("/api/admin/categories/" + rootId), Map.of("name", "Khác")).andExpect(status().isConflict())
+        send(patch("/api/categories/" + rootId), Map.of("name", "Khác")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORY_ROOT_FIXED"));
-        send(patch("/api/admin/categories/" + rootId), Map.of("active", false)).andExpect(status().isConflict());
-        mvc.perform(auth(delete("/api/admin/categories/" + rootId), admin)).andExpect(status().isConflict());
+        send(patch("/api/categories/" + rootId), Map.of("active", false)).andExpect(status().isConflict());
+        mvc.perform(auth(delete("/api/categories/" + rootId), admin)).andExpect(status().isConflict());
     }
 
     @Test
@@ -129,26 +131,26 @@ class CategoryTests {
         String l3 = create(l2, unique("Xiên que"), null);
         assertThat(catalog.effectiveCommissionRate(UUID.fromString(l3))).hasValueSatisfying(r -> assertThat(r).isEqualByComparingTo("12.5"));
 
-        send(patch("/api/admin/categories/" + l3), Map.of("commissionRate", 8))
+        send(patch("/api/categories/" + l3), Map.of("commissionRate", 8))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.commissionRate").value(8))
                 .andExpect(jsonPath("$.effectiveCommissionRate").value(8));
-        send(patch("/api/admin/categories/" + l3), Map.of("clearCommissionRate", true))
+        send(patch("/api/categories/" + l3), Map.of("clearCommissionRate", true))
                 .andExpect(jsonPath("$.commissionRate").doesNotExist())
                 .andExpect(jsonPath("$.effectiveCommissionRate").value(12.5));
 
-        send(patch("/api/admin/categories/" + l3), Map.of("commissionRate", 150)).andExpect(status().isBadRequest());
+        send(patch("/api/categories/" + l3), Map.of("commissionRate", 150)).andExpect(status().isBadRequest());
     }
 
     @Test
     void hiddenCategoryLeavesThePublicTreeWithItsChildren() throws Exception {
         String l2 = create(rootId, unique("Theo mùa"), null);
         String l3 = create(l2, unique("Bánh trung thu"), null);
-        send(patch("/api/admin/categories/" + l2), Map.of("active", false)).andExpect(status().isOk());
+        send(patch("/api/categories/" + l2), Map.of("active", false)).andExpect(status().isOk());
 
         String publicTree = mvc.perform(get("/api/categories")).andReturn().getResponse().getContentAsString();
         assertThat(publicTree).doesNotContain(l2).doesNotContain(l3);
-        String adminTree = mvc.perform(auth(get("/api/admin/categories"), admin)).andReturn().getResponse().getContentAsString();
+        String adminTree = mvc.perform(auth(get("/api/categories/all"), admin)).andReturn().getResponse().getContentAsString();
         assertThat(adminTree).contains(l2).contains(l3);
         assertThat(catalog.isAssignableLeaf(UUID.fromString(l3))).isFalse();
     }
@@ -157,23 +159,23 @@ class CategoryTests {
     void deleteOnlyUnusedLeaves() throws Exception {
         String l2 = create(rootId, unique("Thử xoá"), null);
         String l3 = create(l2, unique("Lá"), null);
-        mvc.perform(auth(delete("/api/admin/categories/" + l2), admin)).andExpect(status().isConflict())
+        mvc.perform(auth(delete("/api/categories/" + l2), admin)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORY_HAS_CHILDREN"));
 
         when(usage.dishCount(UUID.fromString(l3))).thenReturn(4L);
-        mvc.perform(auth(delete("/api/admin/categories/" + l3), admin)).andExpect(status().isConflict())
+        mvc.perform(auth(delete("/api/categories/" + l3), admin)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORY_IN_USE"));
 
         when(usage.dishCount(UUID.fromString(l3))).thenReturn(0L);
-        mvc.perform(auth(delete("/api/admin/categories/" + l3), admin)).andExpect(status().isNoContent());
-        mvc.perform(auth(delete("/api/admin/categories/" + l2), admin)).andExpect(status().isNoContent());
+        mvc.perform(auth(delete("/api/categories/" + l3), admin)).andExpect(status().isNoContent());
+        mvc.perform(auth(delete("/api/categories/" + l2), admin)).andExpect(status().isNoContent());
     }
 
     @Test
     void categoryWithDishesGetsNoChildren() throws Exception {
         String l2 = create(rootId, unique("Có món"), null);
         when(usage.dishCount(UUID.fromString(l2))).thenReturn(1L);
-        send(post("/api/admin/categories"), Map.of("parentId", l2, "name", "Con"))
+        send(post("/api/categories"), Map.of("parentId", l2, "name", "Con"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORY_HAS_DISHES"));
     }
@@ -183,10 +185,10 @@ class CategoryTests {
         String a = create(rootId, unique("Nhóm A"), null);
         String b = create(rootId, unique("Nhóm B"), null);
         String leaf = create(a, unique("Món"), null);
-        send(patch("/api/admin/categories/" + leaf), Map.of("parentId", b))
+        send(patch("/api/categories/" + leaf), Map.of("parentId", b))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.parentId").value(b));
-        send(patch("/api/admin/categories/" + leaf), Map.of("parentId", rootId))
+        send(patch("/api/categories/" + leaf), Map.of("parentId", rootId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CATEGORY_MOVE_INVALID"));
     }
@@ -196,7 +198,7 @@ class CategoryTests {
     private String create(String parentId, String name, String rate) throws Exception {
         Map<String, Object> body = rate == null ? Map.of("parentId", parentId, "name", name)
                 : Map.of("parentId", parentId, "name", name, "commissionRate", new BigDecimal(rate));
-        String json = send(post("/api/admin/categories"), body).andExpect(status().isCreated())
+        String json = send(post("/api/categories"), body).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(json, "$.id");
     }

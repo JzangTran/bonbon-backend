@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -109,16 +109,16 @@ class SupportTicketTests {
                 .andExpect(jsonPath("$.messages[0].author").value("USER"));
 
         // The administrators see it, oldest waiting first, and answer it.
-        call(admin, get("/api/admin/support/tickets"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").isNotEmpty());
-        call(admin, get("/api/admin/support/tickets/" + id), null).andExpect(jsonPath("$.userName").value("customer")).andExpect(jsonPath("$.audience").value("CUSTOMER"))
+        call(admin, get("/api/support/inbox"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").isNotEmpty());
+        call(admin, get("/api/support/inbox/" + id), null).andExpect(jsonPath("$.userName").value("customer")).andExpect(jsonPath("$.audience").value("CUSTOMER"))
                 .andExpect(jsonPath("$.messages[0].authorId").value(customerId.toString()));
-        call(admin, post("/api/admin/support/tickets/" + id + "/reply"), Map.of("body", "Bạn dùng Quên mật khẩu nhé")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ANSWERED"));
+        call(admin, post("/api/support/inbox/" + id + "/reply"), Map.of("body", "Bạn dùng Quên mật khẩu nhé")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ANSWERED"));
 
         // The person sees "support", never which administrator.
         String detail = call(customer, get("/api/support/tickets/" + id), null).andExpect(jsonPath("$.status").value("ANSWERED")).andExpect(jsonPath("$.messages[1].author").value("SUPPORT"))
                 .andReturn().getResponse().getContentAsString();
         assertThat(detail).doesNotContain("authorId");
-        call(admin, get("/api/admin/support/tickets?status=OPEN"), null).andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").isEmpty());
+        call(admin, get("/api/support/inbox?status=OPEN"), null).andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").isEmpty());
 
         // They hear about it in the app and by email (on by default).
         call(customer, get("/api/notifications"), null).andExpect(jsonPath("$.items[0].type").value("SUPPORT_REPLY"));
@@ -132,7 +132,7 @@ class SupportTicketTests {
         call(customer, post("/api/support/tickets/" + id + "/close"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED")).andExpect(jsonPath("$.closedBy").value("USER"));
         call(customer, post("/api/support/tickets/" + id + "/messages"), Map.of("body", "Còn nữa")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TICKET_CLOSED"));
         call(customer, post("/api/support/tickets/" + id + "/close"), null).andExpect(status().isConflict());
-        call(admin, post("/api/admin/support/tickets/" + id + "/reply"), Map.of("body", "x")).andExpect(status().isConflict());
+        call(admin, post("/api/support/inbox/" + id + "/reply"), Map.of("body", "x")).andExpect(status().isConflict());
     }
 
     @Test
@@ -142,7 +142,7 @@ class SupportTicketTests {
         open(customer, "Ba", "c");
         call(customer, post("/api/support/tickets"), Map.of("subject", "Bốn", "message", "d")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TOO_MANY_OPEN_TICKETS"));
         // An answered ticket still counts; a closed one does not.
-        call(admin, post("/api/admin/support/tickets/" + first + "/reply"), Map.of("body", "ok")).andExpect(status().isOk());
+        call(admin, post("/api/support/inbox/" + first + "/reply"), Map.of("body", "ok")).andExpect(status().isOk());
         call(customer, post("/api/support/tickets"), Map.of("subject", "Bốn", "message", "d")).andExpect(status().isConflict());
         call(customer, post("/api/support/tickets/" + first + "/close"), null).andExpect(status().isOk());
         call(customer, post("/api/support/tickets"), Map.of("subject", "Bốn", "message", "d")).andExpect(status().isCreated());
@@ -172,11 +172,11 @@ class SupportTicketTests {
         call(stranger, get("/api/support/tickets"), null).andExpect(jsonPath("$.total").value(0));
         call(customer, get("/api/support/tickets"), null).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].id").value(id));
         // The administrators' inbox is for administrators.
-        call(customer, get("/api/admin/support/tickets"), null).andExpect(status().isForbidden());
-        call(seller, post("/api/admin/support/tickets/" + id + "/reply"), Map.of("body", "x")).andExpect(status().isForbidden());
-        call(admin, get("/api/admin/support/tickets/" + UUID.randomUUID()), null).andExpect(status().isNotFound());
+        call(customer, get("/api/support/inbox"), null).andExpect(status().isForbidden());
+        call(seller, post("/api/support/inbox/" + id + "/reply"), Map.of("body", "x")).andExpect(status().isForbidden());
+        call(admin, get("/api/support/inbox/" + UUID.randomUUID()), null).andExpect(status().isNotFound());
         call(admin, get("/api/support/tickets"), null).andExpect(status().isForbidden());
-        call(admin, get("/api/admin/support/tickets?status=BOGUS"), null).andExpect(status().isBadRequest());
+        call(admin, get("/api/support/inbox?status=BOGUS"), null).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -188,7 +188,7 @@ class SupportTicketTests {
         assertThat(key).startsWith("support/" + customerId + "/");
         String id = JsonPath.read(call(customer, post("/api/support/tickets"), Map.of("subject", "Có ảnh", "message", "xem ảnh", "attachmentKeys", List.of(key))).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.messages[0].attachments[0].url").exists()).andReturn().getResponse().getContentAsString(), "$.id");
-        call(admin, get("/api/admin/support/tickets/" + id), null).andExpect(jsonPath("$.messages[0].attachments[0].key").value(key));
+        call(admin, get("/api/support/inbox/" + id), null).andExpect(jsonPath("$.messages[0].attachments[0].key").value(key));
         call(customer, post("/api/support/tickets"), Map.of("subject", "Ảnh người khác", "message", "x", "attachmentKeys", List.of("support/" + UUID.randomUUID() + "/x.png")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ATTACHMENT_INVALID"));
         call(customer, post("/api/support/tickets"), Map.of("subject", "Quá nhiều", "message", "x", "attachmentKeys", List.of("a", "b", "c", "d"))).andExpect(status().isBadRequest());
@@ -197,10 +197,10 @@ class SupportTicketTests {
     @Test
     void anAnsweredTicketNobodyRepliesToIsClosedBySystemAfterTheQuietPeriod() throws Exception {
         String answered = open(customer, "Đã trả lời", "a");
-        call(admin, post("/api/admin/support/tickets/" + answered + "/reply"), Map.of("body", "ok")).andExpect(status().isOk());
+        call(admin, post("/api/support/inbox/" + answered + "/reply"), Map.of("body", "ok")).andExpect(status().isOk());
         String waiting = open(customer, "Đang chờ", "b");
         String recent = open(customer, "Mới trả lời", "c");
-        call(admin, post("/api/admin/support/tickets/" + recent + "/reply"), Map.of("body", "ok")).andExpect(status().isOk());
+        call(admin, post("/api/support/inbox/" + recent + "/reply"), Map.of("body", "ok")).andExpect(status().isOk());
 
         jdbc.sql("update support_tickets set updated_at = now() - interval '8 days' where id = :i::uuid").param("i", answered).update();
         jdbc.sql("update support_tickets set updated_at = now() - interval '8 days' where id = :i::uuid").param("i", waiting).update();
@@ -216,8 +216,8 @@ class SupportTicketTests {
     @Test
     void aSellerHasTheirOwnTicketsAndTheValidationHolds() throws Exception {
         String id = open(seller, "Hỏi về hoa hồng", "Hoa hồng tính thế nào?");
-        call(admin, get("/api/admin/support/tickets/" + id), null).andExpect(jsonPath("$.audience").value("SHOP"));
-        call(admin, post("/api/admin/support/tickets/" + id + "/reply"), Map.of("body", "Xem mục Thu nhập")).andExpect(status().isOk());
+        call(admin, get("/api/support/inbox/" + id), null).andExpect(jsonPath("$.audience").value("SHOP"));
+        call(admin, post("/api/support/inbox/" + id + "/reply"), Map.of("body", "Xem mục Thu nhập")).andExpect(status().isOk());
         call(seller, get("/api/notifications"), null).andExpect(jsonPath("$.items[?(@.type=='SUPPORT_REPLY')]").isNotEmpty());
         call(customer, get("/api/support/tickets/" + id), null).andExpect(status().isNotFound());
 

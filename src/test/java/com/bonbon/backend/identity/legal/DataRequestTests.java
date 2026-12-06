@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -111,17 +111,17 @@ class DataRequestTests {
         call(customer, post("/api/me/data-requests"), Map.of("type", "OBJECT", "details", "Phản đối dùng lịch sử đơn để xếp hạng quán."))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TOO_MANY_OPEN_REQUESTS"));
 
-        call(admin, get("/api/admin/data-requests?size=100"), null).andExpect(status().isOk())
+        call(admin, get("/api/data-requests?size=100"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].email").exists());
-        call(admin, get("/api/admin/data-requests?status=NOPE"), null).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
-        call(customer, get("/api/admin/data-requests"), null).andExpect(status().isForbidden());
+        call(admin, get("/api/data-requests?status=NOPE"), null).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+        call(customer, get("/api/data-requests"), null).andExpect(status().isForbidden());
     }
 
     @Test
     void anAdministratorStartsExtendsOnceAndClosesWithAReason() throws Exception {
         String id = JsonPath.read(call(customer, post("/api/me/data-requests"), Map.of("type", "OBJECT", "details", "Phản đối dùng lịch sử đơn để gợi ý món."))
                 .andReturn().getResponse().getContentAsString(), "$.id");
-        String path = "/api/admin/data-requests/" + id;
+        String path = "/api/data-requests/" + id;
 
         call(admin, patch(path), Map.of("action", "START")).andExpect(status().isNoContent());
         call(admin, patch(path), Map.of("action", "EXTEND", "extendDays", 10)).andExpect(jsonPath("$.code").value("EXTENSION_REASON_REQUIRED"));
@@ -130,7 +130,7 @@ class DataRequestTests {
         call(admin, patch(path), Map.of("action", "REJECT")).andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
         call(admin, patch(path), Map.of("action", "REJECT", "note", "Dữ liệu giao dịch phải lưu theo luật kế toán.")).andExpect(status().isNoContent());
         call(admin, patch(path), Map.of("action", "COMPLETE")).andExpect(jsonPath("$.code").value("DATA_REQUEST_CLOSED"));
-        call(admin, patch("/api/admin/data-requests/" + UUID.randomUUID()), Map.of("action", "START")).andExpect(status().isNotFound());
+        call(admin, patch("/api/data-requests/" + UUID.randomUUID()), Map.of("action", "START")).andExpect(status().isNotFound());
 
         call(customer, get("/api/me/data-requests"), null)
                 .andExpect(jsonPath("$[0].status").value("REJECTED"))

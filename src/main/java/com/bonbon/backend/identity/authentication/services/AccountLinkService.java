@@ -3,7 +3,7 @@ package com.bonbon.backend.identity.authentication.services;
 import java.util.EnumSet;
 import java.util.Optional;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.AccountLinkDtos;
 import com.bonbon.backend.identity.authentication.entity.AuthProvider;
 import com.bonbon.backend.identity.authentication.entity.User;
@@ -112,9 +112,6 @@ public class AccountLinkService {
     }
 
     private User appAccount(CurrentPrincipal caller) {
-        if (caller.isTeam()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Phiên của tài khoản chính hoặc thành viên không liên kết được.");
-        }
         User me = users.findById(caller.id()).orElseThrow();
         if (me.getAccountType() != Role.CUSTOMER && me.getAccountType() != Role.SELLER) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ tài khoản khách hàng và tài khoản bán hàng liên kết được với nhau.");

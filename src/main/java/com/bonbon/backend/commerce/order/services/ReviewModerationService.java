@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
-import com.bonbon.backend.commerce.order.ReviewViews;
+import com.bonbon.backend.commerce.order.models.ReviewViews;
 import com.bonbon.backend.commerce.order.entity.Review;
 import com.bonbon.backend.commerce.order.entity.ReviewResponse;
 import com.bonbon.backend.commerce.order.repository.ReviewRepository;

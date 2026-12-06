@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.legal.PersonalDataSource;
+import com.bonbon.backend.identity.legal.services.PersonalDataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 

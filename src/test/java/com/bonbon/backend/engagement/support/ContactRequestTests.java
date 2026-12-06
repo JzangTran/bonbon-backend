@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -69,26 +69,26 @@ class ContactRequestTests {
         String id = submit(email, "10.0.0." + (System.nanoTime() % 200)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         id = JsonPath.read(id, "$.id");
 
-        call(admin, get("/api/admin/support/contact-requests"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='" + id + "')].email").value(email));
-        call(admin, get("/api/admin/support/contact-requests/" + id), null).andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.fullName").value("Lan"))
+        call(admin, get("/api/support/contact-requests"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='" + id + "')].email").value(email));
+        call(admin, get("/api/support/contact-requests/" + id), null).andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.fullName").value("Lan"))
                 .andExpect(jsonPath("$.answers.length()").value(0));
 
-        call(admin, post("/api/admin/support/contact-requests/" + id + "/answer"), Map.of("body", "Bạn vào Tài khoản rồi chọn Đổi mật khẩu nhé"))
+        call(admin, post("/api/support/contact-requests/" + id + "/answer"), Map.of("body", "Bạn vào Tài khoản rồi chọn Đổi mật khẩu nhé"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ANSWERED")).andExpect(jsonPath("$.answers[0].adminName").value("admin"));
         ArgumentCaptor<EmailSender.EmailMessage> sent = ArgumentCaptor.forClass(EmailSender.EmailMessage.class);
         Mockito.verify(emailSender, Mockito.timeout(10_000)).send(sent.capture());
         assertThat(sent.getValue().to()).isEqualTo(email);
         assertThat(sent.getValue().textBody()).contains("Đổi mật khẩu").contains("Mình không đổi được mật khẩu");
 
-        call(admin, post("/api/admin/support/contact-requests/" + id + "/close"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED"));
-        call(admin, post("/api/admin/support/contact-requests/" + id + "/answer"), Map.of("body", "x")).andExpect(status().isConflict())
+        call(admin, post("/api/support/contact-requests/" + id + "/close"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED"));
+        call(admin, post("/api/support/contact-requests/" + id + "/answer"), Map.of("body", "x")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONTACT_REQUEST_CLOSED"));
     }
 
     @Test
     void onlyAdministratorsSeeTheInboxAndTheFormIsChecked() throws Exception {
-        call(customer, get("/api/admin/support/contact-requests"), null).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/support/contact-requests")).andExpect(status().isUnauthorized());
+        call(customer, get("/api/support/contact-requests"), null).andExpect(status().isForbidden());
+        mvc.perform(get("/api/support/contact-requests")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/public/contact-requests").contentType(MediaType.APPLICATION_JSON)
                 .content(JSON.writeValueAsString(Map.of("fullName", "", "email", "not-an-email", "role", "ADMIN", "topic", "ORDER", "message", "x"))))
                 .andExpect(status().isBadRequest());

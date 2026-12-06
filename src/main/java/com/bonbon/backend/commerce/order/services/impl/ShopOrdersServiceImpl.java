@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.order.services.impl;
 
-import com.bonbon.backend.commerce.order.*;
 import com.bonbon.backend.commerce.order.services.*;
 
 import java.time.Duration;
@@ -18,7 +17,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.services.ShopOrdersService;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
@@ -105,38 +104,6 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
 
     // --- internals
 
-    @Override
-    @Transactional
-    public ShopOrderDetail markTransferReceived(UUID vendorId, UUID orderId) {
-        Order order = find(vendorId, orderId);
-        if (!"BANK_TRANSFER".equals(order.getPaymentMethod())) {
-            throw BusinessException.conflict("NOT_A_BANK_TRANSFER", "Đơn này không thanh toán bằng chuyển khoản.");
-        }
-        if (orders.markTransferReceived(orderId, java.time.Instant.now()) == 0) {
-            throw BusinessException.conflict("ALREADY_PAID", "Đơn này đã được ghi nhận thanh toán.");
-        }
-        return detail(orders.findById(orderId).orElseThrow());
-    }
-
-    @Override
-    @Transactional
-    public TransferMatch matchTransfer(UUID vendorId, long number, long amount) {
-        Order order = orders.findByVendorIdAndNumber(vendorId, number).orElse(null);
-        if (order == null || order.getStatus() == OrderStatus.PENDING_PAYMENT) {
-            return TransferMatch.NOT_FOUND;
-        }
-        if (!"BANK_TRANSFER".equals(order.getPaymentMethod())) {
-            return TransferMatch.NOT_A_BANK_TRANSFER;
-        }
-        if (!"PENDING".equals(order.getPaymentStatus())) {
-            return TransferMatch.ALREADY_PAID;
-        }
-        if (amount < order.getGrandTotal()) {
-            return TransferMatch.AMOUNT_SHORT;
-        }
-        return orders.markTransferReceived(order.getId(), java.time.Instant.now()) == 0 ? TransferMatch.ALREADY_PAID : TransferMatch.PAID;
-    }
-
     private Order find(UUID vendorId, UUID orderId) {
         return orders.findByIdAndVendorId(orderId, vendorId)
                 .filter(o -> o.getStatus() != OrderStatus.PENDING_PAYMENT)
@@ -165,7 +132,7 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
         List<Step> timeline = history.findByOrderIdOrderByCreatedAtAsc(o.getId()).stream().map(h -> new Step(h.getFromStatus(), h.getToStatus(),
                 switch (h.getActedByType()) {
                     case CUSTOMER -> "CUSTOMER";
-                    case SHOP_ACCOUNT, MAIN_ACCOUNT, MEMBER -> "SHOP";
+                    case SHOP_ACCOUNT -> "SHOP";
                     case ADMIN -> "ADMIN";
                     case SYSTEM, DEVELOPER -> "SYSTEM";
                 }, h.getReason(), h.getCreatedAt())).toList();

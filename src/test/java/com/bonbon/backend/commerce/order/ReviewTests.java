@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -234,10 +234,10 @@ class ReviewTests {
         call(customer, post("/api/orders/" + second + "/review"), Map.of("rating", 5)).andExpect(status().isCreated());
         assertThat(menuRating()).isEqualTo(3.0);
 
-        call(admin, post("/api/admin/reviews/" + bad + "/hide"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/reviews/" + bad + "/hide"), Map.of("reason", "Ngôn từ xúc phạm")).andExpect(status().isOk())
+        call(admin, post("/api/reviews/" + bad + "/hide"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/reviews/" + bad + "/hide"), Map.of("reason", "Ngôn từ xúc phạm")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.hidden").value(true)).andExpect(jsonPath("$.hiddenReason").value("Ngôn từ xúc phạm"));
-        call(admin, post("/api/admin/reviews/" + bad + "/hide"), Map.of("reason", "Lần hai")).andExpect(status().isConflict())
+        call(admin, post("/api/reviews/" + bad + "/hide"), Map.of("reason", "Lần hai")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ALREADY_HIDDEN"));
         assertThat(menuRating()).isEqualTo(5.0);
 
@@ -250,12 +250,12 @@ class ReviewTests {
         call(customer, delete("/api/orders/" + first + "/review"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVIEW_HIDDEN"));
         call(customer, get("/api/orders/" + first), null).andExpect(jsonPath("$.review.hidden").value(true));
 
-        call(admin, get("/api/admin/reviews?hidden=true&vendorId=" + vendorId), null).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].id").value(bad));
-        call(admin, get("/api/admin/reviews?maxRating=1&vendorId=" + vendorId), null).andExpect(jsonPath("$.total").value(1));
-        call(admin, get("/api/admin/reviews?vendorId=" + vendorId), null).andExpect(jsonPath("$.total").value(2));
+        call(admin, get("/api/reviews?hidden=true&vendorId=" + vendorId), null).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].id").value(bad));
+        call(admin, get("/api/reviews?maxRating=1&vendorId=" + vendorId), null).andExpect(jsonPath("$.total").value(1));
+        call(admin, get("/api/reviews?vendorId=" + vendorId), null).andExpect(jsonPath("$.total").value(2));
 
-        call(admin, post("/api/admin/reviews/" + bad + "/unhide"), null).andExpect(status().isOk()).andExpect(jsonPath("$.hidden").value(false));
-        call(admin, post("/api/admin/reviews/" + bad + "/unhide"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_HIDDEN"));
+        call(admin, post("/api/reviews/" + bad + "/unhide"), null).andExpect(status().isOk()).andExpect(jsonPath("$.hidden").value(false));
+        call(admin, post("/api/reviews/" + bad + "/unhide"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_HIDDEN"));
         assertThat(menuRating()).isEqualTo(3.0);
         call(null, get("/api/vendors/" + vendorId + "/reviews"), null).andExpect(jsonPath("$.total").value(2));
 
@@ -271,11 +271,11 @@ class ReviewTests {
         String id = deliveredOrder();
         String review = JsonPath.read(call(customer, post("/api/orders/" + id + "/review"), Map.of("rating", 3)).andReturn().getResponse().getContentAsString(), "$.id");
         call(seller, post("/api/merchant/reviews/" + review + "/response"), Map.of("text", "Nội dung vi phạm")).andExpect(status().isCreated());
-        String reply = JsonPath.read(call(admin, get("/api/admin/reviews?vendorId=" + vendorId), null).andReturn().getResponse().getContentAsString(), "$.items[0].reply.id");
+        String reply = JsonPath.read(call(admin, get("/api/reviews?vendorId=" + vendorId), null).andReturn().getResponse().getContentAsString(), "$.items[0].reply.id");
 
-        call(admin, post("/api/admin/review-responses/" + reply + "/hide"), Map.of("reason", "Công kích khách")).andExpect(status().isOk())
+        call(admin, post("/api/review-responses/" + reply + "/hide"), Map.of("reason", "Công kích khách")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply.hidden").value(true));
-        call(admin, post("/api/admin/review-responses/" + reply + "/hide"), Map.of("reason", "Lần hai")).andExpect(status().isConflict());
+        call(admin, post("/api/review-responses/" + reply + "/hide"), Map.of("reason", "Lần hai")).andExpect(status().isConflict());
         call(null, get("/api/vendors/" + vendorId + "/reviews"), null).andExpect(jsonPath("$.items[0].reply").doesNotExist());
         call(customer, get("/api/orders/" + id + "/review"), null).andExpect(jsonPath("$.reply").doesNotExist());
         call(seller, get("/api/merchant/reviews"), null).andExpect(jsonPath("$.items[0].reply.hidden").value(true))
@@ -285,17 +285,17 @@ class ReviewTests {
         // Hiding a reply leaves the rating alone.
         assertThat(menuRating()).isEqualTo(3.0);
 
-        call(admin, post("/api/admin/review-responses/" + reply + "/unhide"), null).andExpect(status().isOk()).andExpect(jsonPath("$.reply.hidden").value(false));
+        call(admin, post("/api/review-responses/" + reply + "/unhide"), null).andExpect(status().isOk()).andExpect(jsonPath("$.reply.hidden").value(false));
         call(null, get("/api/vendors/" + vendorId + "/reviews"), null).andExpect(jsonPath("$.items[0].reply.text").value("Nội dung vi phạm"));
-        call(admin, post("/api/admin/review-responses/" + UUID.randomUUID() + "/hide"), Map.of("reason", "x")).andExpect(status().isNotFound());
+        call(admin, post("/api/review-responses/" + UUID.randomUUID() + "/hide"), Map.of("reason", "x")).andExpect(status().isNotFound());
     }
 
     @Test
     void moderationNeedsThePermission() throws Exception {
-        call(seller, get("/api/admin/reviews"), null).andExpect(status().isForbidden());
-        call(customer, post("/api/admin/reviews/" + UUID.randomUUID() + "/hide"), Map.of("reason", "x")).andExpect(status().isForbidden());
-        call(null, get("/api/admin/reviews"), null).andExpect(status().isUnauthorized());
-        call(admin, post("/api/admin/reviews/" + UUID.randomUUID() + "/hide"), Map.of("reason", "x")).andExpect(status().isNotFound());
+        call(seller, get("/api/reviews"), null).andExpect(status().isForbidden());
+        call(customer, post("/api/reviews/" + UUID.randomUUID() + "/hide"), Map.of("reason", "x")).andExpect(status().isForbidden());
+        call(null, get("/api/reviews"), null).andExpect(status().isUnauthorized());
+        call(admin, post("/api/reviews/" + UUID.randomUUID() + "/hide"), Map.of("reason", "x")).andExpect(status().isNotFound());
     }
 
     // --- helpers

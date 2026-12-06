@@ -5,7 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.bonbon.backend.engagement.support.ConversationOpenedByAdmin;
+import com.bonbon.backend.engagement.support.events.ConversationOpenedByAdmin;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;

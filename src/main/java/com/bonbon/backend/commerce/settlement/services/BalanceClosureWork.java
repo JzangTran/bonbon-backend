@@ -2,8 +2,8 @@ package com.bonbon.backend.commerce.settlement.services;
 
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchantapproval.ClosureTally;
-import com.bonbon.backend.marketplace.merchantapproval.ClosureWork;
+import com.bonbon.backend.marketplace.merchant.models.ClosureTally;
+import com.bonbon.backend.marketplace.merchant.services.ClosureWork;
 import com.bonbon.backend.commerce.settlement.services.ShopBalancesService;
 import org.springframework.stereotype.Component;
 

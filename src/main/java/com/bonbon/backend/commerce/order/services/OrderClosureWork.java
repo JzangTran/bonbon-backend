@@ -3,9 +3,9 @@ package com.bonbon.backend.commerce.order.services;
 import java.util.EnumSet;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchantapproval.ClosureTally;
-import com.bonbon.backend.marketplace.merchantapproval.ClosureWork;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.marketplace.merchant.models.ClosureTally;
+import com.bonbon.backend.marketplace.merchant.services.ClosureWork;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.services.ShopOrdersService;
 import org.springframework.stereotype.Component;
 

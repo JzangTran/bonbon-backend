@@ -1,14 +1,14 @@
 package com.bonbon.backend.commerce.order.services;
 
-import static com.bonbon.backend.commerce.order.OrderStatus.CANCELLED;
-import static com.bonbon.backend.commerce.order.OrderStatus.CONFIRMED;
-import static com.bonbon.backend.commerce.order.OrderStatus.DELIVERED;
-import static com.bonbon.backend.commerce.order.OrderStatus.NOT_DELIVERED;
-import static com.bonbon.backend.commerce.order.OrderStatus.OUT_FOR_DELIVERY;
-import static com.bonbon.backend.commerce.order.OrderStatus.PENDING_PAYMENT;
-import static com.bonbon.backend.commerce.order.OrderStatus.PLACED;
-import static com.bonbon.backend.commerce.order.OrderStatus.PREPARING;
-import static com.bonbon.backend.commerce.order.OrderStatus.REJECTED;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.CANCELLED;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.CONFIRMED;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.DELIVERED;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.NOT_DELIVERED;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.OUT_FOR_DELIVERY;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.PENDING_PAYMENT;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.PLACED;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.PREPARING;
+import static com.bonbon.backend.commerce.order.models.OrderStatus.REJECTED;
 
 import java.time.Instant;
 import java.util.EnumMap;
@@ -20,14 +20,14 @@ import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.marketplace.merchant.services.VoucherService;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.entity.OrderItem;
 import com.bonbon.backend.commerce.order.entity.OrderStatusHistory;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import com.bonbon.backend.commerce.order.repository.OrderStatusHistoryRepository;
-import com.bonbon.backend.commerce.order.OnlinePayments;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -47,7 +47,7 @@ public class OrderTransitions {
         static Actor of(ActorType type) {
             return switch (type) {
                 case CUSTOMER -> CUSTOMER;
-                case SHOP_ACCOUNT, MAIN_ACCOUNT, MEMBER -> SHOP;
+                case SHOP_ACCOUNT -> SHOP;
                 case SYSTEM, ADMIN -> SYSTEM;
                 // a developer only reads the API reference and holds no order permission
                 case DEVELOPER -> throw new IllegalStateException("A developer session cannot move an order.");

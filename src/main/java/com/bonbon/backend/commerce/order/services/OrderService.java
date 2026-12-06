@@ -21,14 +21,13 @@ import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.shared.web.ClientContext;
-import com.bonbon.backend.shared.vietqr.VietQr;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.marketplace.merchant.services.VoucherService;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableDish;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableGroup;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableOption;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableShop;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.dto.OrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderViews;
 import com.bonbon.backend.commerce.order.entity.Order;
@@ -37,7 +36,7 @@ import com.bonbon.backend.commerce.order.entity.OrderStatusHistory;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import com.bonbon.backend.commerce.order.repository.OrderStatusHistoryRepository;
 import com.bonbon.backend.commerce.order.repository.ReviewRepository;
-import com.bonbon.backend.commerce.order.OnlinePayments;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -71,12 +70,12 @@ public class OrderService {
     private final OnlinePayments payments;
     private final OrderSettings orderSettings;
     private final TransactionTemplate tx;
-    private final com.bonbon.backend.identity.authentication.AccountLinks accounts;
+    private final com.bonbon.backend.identity.authentication.services.AccountLinks accounts;
 
     OrderService(OrderRepository orders, OrderStatusHistoryRepository history, ShopOrderingService shops, VoucherService vouchers, AddressService addresses,
             CategoryService categories, SystemSettingsService settings, OrderTransitions transitions,
             ReviewRepository reviews, OnlinePayments payments, OrderSettings orderSettings, PlatformTransactionManager transactions,
-            com.bonbon.backend.identity.authentication.AccountLinks accounts) {
+            com.bonbon.backend.identity.authentication.services.AccountLinks accounts) {
         this.accounts = accounts;
         this.orders = orders;
         this.history = history;
@@ -145,9 +144,6 @@ public class OrderService {
         Map<UUID, OrderableDish> dishes = shops.dishes(shop.id(),
                 req.items().stream().map(OrderRequests.Line::menuItemId).collect(Collectors.toSet()));
         boolean online = "ONLINE".equals(req.paymentMethod());
-        if ("BANK_TRANSFER".equals(req.paymentMethod()) && transferAccount(shop.id()).isEmpty()) {
-            throw BusinessException.conflict("BANK_TRANSFER_UNAVAILABLE", "Quán này chưa nhận chuyển khoản. Hãy chọn cách thanh toán khác.");
-        }
         Order order = new Order(customerId, shop.id(), shop.name(), online ? OrderStatus.PENDING_PAYMENT : OrderStatus.PLACED, req.paymentMethod(), address.recipientName(),
                 address.recipientPhone(), address.address(), address.lat(), address.lng(), blankToNull(req.note()), key,
                 client.ip(), truncate(userAgent, 300));
@@ -208,7 +204,7 @@ public class OrderService {
         int deliveryFee = shop.freeDeliveryThreshold() != null && foodAfterDiscount >= shop.freeDeliveryThreshold() ? 0 : shop.deliveryFee();
         order.setTotals(itemsTotal, discount, deliveryFee, foodAfterDiscount + deliveryFee, commission);
         if (online && (order.getGrandTotal() < MIN_ONLINE || order.getGrandTotal() > MAX_ONLINE)) {
-            // MoMo's payment API only accepts this range; the customer can pay the same order at the door instead.
+            // The bank transfer is limited to this range; the customer can pay the same order at the door instead.
             throw new BusinessException(HttpStatus.BAD_REQUEST, "ONLINE_AMOUNT_OUT_OF_RANGE",
                     "Thanh toán online chỉ áp dụng cho đơn từ 1.000 ₫ đến 50.000.000 ₫. Hãy chọn thanh toán khi nhận hàng.");
         }
@@ -301,13 +297,13 @@ public class OrderService {
         return detail(orders.findById(orderId).orElseThrow());
     }
 
-    /** Calls MoMo outside any transaction, then reads the order again with the attempt that now exists. */
+    /** Opens the bank-transfer payment, then reads the order again with it. */
     private OrderViews.Detail startPayment(UUID orderId, long number, UUID customerId, int amount, Instant placedAt) {
         payments.startOnline(orderId, number, customerId, amount, placedAt.plus(orderSettings.paymentWindow()));
         return tx.execute(status -> orders.findById(orderId).map(this::detail).orElseThrow());
     }
 
-    /** A fresh MoMo attempt for an online order that is still unpaid (the first one failed, lapsed or was abandoned). */
+    /** The transfer details of an online order that is still unpaid, with a new attempt when the last one lapsed. */
     public OrderViews.Detail pay(UUID customerId, UUID orderId) {
         Order order = tx.execute(status -> orders.findByIdAndCustomerId(orderId, customerId).orElse(null));
         if (order == null) {
@@ -323,31 +319,6 @@ public class OrderService {
         return startPayment(order.getId(), order.getNumber(), order.getCustomerId(), order.getGrandTotal(), order.getPlacedAt());
     }
 
-    /** How to pay a bank transfer order: the shop's account and the VietQR code, until the shop marks the money received. */
-    @Transactional(readOnly = true)
-    public OrderViews.BankTransfer bankTransfer(UUID customerId, UUID orderId) {
-        Order order = orders.findByIdAndCustomerId(orderId, customerId)
-                .orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
-        if (!"BANK_TRANSFER".equals(order.getPaymentMethod())) {
-            throw BusinessException.conflict("NOT_A_BANK_TRANSFER", "Đơn này không thanh toán bằng chuyển khoản.");
-        }
-        TransferAccount account = transferAccount(order.getVendorId())
-                .orElseThrow(() -> BusinessException.conflict("BANK_TRANSFER_UNAVAILABLE", "Quán này chưa nhận chuyển khoản."));
-        String message = payments.transferPrefix(order.getVendorId()) + "BONBON" + order.getNumber();
-        return new OrderViews.BankTransfer(account.bank().shortName(), account.bank().bin(), account.account().accountNumber(),
-                account.account().holderName(), order.getGrandTotal(), message,
-                VietQr.payload(account.bank().bin(), account.account().accountNumber(), order.getGrandTotal(), message),
-                "PAID".equals(order.getPaymentStatus()));
-    }
-
-    private record TransferAccount(ShopOrderingService.ReceivingAccount account, VietQr.Bank bank) {
-    }
-
-    /** The shop's receiving account when its bank is one VietQR knows. */
-    private Optional<TransferAccount> transferAccount(UUID vendorId) {
-        return shops.receivingAccount(vendorId)
-                .flatMap(a -> VietQr.bank(a.bankName()).map(bank -> new TransferAccount(a, bank)));
-    }
 
     // --- reading
 
@@ -378,7 +349,7 @@ public class OrderService {
         }
         List<OrderViews.Summary> items = result.getContent().stream().map(o -> new OrderViews.Summary(o.getId(), o.getNumber(),
                 o.getStatus(), o.getVendorName(), o.getGrandTotal(), counts.getOrDefault(o.getId(), 0),
-                String.join(", ", lines.getOrDefault(o.getId(), List.of())), o.getPlacedAt(), o.getPaymentMethod(), o.getPaymentStatus())).toList();
+                String.join(", ", lines.getOrDefault(o.getId(), List.of())), o.getPlacedAt(), o.getPaymentMethod(), o.getPaymentStatus(), null, null, null)).toList();
         return new OrderViews.Page(items, page, size, result.getTotalElements());
     }
 
@@ -393,7 +364,8 @@ public class OrderService {
                 new OrderViews.Shop(o.getVendorId(), o.getVendorName()),
                 new OrderViews.Delivery(o.getDeliveryName(), o.getDeliveryPhone(), o.getDeliveryAddress(), o.getNote()), lines,
                 new OrderViews.Totals(o.getItemsTotal(), o.getDiscount(), o.getDeliveryFee(), o.getGrandTotal()), o.getPlacedAt(),
-                timeline, paymentOf(o), refundOf(o), reviews.findByOrderId(o.getId()).map(r -> new OrderViews.Reviewed(r.getId(), r.getRating(), r.isHidden())).orElse(null));
+                timeline, paymentOf(o), refundOf(o), reviews.findByOrderId(o.getId()).map(r -> new OrderViews.Reviewed(r.getId(), r.getRating(), r.isHidden())).orElse(null),
+                null, null, null);
     }
 
     /** Money owed back or given back for a paid online order that did not go through. */
@@ -411,7 +383,7 @@ public class OrderService {
             return null;
         }
         return payments.currentAttempt(o.getId())
-                .map(a -> new OrderViews.Payment(a.number(), a.status(), a.payUrl(), a.deeplink(), a.qrCodeUrl(), a.expiresAt()))
+                .map(a -> new OrderViews.Payment(a.number(), a.status(), a.bankName(), a.bankBin(), a.accountNumber(), a.accountName(), a.amount(), a.message(), a.qrPayload(), a.expiresAt()))
                 .orElse(null);
     }
 
@@ -419,7 +391,7 @@ public class OrderService {
     private static String actor(ActorType type) {
         return switch (type) {
             case CUSTOMER -> "CUSTOMER";
-            case SHOP_ACCOUNT, MAIN_ACCOUNT, MEMBER -> "SHOP";
+            case SHOP_ACCOUNT -> "SHOP";
             case ADMIN -> "ADMIN";
             case SYSTEM, DEVELOPER -> "SYSTEM";
         };

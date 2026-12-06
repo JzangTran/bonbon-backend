@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -259,7 +259,7 @@ class OrderPlacementTests {
         UUID otherId = newUser("other", Role.CUSTOMER);
         mvc.perform(get("/api/orders/" + id).header("Authorization", "Bearer " + tokenOf(otherId, Role.CUSTOMER))).andExpect(status().isNotFound());
         mvc.perform(get("/api/orders/" + id)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/orders/" + id).header("Authorization", "Bearer " + seller)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/orders/" + id).header("Authorization", "Bearer " + seller)).andExpect(status().isOk()).andExpect(jsonPath("$.contactMasked").exists());
     }
 
     @Test

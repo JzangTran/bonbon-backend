@@ -5,8 +5,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.authentication.AccountLinks;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.services.AccountLinks;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.UserSummary;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;

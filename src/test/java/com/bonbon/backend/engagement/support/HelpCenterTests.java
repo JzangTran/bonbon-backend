@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -92,7 +92,7 @@ class HelpCenterTests {
         call(customer, get("/api/help-articles/" + forSellers), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ARTICLE_NOT_FOUND"));
         call(seller, get("/api/help-articles/" + forSellers), null).andExpect(status().isOk()).andExpect(jsonPath("$.body").value("Chỉ cho người bán"));
         call(null, get("/api/help-articles/" + draft), null).andExpect(status().isNotFound());
-        call(admin, get("/api/admin/help-articles/" + draft), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
+        call(admin, get("/api/help-center/articles/" + draft), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
     }
 
     @Test
@@ -102,48 +102,48 @@ class HelpCenterTests {
         call(null, get("/api/help-articles").param("q", "thanh toan"), null).andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").isNotEmpty());
         call(null, get("/api/help-articles").param("q", "vi dien tu"), null).andExpect(jsonPath("$.items[?(@.id=='" + id + "')]").isNotEmpty());
         call(null, get("/api/help-articles").param("q", "kh%ng c%"), null).andExpect(jsonPath("$.items.length()").value(0));
-        call(admin, get("/api/admin/help-articles/" + id), null).andExpect(jsonPath("$.keywords[0]").value("momo")).andExpect(jsonPath("$.keywords[1]").value("ví điện tử"));
+        call(admin, get("/api/help-center/articles/" + id), null).andExpect(jsonPath("$.keywords[0]").value("momo")).andExpect(jsonPath("$.keywords[1]").value("ví điện tử"));
     }
 
     @Test
     void anAdministratorEditsPublishesAndDeletes() throws Exception {
         String id = create(Map.of("title", "Bài " + tag, "body", "Bản đầu", "audience", "CUSTOMER", "keywords", List.of("a", "A", "b")));
-        call(admin, get("/api/admin/help-articles/" + id), null).andExpect(jsonPath("$.keywords.length()").value(2)).andExpect(jsonPath("$.status").value("DRAFT"));
+        call(admin, get("/api/help-center/articles/" + id), null).andExpect(jsonPath("$.keywords.length()").value(2)).andExpect(jsonPath("$.status").value("DRAFT"));
 
-        call(admin, patch("/api/admin/help-articles/" + id), Map.of("status", "PUBLISHED", "body", "Bản sửa")).andExpect(status().isOk())
+        call(admin, patch("/api/help-center/articles/" + id), Map.of("status", "PUBLISHED", "body", "Bản sửa")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PUBLISHED")).andExpect(jsonPath("$.body").value("Bản sửa")).andExpect(jsonPath("$.title").value("Bài " + tag))
                 .andExpect(jsonPath("$.keywords.length()").value(2));
         call(customer, get("/api/help-articles/" + id), null).andExpect(status().isOk());
 
-        call(admin, patch("/api/admin/help-articles/" + id), Map.of("keywords", List.of("c"))).andExpect(jsonPath("$.keywords.length()").value(1)).andExpect(jsonPath("$.keywords[0]").value("c"));
-        call(admin, patch("/api/admin/help-articles/" + id), Map.of("status", "DRAFT")).andExpect(status().isOk());
+        call(admin, patch("/api/help-center/articles/" + id), Map.of("keywords", List.of("c"))).andExpect(jsonPath("$.keywords.length()").value(1)).andExpect(jsonPath("$.keywords[0]").value("c"));
+        call(admin, patch("/api/help-center/articles/" + id), Map.of("status", "DRAFT")).andExpect(status().isOk());
         call(customer, get("/api/help-articles/" + id), null).andExpect(status().isNotFound());
 
-        call(admin, get("/api/admin/help-articles").param("status", "DRAFT").param("q", tag), null).andExpect(jsonPath("$.total").value(1));
-        call(admin, get("/api/admin/help-articles").param("status", "BOGUS"), null).andExpect(status().isBadRequest());
-        call(admin, delete("/api/admin/help-articles/" + id), null).andExpect(status().isNoContent());
-        call(admin, get("/api/admin/help-articles/" + id), null).andExpect(status().isNotFound());
-        call(admin, delete("/api/admin/help-articles/" + id), null).andExpect(status().isNotFound());
+        call(admin, get("/api/help-center/articles").param("status", "DRAFT").param("q", tag), null).andExpect(jsonPath("$.total").value(1));
+        call(admin, get("/api/help-center/articles").param("status", "BOGUS"), null).andExpect(status().isBadRequest());
+        call(admin, delete("/api/help-center/articles/" + id), null).andExpect(status().isNoContent());
+        call(admin, get("/api/help-center/articles/" + id), null).andExpect(status().isNotFound());
+        call(admin, delete("/api/help-center/articles/" + id), null).andExpect(status().isNotFound());
         assertThat(jdbc.sql("select count(*) from help_article_keywords where article_id = :id").param("id", UUID.fromString(id)).query(Long.class).single()).isZero();
     }
 
     @Test
     void theEditorValidatesAndIsForAdministratorsOnly() throws Exception {
-        call(admin, post("/api/admin/help-articles"), Map.of("title", "", "body", "x", "audience", "ALL")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/help-articles"), Map.of("title", "x", "body", "x", "audience", "EVERYONE")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/help-articles"), Map.of("title", "x", "body", "x", "audience", "ALL", "status", "LIVE")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/help-articles"), Map.of("title", "x", "body", "x", "audience", "ALL", "keywords", List.of("k".repeat(51)))).andExpect(status().isBadRequest());
+        call(admin, post("/api/help-center/articles"), Map.of("title", "", "body", "x", "audience", "ALL")).andExpect(status().isBadRequest());
+        call(admin, post("/api/help-center/articles"), Map.of("title", "x", "body", "x", "audience", "EVERYONE")).andExpect(status().isBadRequest());
+        call(admin, post("/api/help-center/articles"), Map.of("title", "x", "body", "x", "audience", "ALL", "status", "LIVE")).andExpect(status().isBadRequest());
+        call(admin, post("/api/help-center/articles"), Map.of("title", "x", "body", "x", "audience", "ALL", "keywords", List.of("k".repeat(51)))).andExpect(status().isBadRequest());
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/help-articles"), null).andExpect(status().isForbidden());
-            call(token, post("/api/admin/help-articles"), Map.of("title", "x", "body", "x", "audience", "ALL")).andExpect(status().isForbidden());
+            call(token, get("/api/help-center/articles"), null).andExpect(status().isForbidden());
+            call(token, post("/api/help-center/articles"), Map.of("title", "x", "body", "x", "audience", "ALL")).andExpect(status().isForbidden());
         }
-        call(null, get("/api/admin/help-articles"), null).andExpect(status().isUnauthorized());
+        call(null, get("/api/help-center/articles"), null).andExpect(status().isUnauthorized());
     }
 
     // --- helpers
 
     private String create(Map<String, Object> body) throws Exception {
-        return JsonPath.read(call(admin, post("/api/admin/help-articles"), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        return JsonPath.read(call(admin, post("/api/help-center/articles"), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
     }
 
     private UUID newUser(String kind, Role role) {

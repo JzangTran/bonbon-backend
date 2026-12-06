@@ -3,7 +3,7 @@ package com.bonbon.backend.operation.ops;
 import java.time.Instant;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -37,7 +37,7 @@ class OpsStatusTests {
 
     @Test
     void administratorsReadTheStatusOfTheDatabaseAndRedis() throws Exception {
-        mvc.perform(get("/api/admin/ops/status").header("Authorization", "Bearer " + token(Role.ADMIN)))
+        mvc.perform(get("/api/ops/status").header("Authorization", "Bearer " + token(Role.ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.checks.length()").value(2))
@@ -49,9 +49,9 @@ class OpsStatusTests {
 
     @Test
     void sellersCustomersAndStrangersAreRefused() throws Exception {
-        mvc.perform(get("/api/admin/ops/status").header("Authorization", "Bearer " + token(Role.SELLER))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/ops/status").header("Authorization", "Bearer " + token(Role.CUSTOMER))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/ops/status")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/ops/status").header("Authorization", "Bearer " + token(Role.SELLER))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ops/status").header("Authorization", "Bearer " + token(Role.CUSTOMER))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ops/status")).andExpect(status().isUnauthorized());
     }
 
     private String token(Role role) {

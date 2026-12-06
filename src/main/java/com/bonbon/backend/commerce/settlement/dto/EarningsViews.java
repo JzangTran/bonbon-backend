@@ -17,9 +17,10 @@ public final class EarningsViews {
     @Schema(name = "EarningsSummary", description = "Số dư hiện tại của quán với nền tảng.")
     public record Summary(
             @Schema(description = "Dương: nền tảng nợ quán (tiền khách trả online chưa chuyển cho quán). Âm: quán nợ nền tảng (hoa hồng đơn tiền mặt).") long balance,
-            @Schema(description = "Số tiền nền tảng có thể chuyển cho quán ngay: số dư dương trừ phần giữ cho khiếu nại.") long payable,
+            @Schema(description = "Số tiền quán có thể rút ngay: số dư dương trừ phần chưa hết hạn khiếu nại và phần giữ cho khiếu nại đang mở.") long payable,
             @Schema(description = "Tiền đang giữ lại vì khách khiếu nại đơn chưa có quyết định (hiện luôn 0).") long heldForCases,
             @Schema(description = "Số quán đang nợ nền tảng; 0 nếu không nợ.") long owed,
+            @Schema(description = "Tiền đơn online chưa hết hạn khiếu nại (24 giờ sau khi đơn xong): Bonbon còn giữ, chưa rút được.") long pending,
             @Schema(description = "Số tiền lần chi trả gần nhất.") Long lastPayoutAmount,
             @Schema(description = "Thời điểm lần chi trả gần nhất.") Instant lastPayoutAt) {
     }

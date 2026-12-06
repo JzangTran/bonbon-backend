@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -102,14 +102,14 @@ class AdminLookupTests {
     void anOrderIsFoundByItsCodeAndOpenedWithEverythingAboutIt() throws Exception {
         String id = place(2);
         long number = jdbc.sql("select number from orders where id = :i::uuid").param("i", id).query(Long.class).single();
-        call(admin, get("/api/admin/orders").param("code", "#" + number), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+        call(admin, get("/api/lookup/orders").param("code", "#" + number), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(id)).andExpect(jsonPath("$.items[0].status").value("PLACED"));
 
         deliver(id);
         call(customer, post("/api/orders/" + id + "/report-not-received"), Map.of("note", "chưa thấy")).andExpect(status().isCreated());
         call(customer, post("/api/shops/" + vendorId + "/messages"), Map.of("text", "Đơn của mình đâu?")).andExpect(status().isCreated());
 
-        var detail = call(admin, get("/api/admin/orders/" + id), null).andExpect(status().isOk()).andExpect(jsonPath("$.number").value(number))
+        var detail = call(admin, get("/api/lookup/orders/" + id), null).andExpect(status().isOk()).andExpect(jsonPath("$.number").value(number))
                 .andExpect(jsonPath("$.status").value("DELIVERED")).andExpect(jsonPath("$.items[0].name").value("Cơm")).andExpect(jsonPath("$.items[0].quantity").value(2))
                 .andExpect(jsonPath("$.grandTotal").value(90000)).andExpect(jsonPath("$.payment.method").value("COD"))
                 .andExpect(jsonPath("$.timeline[0].to").value("PLACED")).andExpect(jsonPath("$.timeline[0].by").value("CUSTOMER"))
@@ -129,30 +129,31 @@ class AdminLookupTests {
     void theConversationOfAnOrderCanBeReadOnlyWithItsOwnPermissionAndEachOpeningIsAudited() throws Exception {
         String id = place(1);
         call(customer, post("/api/shops/" + vendorId + "/messages"), Map.of("text", "Cho mình đổi địa chỉ")).andExpect(status().isCreated());
-        String conversation = JsonPath.read(call(admin, get("/api/admin/orders/" + id), null).andReturn().getResponse().getContentAsString(), "$.conversationId");
+        String conversation = JsonPath.read(call(admin, get("/api/lookup/orders/" + id), null).andReturn().getResponse().getContentAsString(), "$.conversationId");
 
-        call(admin, get("/api/admin/conversations/" + conversation), null).andExpect(status().isOk()).andExpect(jsonPath("$.customerName").value("customer"));
+        call(admin, get("/api/conversations/" + conversation), null).andExpect(status().isOk()).andExpect(jsonPath("$.customerName").value("customer"));
         assertThat(audits("READ_CONVERSATION", conversation)).isZero();
-        call(admin, get("/api/admin/conversations/" + conversation + "/messages"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].text").value("Cho mình đổi địa chỉ"))
+        call(admin, get("/api/conversations/" + conversation + "/messages"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].text").value("Cho mình đổi địa chỉ"))
                 .andExpect(jsonPath("$.items[0].mine").value(false));
         assertThat(audits("READ_CONVERSATION", conversation)).isEqualTo(1);
         // Reading an older page of the same conversation is the same opening.
-        call(admin, get("/api/admin/conversations/" + conversation + "/messages?before=" + Instant.now().plusSeconds(5)), null).andExpect(status().isOk());
+        call(admin, get("/api/conversations/" + conversation + "/messages?before=" + Instant.now().plusSeconds(5)), null).andExpect(status().isOk());
         assertThat(audits("READ_CONVERSATION", conversation)).isEqualTo(1);
 
-        call(customer, get("/api/admin/conversations/" + conversation + "/messages"), null).andExpect(status().isForbidden());
-        call(seller, get("/api/admin/conversations/" + conversation + "/messages"), null).andExpect(status().isForbidden());
-        call(admin, get("/api/admin/conversations/" + UUID.randomUUID() + "/messages"), null).andExpect(status().isNotFound());
+        // the two sides of the conversation read it as themselves, through the same endpoint
+        call(customer, get("/api/conversations/" + conversation + "/messages"), null).andExpect(status().isOk());
+        call(seller, get("/api/conversations/" + conversation + "/messages"), null).andExpect(status().isOk());
+        call(admin, get("/api/conversations/" + UUID.randomUUID() + "/messages"), null).andExpect(status().isNotFound());
     }
 
     @Test
     void aSearchNeedsExactlyOneIdentifierAndIsCapped() throws Exception {
-        call(admin, get("/api/admin/orders"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDENTIFIER_REQUIRED"));
-        call(admin, get("/api/admin/orders?code=1&customerEmail=a@b.c"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDENTIFIER_REQUIRED"));
-        call(admin, get("/api/admin/orders?code=abc"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CODE_INVALID"));
-        call(admin, get("/api/admin/customers"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDENTIFIER_REQUIRED"));
-        call(admin, get("/api/admin/customers?email=a@b.c&phone=0123"), null).andExpect(status().isBadRequest());
-        call(admin, get("/api/admin/orders?code=999999999"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+        call(admin, get("/api/lookup/orders"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDENTIFIER_REQUIRED"));
+        call(admin, get("/api/lookup/orders?code=1&customerEmail=a@b.c"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDENTIFIER_REQUIRED"));
+        call(admin, get("/api/lookup/orders?code=abc"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CODE_INVALID"));
+        call(admin, get("/api/lookup/customers"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IDENTIFIER_REQUIRED"));
+        call(admin, get("/api/lookup/customers?email=a@b.c&phone=0123"), null).andExpect(status().isBadRequest());
+        call(admin, get("/api/lookup/orders?code=999999999"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
 
         String first = place(1);
         for (int i = 0; i < 21; i++) {
@@ -163,40 +164,40 @@ class AdminLookupTests {
                            delivery_lat, delivery_lng, items_total, delivery_fee, grand_total, 'clone-' || :i || '-' || id from orders where id = :o::uuid""")
                     .param("i", i).param("o", first).update();
         }
-        call(admin, get("/api/admin/orders?customerEmail=" + customerEmail.toUpperCase()), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(20));
-        call(admin, get("/api/admin/orders?customerPhone=" + customerPhone), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(20));
+        call(admin, get("/api/lookup/orders?customerEmail=" + customerEmail.toUpperCase()), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(20));
+        call(admin, get("/api/lookup/orders?customerPhone=" + customerPhone), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(20));
         // Partial values find nothing: only an exact match counts.
-        call(admin, get("/api/admin/orders?customerEmail=" + customerEmail.substring(0, 8)), null).andExpect(jsonPath("$.items.length()").value(0));
-        call(admin, get("/api/admin/customers?phone=" + customerPhone.substring(0, 6)), null).andExpect(jsonPath("$.items.length()").value(0));
+        call(admin, get("/api/lookup/orders?customerEmail=" + customerEmail.substring(0, 8)), null).andExpect(jsonPath("$.items.length()").value(0));
+        call(admin, get("/api/lookup/customers?phone=" + customerPhone.substring(0, 6)), null).andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
     void aCustomerIsFoundMaskedAndNeverShowsSecrets() throws Exception {
         place(1);
-        var found = call(admin, get("/api/admin/customers?email=" + customerEmail), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
+        var found = call(admin, get("/api/lookup/customers?email=" + customerEmail), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(customerId.toString())).andExpect(jsonPath("$.items[0].roles[0]").value("CUSTOMER")).andReturn().getResponse().getContentAsString();
         assertThat(found).doesNotContain(customerEmail).doesNotContain(customerPhone);
 
-        String detail = call(admin, get("/api/admin/customers/" + customerId), null).andExpect(status().isOk()).andExpect(jsonPath("$.recentOrders.length()").value(1))
+        String detail = call(admin, get("/api/lookup/customers/" + customerId), null).andExpect(status().isOk()).andExpect(jsonPath("$.recentOrders.length()").value(1))
                 .andExpect(jsonPath("$.emailVerified").value(true)).andReturn().getResponse().getContentAsString();
         assertThat(detail).doesNotContain(customerEmail).doesNotContain(customerPhone).doesNotContain("password").doesNotContain("token");
 
         // An administrator account is never a "customer".
         String adminEmail = jdbc.sql("select email from users where id = :id").param("id", adminId).query(String.class).single();
-        call(admin, get("/api/admin/customers?email=" + adminEmail), null).andExpect(jsonPath("$.items.length()").value(0));
-        call(admin, get("/api/admin/customers/" + adminId), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
+        call(admin, get("/api/lookup/customers?email=" + adminEmail), null).andExpect(jsonPath("$.items.length()").value(0));
+        call(admin, get("/api/lookup/customers/" + adminId), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
     }
 
     @Test
     void revealingNeedsAReasonAndIsAudited() throws Exception {
         String id = place(1);
-        call(admin, post("/api/admin/orders/" + id + "/reveal"), Map.of("reason", "CURIOSITY")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/orders/" + id + "/reveal"), Map.of("reason", "OTHER")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NOTE_REQUIRED"));
+        call(admin, post("/api/lookup/orders/" + id + "/reveal"), Map.of("reason", "CURIOSITY")).andExpect(status().isBadRequest());
+        call(admin, post("/api/lookup/orders/" + id + "/reveal"), Map.of("reason", "OTHER")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NOTE_REQUIRED"));
         assertThat(audits("REVEAL_ORDER", id)).isZero();
 
-        call(admin, post("/api/admin/orders/" + id + "/reveal"), Map.of("reason", "DISPUTE")).andExpect(status().isOk()).andExpect(jsonPath("$.customerEmail").value(customerEmail))
+        call(admin, post("/api/lookup/orders/" + id + "/reveal"), Map.of("reason", "DISPUTE")).andExpect(status().isOk()).andExpect(jsonPath("$.customerEmail").value(customerEmail))
                 .andExpect(jsonPath("$.customerPhone").value(customerPhone)).andExpect(jsonPath("$.deliveryPhone").value("0987654321")).andExpect(jsonPath("$.deliveryAddress").exists());
-        call(admin, post("/api/admin/customers/" + customerId + "/reveal"), Map.of("reason", "OTHER", "note", "Khách gọi hỏi")).andExpect(status().isOk())
+        call(admin, post("/api/lookup/customers/" + customerId + "/reveal"), Map.of("reason", "OTHER", "note", "Khách gọi hỏi")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(customerEmail)).andExpect(jsonPath("$.phone").value(customerPhone));
         assertThat(audits("REVEAL_ORDER", id)).isEqualTo(1);
         assertThat(jdbc.sql("select reason from admin_lookup_audit where subject_id = :s and action = 'REVEAL_ORDER'").param("s", UUID.fromString(id)).query(String.class).single()).isEqualTo("DISPUTE");
@@ -208,10 +209,10 @@ class AdminLookupTests {
     void everySearchAndOpeningIsAudited() throws Exception {
         String id = place(1);
         long before = jdbc.sql("select count(*) from admin_lookup_audit where admin_id = :a").param("a", adminId).query(Long.class).single();
-        call(admin, get("/api/admin/orders?customerEmail=" + customerEmail), null).andExpect(status().isOk());
-        call(admin, get("/api/admin/orders/" + id), null).andExpect(status().isOk());
-        call(admin, get("/api/admin/customers/" + customerId), null).andExpect(status().isOk());
-        call(admin, get("/api/admin/customers?phone=" + customerPhone), null).andExpect(status().isOk());
+        call(admin, get("/api/lookup/orders?customerEmail=" + customerEmail), null).andExpect(status().isOk());
+        call(admin, get("/api/lookup/orders/" + id), null).andExpect(status().isOk());
+        call(admin, get("/api/lookup/customers/" + customerId), null).andExpect(status().isOk());
+        call(admin, get("/api/lookup/customers?phone=" + customerPhone), null).andExpect(status().isOk());
         assertThat(jdbc.sql("select count(*) from admin_lookup_audit where admin_id = :a").param("a", adminId).query(Long.class).single()).isEqualTo(before + 4);
         assertThat(jdbc.sql("select query from admin_lookup_audit where admin_id = :a and action = 'SEARCH_ORDERS'").param("a", adminId).query(String.class).single()).isEqualTo(customerEmail);
         assertThat(jdbc.sql("select result_count from admin_lookup_audit where admin_id = :a and action = 'SEARCH_CUSTOMERS'").param("a", adminId).query(Integer.class).single()).isEqualTo(1);
@@ -221,13 +222,13 @@ class AdminLookupTests {
     void onlyAdministratorsMayLookThingsUp() throws Exception {
         String id = place(1);
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/orders?code=1"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/orders/" + id), null).andExpect(status().isForbidden());
-            call(token, post("/api/admin/orders/" + id + "/reveal"), Map.of("reason", "DISPUTE")).andExpect(status().isForbidden());
-            call(token, get("/api/admin/customers?email=a@b.c"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/customers/" + customerId), null).andExpect(status().isForbidden());
+            call(token, get("/api/lookup/orders?code=1"), null).andExpect(status().isForbidden());
+            call(token, get("/api/lookup/orders/" + id), null).andExpect(status().isForbidden());
+            call(token, post("/api/lookup/orders/" + id + "/reveal"), Map.of("reason", "DISPUTE")).andExpect(status().isForbidden());
+            call(token, get("/api/lookup/customers?email=a@b.c"), null).andExpect(status().isForbidden());
+            call(token, get("/api/lookup/customers/" + customerId), null).andExpect(status().isForbidden());
         }
-        call(admin, get("/api/admin/orders/" + UUID.randomUUID()), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+        call(admin, get("/api/lookup/orders/" + UUID.randomUUID()), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
     }
 
     // --- helpers

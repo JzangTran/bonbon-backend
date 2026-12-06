@@ -8,19 +8,16 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.shared.geo.Geocoder;
 import com.bonbon.backend.shared.persistence.ActorType;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.commerce.settlement.services.LedgerService;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
-import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
-import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,12 +68,6 @@ class LedgerTests {
 
     @Autowired
     JdbcClient jdbc;
-
-    @Autowired
-    MomoSigner signer;
-
-    @Autowired
-    MomoSettings settings;
 
     @Autowired
     OrderTimers timers;
@@ -259,7 +250,7 @@ class LedgerTests {
 
     private String paidOrder(int quantity) throws Exception {
         String id = placeOnline(quantity);
-        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isOk());
         return id;
     }
 
@@ -306,11 +297,6 @@ class LedgerTests {
         return jdbc.sql("select owner_user_id from vendors where id = :v").param("v", vendorId).query(UUID.class).single();
     }
 
-    private String providerOrderId(String orderId) {
-        return jdbc.sql("""
-                select a.provider_order_id from payment_attempts a join payments p on p.id = a.payment_id
-                where p.order_id = :o::uuid order by a.attempt_no desc limit 1""").param("o", orderId).query(String.class).single();
-    }
 
     private String placeOnline(int quantity) throws Exception {
         keySeq++;
@@ -320,38 +306,9 @@ class LedgerTests {
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode) {
-        return signedIpn(providerOrderId, amount, resultCode, settings.partnerCode());
-    }
 
-    /** What MoMo would post, signed with the configured keys. */
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode, String partnerCode) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("amount", amount);
-        fields.put("extraData", "");
-        fields.put("message", resultCode == 0 ? "Successful." : "Declined");
-        fields.put("orderId", providerOrderId);
-        fields.put("orderInfo", "Thanh toan don");
-        fields.put("orderType", "momo_wallet");
-        fields.put("partnerCode", partnerCode);
-        fields.put("payType", "qr");
-        fields.put("requestId", UUID.randomUUID().toString());
-        fields.put("responseTime", 1_700_000_000_000L);
-        fields.put("resultCode", resultCode);
-        fields.put("transId", 4_000_000_001L);
-        Map<String, Object> body = new LinkedHashMap<>(fields);
-        body.put("signature", signer.sign(fields));
-        return body;
-    }
 
-    private ResultActions ipn(String providerOrderId, long amount, int resultCode) throws Exception {
-        return postIpn(signedIpn(providerOrderId, amount, resultCode));
-    }
 
-    private ResultActions postIpn(Map<String, Object> body) throws Exception {
-        return mvc.perform(post("/api/payments/momo/ipn")
-                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
-    }
 
     private UUID newUser(String kind, Role role) {
         User u = new User(kind + "-" + System.nanoTime() + "@example.com", null, kind);
@@ -386,5 +343,22 @@ class LedgerTests {
             request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }
         return mvc.perform(request);
+    }
+
+    /** The order number a bank transfer must carry. */
+    private String providerOrderId(String orderId) {
+        return jdbc.sql("select number::text from orders where id = :o::uuid").param("o", orderId).query(String.class).single();
+    }
+
+    /** What SePay posts when the customer's transfer reaches Bonbon's account. */
+    private ResultActions ipn(String orderNumber, long amount, int resultCode) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", System.nanoTime());
+        body.put("transferType", "in");
+        body.put("transferAmount", amount);
+        body.put("content", "BONBON" + orderNumber);
+        body.put("accountNumber", "0000000000");
+        return mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key")
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
     }
 }

@@ -3,7 +3,7 @@ package com.bonbon.backend.inputs;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.RegisterRequest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

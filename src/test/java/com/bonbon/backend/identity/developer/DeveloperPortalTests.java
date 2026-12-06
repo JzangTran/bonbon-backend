@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
 import com.bonbon.backend.shared.mail.EmailSender;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
@@ -92,14 +92,14 @@ class DeveloperPortalTests {
         String id = JsonPath.read(ask(email).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"))
                 .andReturn().getResponse().getContentAsString(), "$.id");
         ask(email).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REQUEST_PENDING"));
-        call(admin, get("/api/admin/developer-access-requests"), null)
+        call(admin, get("/api/developer-access-requests"), null)
                 .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].existingAccount").value(false));
 
         // before approval nobody can sign in with that address
         login(email).andExpect(status().isUnauthorized());
 
-        call(admin, post("/api/admin/developer-access-requests/" + id + "/approve"), null).andExpect(status().isNoContent());
-        call(admin, post("/api/admin/developer-access-requests/" + id + "/approve"), null).andExpect(jsonPath("$.code").value("ACCESS_REQUEST_DECIDED"));
+        call(admin, post("/api/developer-access-requests/" + id + "/approve"), null).andExpect(status().isNoContent());
+        call(admin, post("/api/developer-access-requests/" + id + "/approve"), null).andExpect(jsonPath("$.code").value("ACCESS_REQUEST_DECIDED"));
         User dev = users.findAllByEmail(email).stream().findFirst().orElseThrow();
         assertThat(dev.getRoles()).containsExactly(Role.DEVELOPER);
         assertThat(dev.hasPassword()).isFalse(); // the set-password link comes by email
@@ -115,10 +115,10 @@ class DeveloperPortalTests {
                 .andExpect(status().isUnauthorized());
         // and a developer token opens nothing on the selling or admin side
         call(token, get("/api/merchant/orders"), null).andExpect(status().isForbidden());
-        call(token, get("/api/admin/developer-access-requests"), null).andExpect(status().isForbidden());
+        call(token, get("/api/developer-access-requests"), null).andExpect(status().isForbidden());
 
         // revoking ends the access at once
-        call(admin, post("/api/admin/developer-access-requests/" + id + "/revoke"), Map.of("reason", "Dùng API sai mục đích")).andExpect(status().isNoContent());
+        call(admin, post("/api/developer-access-requests/" + id + "/revoke"), Map.of("reason", "Dùng API sai mục đích")).andExpect(status().isNoContent());
         mvc.perform(get("/v3/api-docs").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
         login(email).andExpect(status().isUnauthorized());
     }
@@ -132,9 +132,9 @@ class DeveloperPortalTests {
         users.saveAndFlush(seller);
 
         String id = JsonPath.read(ask(email).andReturn().getResponse().getContentAsString(), "$.id");
-        call(admin, get("/api/admin/developer-access-requests"), null)
+        call(admin, get("/api/developer-access-requests"), null)
                 .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].existingAccount").value(false));
-        call(admin, post("/api/admin/developer-access-requests/" + id + "/approve"), null).andExpect(status().isNoContent());
+        call(admin, post("/api/developer-access-requests/" + id + "/approve"), null).andExpect(status().isNoContent());
         // the developer account is its own, with a password set from the emailed link; the seller account is untouched
         assertThat(users.findByEmailAndType(email, Role.SELLER).orElseThrow().getRoles()).containsExactly(Role.SELLER);
         assertThat(users.findByEmailAndType(email, Role.DEVELOPER).orElseThrow().hasPassword()).isFalse();
@@ -145,11 +145,11 @@ class DeveloperPortalTests {
         login(email).andExpect(status().isUnauthorized());
 
         String other = JsonPath.read(ask("other-" + tag + "@example.com").andReturn().getResponse().getContentAsString(), "$.id");
-        call(admin, post("/api/admin/developer-access-requests/" + other + "/reject"), Map.of("reason", "")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/developer-access-requests/" + other + "/reject"), Map.of("reason", "Thiếu mô tả ứng dụng")).andExpect(status().isNoContent());
-        call(admin, get("/api/admin/developer-access-requests?status=REJECTED"), null)
+        call(admin, post("/api/developer-access-requests/" + other + "/reject"), Map.of("reason", "")).andExpect(status().isBadRequest());
+        call(admin, post("/api/developer-access-requests/" + other + "/reject"), Map.of("reason", "Thiếu mô tả ứng dụng")).andExpect(status().isNoContent());
+        call(admin, get("/api/developer-access-requests?status=REJECTED"), null)
                 .andExpect(jsonPath("$.items[?(@.id == '" + other + "')].reason").value("Thiếu mô tả ứng dụng"));
-        call(seller(email), get("/api/admin/developer-access-requests"), null).andExpect(status().isForbidden());
+        call(seller(email), get("/api/developer-access-requests"), null).andExpect(status().isForbidden());
 
         // short purpose, bad website
         mvc.perform(post("/api/developer/access-requests").contentType(MediaType.APPLICATION_JSON)

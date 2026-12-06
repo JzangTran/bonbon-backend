@@ -1,6 +1,5 @@
 package com.bonbon.backend.marketplace.merchant.services.impl;
 
-import com.bonbon.backend.marketplace.merchant.*;
 import com.bonbon.backend.marketplace.merchant.services.*;
 
 import java.time.ZonedDateTime;
@@ -16,9 +15,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.bonbon.backend.marketplace.merchant.OptionStatus;
+import com.bonbon.backend.marketplace.merchant.models.OptionStatus;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.entity.MenuItem;
 import com.bonbon.backend.marketplace.merchant.entity.Option;
 import com.bonbon.backend.marketplace.merchant.entity.OptionGroup;

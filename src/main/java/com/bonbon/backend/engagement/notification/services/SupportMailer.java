@@ -2,8 +2,8 @@ package com.bonbon.backend.engagement.notification.services;
 
 import com.bonbon.backend.identity.authentication.services.CustomerDirectoryService;
 import com.bonbon.backend.shared.mail.EmailSender;
-import com.bonbon.backend.engagement.support.ContactRequestAnswered;
-import com.bonbon.backend.engagement.support.TicketAnswered;
+import com.bonbon.backend.engagement.support.events.ContactRequestAnswered;
+import com.bonbon.backend.engagement.support.events.TicketAnswered;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;

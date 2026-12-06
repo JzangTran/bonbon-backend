@@ -14,8 +14,8 @@ import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.marketplace.merchant.services.ShopRatingService;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.ReviewViews;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.models.ReviewViews;
 import com.bonbon.backend.commerce.order.services.ReviewService;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.entity.Review;
@@ -24,7 +24,6 @@ import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import com.bonbon.backend.commerce.order.repository.ReviewRepository;
 import com.bonbon.backend.commerce.order.repository.ReviewResponseRepository;
 
-import com.bonbon.backend.commerce.order.*;
 
 import java.util.UUID;
 

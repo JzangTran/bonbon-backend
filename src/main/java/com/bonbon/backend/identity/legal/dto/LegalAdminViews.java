@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.legal.DocumentType;
+import com.bonbon.backend.identity.legal.models.DocumentType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public final class LegalAdminViews {

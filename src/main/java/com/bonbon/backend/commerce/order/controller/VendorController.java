@@ -6,7 +6,7 @@ import java.util.UUID;
 import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
 import com.bonbon.backend.marketplace.merchant.services.VoucherService;
 import com.bonbon.backend.commerce.order.dto.VendorPage;
-import com.bonbon.backend.commerce.order.ReviewViews;
+import com.bonbon.backend.commerce.order.models.ReviewViews;
 import com.bonbon.backend.commerce.order.services.ReviewService;
 import com.bonbon.backend.commerce.order.services.VendorBrowseService;
 import org.springframework.web.bind.annotation.GetMapping;
