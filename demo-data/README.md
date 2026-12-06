@@ -82,6 +82,19 @@ docker compose exec -T postgres psql -U bonbon -d bonbon -v ON_ERROR_STOP=1 < de
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f demo-data/admin-lists-remove.sql
 ```
 
+## Sales trends (SQL)
+
+`sales-trends.sql` gives every approved shop delivered orders over the last eight weeks in a shape of its own (rising,
+falling, steady, new, up and down), spread over its own dishes, so the shop list's "Xu hướng 8 tuần" and the trend beside
+each dish in a seller's menu have lines to draw. It uses the customer accounts already there (with a name and phone), adds
+the payment and ledger line of each order, and skips what exists, so a second run in the same week adds nothing. The
+orders are dated from the run, so a run some weeks later adds the newer weeks. Ids start with `5eed`, so
+`admin-lists-remove.sql` removes them as well.
+
+```bash
+docker compose exec -T postgres psql -U bonbon -d bonbon -v ON_ERROR_STOP=1 < demo-data/sales-trends.sql
+```
+
 ## Start over
 
 ```bash
