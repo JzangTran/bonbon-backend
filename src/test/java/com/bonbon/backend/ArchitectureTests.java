@@ -18,7 +18,7 @@ class ArchitectureTests {
 
     @ArchTest
     static final ArchRule commonHoldsNoControllers = noClasses()
-            .that().resideInAPackage("com.bonbon.backend.common..")
+            .that().resideInAPackage("com.bonbon.backend.shared..")
             .should().haveSimpleNameEndingWith("Controller")
             .allowEmptyShould(true);
 }

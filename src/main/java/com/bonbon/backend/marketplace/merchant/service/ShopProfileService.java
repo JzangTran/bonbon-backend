@@ -1,8 +1,8 @@
 package com.bonbon.backend.marketplace.merchant.service;
 
-import com.bonbon.backend.common.storage.ObjectStorage;
-import com.bonbon.backend.common.storage.ObjectStorage.Visibility;
-import com.bonbon.backend.common.storage.ValidatedFile;
+import com.bonbon.backend.shared.storage.ObjectStorage;
+import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
+import com.bonbon.backend.shared.storage.ValidatedFile;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,8 +12,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.ShopClosureChanged;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationView;

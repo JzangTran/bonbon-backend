@@ -1,8 +1,8 @@
 package com.bonbon.backend.marketplace.merchantapproval.service;
 
 import com.bonbon.backend.identity.authentication.UserProfileService;
-import com.bonbon.backend.common.mail.EmailSender;
-import com.bonbon.backend.common.mail.EmailSender.EmailMessage;
+import com.bonbon.backend.shared.mail.EmailSender;
+import com.bonbon.backend.shared.mail.EmailSender.EmailMessage;
 import com.bonbon.backend.marketplace.merchantapproval.ShopReviewed;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;

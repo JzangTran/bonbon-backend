@@ -82,7 +82,7 @@ class OAuthLoginTests {
                 .andExpect(jsonPath("$.code").value("OAUTH_SIGNUP_REQUIRED"))
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.name").value("Người Dùng Google"));
-        assertThat(users.findByEmail(email)).isEmpty();
+        assertThat(users.findAllByEmail(email).stream().findFirst()).isEmpty();
 
         oauth(Map.of("provider", "GOOGLE", "token", token, "role", "CUSTOMER"))
                 .andExpect(status().isBadRequest())
@@ -93,7 +93,7 @@ class OAuthLoginTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokens.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.user.activeRole").value("CUSTOMER"));
-        User created = users.findByEmail(email).orElseThrow();
+        User created = users.findAllByEmail(email).stream().findFirst().orElseThrow();
         assertThat(created.isEmailVerified()).isTrue();
         assertThat(created.hasPassword()).isFalse();
         assertThat(created.getAvatarUrl()).isEqualTo("https://example.com/a.png");
@@ -118,13 +118,13 @@ class OAuthLoginTests {
         oauth(Map.of("provider", "GOOGLE", "token", googleToken(email, false), "password", "Bep-Sen-2027"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_EMAIL_UNVERIFIED"));
-        assertThat(providers.isLinked(users.findByEmail(email).orElseThrow().getId(), AuthProvider.GOOGLE)).isFalse();
+        assertThat(providers.isLinked(users.findAllByEmail(email).stream().findFirst().orElseThrow().getId(), AuthProvider.GOOGLE)).isFalse();
     }
 
     @Test
     void existingPasswordAccountLinksOnlyWithItsPassword() throws Exception {
         String email = verifiedUser("lienket", Role.CUSTOMER);
-        UUID id = users.findByEmail(email).orElseThrow().getId();
+        UUID id = users.findAllByEmail(email).stream().findFirst().orElseThrow().getId();
         String token = googleToken(email, true);
 
         oauth(Map.of("provider", "GOOGLE", "token", token))
@@ -184,32 +184,39 @@ class OAuthLoginTests {
     }
 
     @Test
-    void adminEmailCannotBeTakenOverThroughGoogle() throws Exception {
+    void anAdministratorAccountIsNeverReachedThroughGoogle() throws Exception {
         String email = verifiedUser("quantri", Role.ADMIN);
+        UUID admin = users.findByEmailAndType(email, Role.ADMIN).orElseThrow().getId();
         oauth(Map.of("provider", "GOOGLE", "token", googleToken(email, true), "password", "Bep-Sen-2027"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OAUTH_SIGNUP_REQUIRED"));
+        assertThat(providers.isLinked(admin, AuthProvider.GOOGLE)).isFalse();
     }
 
     @Test
-    void secondRoleIsAddedWithItsTermsAndThenLoginAsksForTheRole() throws Exception {
+    void oneGoogleAccountOpensASeparateAccountPerRole() throws Exception {
         String email = unique("haivaitro");
         String token = googleToken(email, true);
-        oauth(Map.of("provider", "GOOGLE", "token", token, "role", "CUSTOMER",
-                "acceptedDocumentIds", new String[] {customerTermsId, privacyId})).andExpect(status().isOk());
+        String customer = JsonPath.read(oauth(Map.of("provider", "GOOGLE", "token", token, "role", "CUSTOMER",
+                "acceptedDocumentIds", new String[] {customerTermsId, privacyId})).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.user.id");
 
-        oauth(Map.of("provider", "GOOGLE", "token", token, "role", "SELLER"))
+        oauth(Map.of("provider", "GOOGLE", "token", token, "role", "SELLER", "acceptedDocumentIds", new String[] {sellerTermsId}))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
-        oauth(Map.of("provider", "GOOGLE", "token", token, "role", "SELLER",
-                "acceptedDocumentIds", new String[] {sellerTermsId}))
+        String seller = JsonPath.read(oauth(Map.of("provider", "GOOGLE", "token", token, "role", "SELLER",
+                "acceptedDocumentIds", new String[] {sellerTermsId, privacyId}))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user.activeRole").value("SELLER"));
+                .andExpect(jsonPath("$.user.activeRole").value("SELLER"))
+                .andReturn().getResponse().getContentAsString(), "$.user.id");
+        assertThat(seller).isNotEqualTo(customer);
 
         oauth(Map.of("provider", "GOOGLE", "token", token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROLE_REQUIRED"));
+        oauth(Map.of("provider", "GOOGLE", "token", token, "role", "CUSTOMER"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.needsRoleSelection").value(true))
-                .andExpect(jsonPath("$.roleToken").isNotEmpty());
+                .andExpect(jsonPath("$.user.id").value(customer));
     }
 
     @Test
@@ -219,7 +226,7 @@ class OAuthLoginTests {
         String first = googleToken(subject, email, true);
         oauth(Map.of("provider", "GOOGLE", "token", first, "role", "CUSTOMER",
                 "acceptedDocumentIds", new String[] {customerTermsId, privacyId})).andExpect(status().isOk());
-        User user = users.findByEmail(email).orElseThrow();
+        User user = users.findAllByEmail(email).stream().findFirst().orElseThrow();
         user.setName("Tên tự đặt");
         users.saveAndFlush(user);
 
@@ -262,8 +269,7 @@ class OAuthLoginTests {
     }
 
     private String verifiedUser(String prefix, Role role) {
-        User user = new User(unique(prefix), passwords.encode("Bep-Sen-2027"), prefix);
-        user.addRole(role);
+        User user = new User(unique(prefix), passwords.encode("Bep-Sen-2027"), prefix, role);
         user.markEmailVerified();
         return users.saveAndFlush(user).getEmail();
     }

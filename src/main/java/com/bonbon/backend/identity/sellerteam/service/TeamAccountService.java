@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CaptchaVerifier;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.validation.PasswordPolicy;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CaptchaVerifier;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.validation.PasswordPolicy;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
 import com.bonbon.backend.identity.authentication.service.LoginAttemptGuard;
 import com.bonbon.backend.identity.sellerteam.dto.TeamDtos;

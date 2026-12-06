@@ -14,7 +14,7 @@ import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.service.TokenService;
-import com.bonbon.backend.common.geo.Geocoder;
+import com.bonbon.backend.shared.geo.Geocoder;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -114,7 +114,7 @@ class ShopApplicationTests {
         step(1, Map.of("name", "Quán", "phone", "0912345678", "email", "q@example.com", "provinceCode", 1, "wardCode", 70))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.steps[0].complete").value(false))
-                .andExpect(jsonPath("$.steps[0].missing[*]").value(org.hamcrest.Matchers.containsInAnyOrder("addressDetail", "location", "serviceArea")));
+                .andExpect(jsonPath("$.steps[0].missing[*]").value(org.hamcrest.Matchers.containsInAnyOrder("addressDetail", "location")));
     }
 
     @Test

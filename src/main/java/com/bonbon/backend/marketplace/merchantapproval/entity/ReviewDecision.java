@@ -3,7 +3,7 @@ package com.bonbon.backend.marketplace.merchantapproval.entity;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.bonbon.backend.common.persistence.ActorType;
+import com.bonbon.backend.shared.persistence.ActorType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

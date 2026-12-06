@@ -9,9 +9,9 @@ import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.EmailVerificationTokenRepository;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.service.AuthEmails.VerificationEmailRequested;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
-import com.bonbon.backend.common.security.CaptchaVerifier;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.security.CaptchaVerifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -49,7 +49,7 @@ public class EmailVerificationService {
         tokens.deleteAllForUser(user.getId());
         String raw = SecureTokens.newRawToken();
         tokens.save(new EmailVerificationToken(user.getId(), SecureTokens.hash(raw), Instant.now().plus(TOKEN_TTL)));
-        events.publishEvent(new VerificationEmailRequested(user.getEmail(), user.getName(), raw));
+        events.publishEvent(new VerificationEmailRequested(user.getEmail(), user.getName(), raw, AuthEmails.accountName(user)));
     }
 
     @Transactional
@@ -81,10 +81,11 @@ public class EmailVerificationService {
         if (rateLimiter.current(dayKey) >= 1 && !captcha.isValid(captchaToken, ip)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "CAPTCHA_REQUIRED", "Vui lòng xác nhận bạn không phải robot.");
         }
-        users.findByEmail(normalized)
-                .filter(u -> !u.isEmailVerified() && u.hasPassword())
-                .filter(u -> rateLimiter.tryAcquire("resend:email:min:" + normalized, 1, Duration.ofSeconds(60)))
-                .filter(u -> rateLimiter.tryAcquire(dayKey, 5, Duration.ofDays(1)))
-                .ifPresent(this::issue);
+        // one email may hold an unverified customer account and an unverified seller account; each gets its own link
+        java.util.List<User> pending = users.findAllByEmail(normalized).stream().filter(u -> !u.isEmailVerified() && u.hasPassword()).toList();
+        if (!pending.isEmpty() && rateLimiter.tryAcquire("resend:email:min:" + normalized, 1, Duration.ofSeconds(60))
+                && rateLimiter.tryAcquire(dayKey, 5, Duration.ofDays(1))) {
+            pending.forEach(this::issue);
+        }
     }
 }

@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.common.persistence.ActorType;
+import com.bonbon.backend.shared.persistence.ActorType;
 
 /** What other modules may ask of the category tree. */
 public interface CategoryCatalog {

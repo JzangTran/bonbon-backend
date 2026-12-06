@@ -16,8 +16,8 @@ import com.bonbon.backend.identity.authentication.gateway.GoogleIdTokenVerifier;
 import com.bonbon.backend.identity.authentication.gateway.GoogleIdentity;
 import com.bonbon.backend.identity.authentication.repository.UserAuthProviderRepository;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.legal.DocumentType;
 import com.bonbon.backend.identity.legal.LegalConsentService;
 import org.slf4j.Logger;
@@ -28,10 +28,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sign in with Google (flows/authentication/login-oauth.md). A provider identity seen before signs in
- * directly; a new one either creates a bonbon identity (role and consent required) or links to the
- * account that already owns its email, but only after that account proves ownership with its password,
- * never on a matching email alone. An account whose email was never verified has no owner to prove it, so
+ * Sign in with Google (flows/authentication/login-oauth.md) to the customer or the seller account named by the request; one Google
+ * account may sign in to both accounts of its email. A provider identity seen before signs in directly; a new one either creates
+ * an account of the requested role (consent required) or links to the account of that role that already owns its email, but only
+ * after that account proves ownership with its password, never on a matching email alone. An account whose email was never verified has no owner to prove it, so
  * Google's verification of the address takes it over.
  */
 @Service
@@ -65,34 +65,58 @@ public class OAuthLoginService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "PROVIDER_NOT_SUPPORTED",
                     "Phương thức đăng nhập này chưa được hỗ trợ.");
         }
-        if (req.role() == Role.ADMIN) {
+        if (req.role() != null && !APP_ROLES.contains(req.role())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "ROLE_NOT_SELF_REGISTERABLE",
-                    "Không thể tự đăng ký tài khoản quản trị.");
+                    "Không thể tự đăng ký tài khoản loại này.");
         }
         GoogleIdentity identity = google.verify(req.token()).orElseThrow(() -> new BusinessException(
                 HttpStatus.UNAUTHORIZED, "INVALID_OAUTH_TOKEN",
                 "Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại."));
         Instant authTime = Instant.now();
-        User user = providers.findByProviderIdentity(AuthProvider.GOOGLE, identity.subject())
-                .map(link -> syncProfile(users.findById(link.getUserId()).orElseThrow(), identity))
-                .orElseGet(() -> firstGoogleSignIn(identity, req, client));
-        if (req.role() != null && !user.hasRole(req.role())) {
-            user.addRole(req.role());
-            users.saveAndFlush(user);
-            legal.recordAcceptance(PRINCIPAL_TYPE, user.getId(), List.of(termsFor(req.role())),
-                    req.acceptedDocumentIds(), req.marketingConsent(), client);
+        List<User> known = providers.findByProviderIdentity(AuthProvider.GOOGLE, identity.subject()).stream()
+                .flatMap(link -> users.findById(link.getUserId()).stream())
+                .filter(u -> APP_ROLES.contains(u.getAccountType()))
+                .toList();
+        User user;
+        if (req.role() != null) {
+            user = known.stream().filter(u -> u.getAccountType() == req.role()).findFirst()
+                    .map(u -> syncProfile(u, identity))
+                    .orElseGet(() -> firstGoogleSignIn(identity, req, client));
+        } else if (known.size() == 1) {
+            user = syncProfile(known.get(0), identity);
+        } else if (known.size() > 1) {
+            throw roleRequired(known);
+        } else {
+            requireVerifiedEmail(identity);
+            List<User> accounts = users.findAllByEmail(identity.email()).stream()
+                    .filter(u -> APP_ROLES.contains(u.getAccountType())).toList();
+            if (accounts.size() > 1) {
+                throw roleRequired(accounts);
+            }
+            user = accounts.isEmpty() ? createIdentity(identity, req, client) : linkToExisting(accounts.get(0), identity, req, client);
         }
-        return login.complete(user, req.role(), authTime);
+        return login.complete(user, authTime);
     }
 
+    /** First Google sign-in to the account of {@code req.role()}: the account of that role with this email, or a new one. */
     private User firstGoogleSignIn(GoogleIdentity identity, OAuthLoginRequest req, ClientContext client) {
+        requireVerifiedEmail(identity);
+        return users.findByEmailAndType(identity.email(), req.role())
+                .map(existing -> linkToExisting(existing, identity, req, client))
+                .orElseGet(() -> createIdentity(identity, req, client));
+    }
+
+    private static void requireVerifiedEmail(GoogleIdentity identity) {
         if (!identity.emailVerified() || identity.email() == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "OAUTH_EMAIL_UNVERIFIED",
                     "Email của tài khoản Google này chưa được Google xác minh.");
         }
-        return users.findByEmail(identity.email())
-                .map(existing -> linkToExisting(existing, identity, req, client))
-                .orElseGet(() -> createIdentity(identity, req, client));
+    }
+
+    private static BusinessException roleRequired(List<User> accounts) {
+        return new BusinessException(HttpStatus.CONFLICT, "ROLE_REQUIRED",
+                "Email này có cả tài khoản khách hàng và tài khoản bán hàng. Hãy chọn tài khoản muốn đăng nhập.")
+                .withProperty("roles", accounts.stream().map(u -> u.getAccountType().name()).sorted().toList());
     }
 
     private User createIdentity(GoogleIdentity identity, OAuthLoginRequest req, ClientContext client) {
@@ -102,10 +126,9 @@ public class OAuthLoginService {
                     .withProperty("email", identity.email())
                     .withProperty("name", displayName(identity));
         }
-        User user = new User(identity.email(), null, displayName(identity));
+        User user = new User(identity.email(), null, displayName(identity), req.role());
         user.markEmailVerified();
         user.setAvatarUrl(identity.pictureUrl());
-        user.addRole(req.role());
         try {
             user = users.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
@@ -136,7 +159,8 @@ public class OAuthLoginService {
                     "Email này đã có tài khoản bonbon. Nhập mật khẩu của tài khoản đó để liên kết với Google.");
         }
         // Same brute-force guard and CAPTCHA escalation as the password login form.
-        User owner = login.authenticate(existing.getEmail(), req.password(), req.captchaToken(), client.ip(), APP_ROLES);
+        User owner = login.authenticate(existing.getEmail(), req.password(), req.captchaToken(), client.ip(),
+                EnumSet.of(existing.getAccountType()));
         providers.save(new UserAuthProvider(owner.getId(), AuthProvider.GOOGLE, identity.subject()));
         if (owner.getAvatarUrl() == null) {
             owner.setAvatarUrl(identity.pictureUrl());
@@ -172,7 +196,7 @@ public class OAuthLoginService {
         }
         String email = identity.email();
         if (identity.emailVerified() && email != null && !email.equalsIgnoreCase(user.getEmail())) {
-            boolean taken = users.findByEmail(email).filter(other -> !other.getId().equals(user.getId())).isPresent();
+            boolean taken = users.findByEmailAndType(email, user.getAccountType()).filter(other -> !other.getId().equals(user.getId())).isPresent();
             if (taken) {
                 log.warn("Google email of user {} is owned by another account; email not synced", user.getId());
             } else {

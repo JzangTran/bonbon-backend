@@ -24,7 +24,7 @@ import com.bonbon.backend.marketplace.merchant.repository.MenuItemRepository;
 import com.bonbon.backend.marketplace.merchant.repository.OptionGroupRepository;
 import com.bonbon.backend.marketplace.merchant.repository.OptionRepository;
 import com.bonbon.backend.marketplace.merchant.repository.PayoutAccountRepository;
-import com.bonbon.backend.common.crypto.FieldCipher;
+import com.bonbon.backend.shared.crypto.FieldCipher;
 import com.bonbon.backend.marketplace.merchant.repository.VendorRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;

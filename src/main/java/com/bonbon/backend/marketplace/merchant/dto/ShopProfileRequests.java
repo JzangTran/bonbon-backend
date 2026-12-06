@@ -1,7 +1,7 @@
 package com.bonbon.backend.marketplace.merchant.dto;
 
-import com.bonbon.backend.common.validation.VnPhone;
-import com.bonbon.backend.common.validation.RealEmail;
+import com.bonbon.backend.shared.validation.VnPhone;
+import com.bonbon.backend.shared.validation.RealEmail;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -60,10 +60,10 @@ public final class ShopProfileRequests {
     @Schema(name = "PayoutAccountChangeRequest", description = "Tài khoản ngân hàng mới nhận tiền: tiền khách chuyển khoản (VietQR) và tiền nền tảng chi trả.")
     public record PayoutAccount(
             @Schema(description = "Tên ngân hàng trong danh sách VietQR.") @jakarta.validation.constraints.NotBlank @Size(max = 100)
-            @com.bonbon.backend.common.validation.KnownBank String bankName,
+            @com.bonbon.backend.shared.validation.KnownBank String bankName,
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp = "^\\d{6,19}$", message = "Số tài khoản gồm 6–19 chữ số") String accountNumber,
             @jakarta.validation.constraints.NotBlank @Size(max = 100)
-            @com.bonbon.backend.common.validation.PersonName(message = "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng") String accountHolderName) {
+            @com.bonbon.backend.shared.validation.PersonName(message = "Tên chủ tài khoản chỉ gồm chữ cái và khoảng trắng") String accountHolderName) {
     }
 
     @Schema(name = "AcceptingOrdersRequest")

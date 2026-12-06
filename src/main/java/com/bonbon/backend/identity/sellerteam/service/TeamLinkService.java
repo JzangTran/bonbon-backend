@@ -8,9 +8,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.ratelimit.RateLimiter;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.identity.sellerteam.TeamShops;
 import com.bonbon.backend.identity.sellerteam.dto.TeamDtos;
 import org.springframework.http.HttpStatus;

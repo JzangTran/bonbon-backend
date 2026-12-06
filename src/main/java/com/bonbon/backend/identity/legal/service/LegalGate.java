@@ -2,8 +2,8 @@ package com.bonbon.backend.identity.legal.service;
 
 import java.util.List;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.identity.legal.dto.LegalAdminViews;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

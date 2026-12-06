@@ -3,7 +3,7 @@ package com.bonbon.backend.marketplace.category;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import com.bonbon.backend.common.persistence.ActorType;
+import com.bonbon.backend.shared.persistence.ActorType;
 
 /**
  * Published in the transaction that changes a category's own commission rate. {@code rate} is null when the node

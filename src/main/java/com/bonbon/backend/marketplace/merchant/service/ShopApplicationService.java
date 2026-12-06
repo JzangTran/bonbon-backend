@@ -11,13 +11,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.common.crypto.FieldCipher;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.storage.ObjectStorage;
-import com.bonbon.backend.common.storage.ObjectStorage.Visibility;
-import com.bonbon.backend.common.storage.ValidatedFile;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.crypto.FieldCipher;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.storage.ObjectStorage;
+import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
+import com.bonbon.backend.shared.storage.ValidatedFile;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.legal.DocumentType;
 import com.bonbon.backend.identity.legal.LegalConsentService;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
@@ -32,7 +32,6 @@ import com.bonbon.backend.marketplace.merchant.repository.PayoutAccountRepositor
 import com.bonbon.backend.marketplace.merchant.repository.VendorIdentityRepository;
 import com.bonbon.backend.marketplace.merchant.repository.VendorRepository;
 import com.bonbon.backend.marketplace.merchant.repository.VendorTaxInfoRepository;
-import com.bonbon.backend.marketplace.servicearea.ServiceAreas;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -66,13 +65,11 @@ public class ShopApplicationService {
     private final ObjectStorage storage;
     private final FieldCipher cipher;
     private final DeliveryRadiusCap radiusCap;
-    private final ServiceAreas areas;
     private final LegalConsentService legal;
 
     ShopApplicationService(VendorRepository vendors, VendorTaxInfoRepository taxInfos, VendorIdentityRepository identities,
             PayoutAccountRepository payouts, ShopAddressRules addressRules, ObjectStorage storage, FieldCipher cipher,
-            DeliveryRadiusCap radiusCap, ServiceAreas areas, LegalConsentService legal) {
-        this.areas = areas;
+            DeliveryRadiusCap radiusCap, LegalConsentService legal) {
         this.vendors = vendors;
         this.taxInfos = taxInfos;
         this.identities = identities;
@@ -87,7 +84,7 @@ public class ShopApplicationService {
     @Transactional(readOnly = true)
     public ShopApplicationView view(UUID ownerId) {
         return vendors.findByOwnerUserId(ownerId).map(this::toView)
-                .orElseGet(() -> new ShopApplicationView("NONE", null, null, 1, List.of(), radiusCap.maxKm(), null,
+                .orElseGet(() -> new ShopApplicationView("NONE", null, null, 1, List.of(), radiusCap.maxKm(),
                         null, null, null, null, null, null, null, null));
     }
 
@@ -143,8 +140,8 @@ public class ShopApplicationService {
         if (req.docNumber() != null) {
             VendorIdentity.DocType type = req.docType() != null ? req.docType() : identity.getDocType();
             java.util.Optional<String> problem = type == VendorIdentity.DocType.CMND
-                    ? com.bonbon.backend.common.validation.VnIdNumber.identityCardProblem(req.docNumber())
-                    : com.bonbon.backend.common.validation.VnIdNumber.citizenIdProblem(req.docNumber());
+                    ? com.bonbon.backend.shared.validation.VnIdNumber.identityCardProblem(req.docNumber())
+                    : com.bonbon.backend.shared.validation.VnIdNumber.citizenIdProblem(req.docNumber());
             problem.ifPresent(message -> {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "DOC_NUMBER_INVALID", message)
                         .withProperty("errors", java.util.List.of(java.util.Map.of("field", "docNumber", "message", message)));
@@ -233,7 +230,6 @@ public class ShopApplicationService {
         need(s1, v.getWardCode(), "ward");
         need(s1, v.getAddressDetail(), "addressDetail");
         need(s1, v.getLat(), "location");
-        need(s1, v.getServiceAreaId(), "serviceArea");
 
         List<String> s2 = new ArrayList<>();
         if (v.getOpeningHours().isEmpty()) {
@@ -298,14 +294,10 @@ public class ShopApplicationService {
                 signed(id.getFrontFileKey()), signed(id.getSelfieFileKey()), id.getAccuracyConfirmedAt() != null,
                 id.getTermsAcceptedAt() != null, id.getIdentityConsentAt() != null);
         return new ShopApplicationView(v.getStatus().name(), v.getRejectionReason(), v.getSubmittedAt(), firstIncomplete,
-                steps, radiusCap.maxKm(v), serviceArea(v), v.isAcceptingOrders(), ShopHours.isOpen(v, ZonedDateTime.now()), shop, shipping,
+                steps, radiusCap.maxKm(v), v.isAcceptingOrders(), ShopHours.isOpen(v, ZonedDateTime.now()), shop, shipping,
                 taxView, identityView, v.isAcceptingOrders() ? null : v.getPausedUntil(), v.isAcceptingOrders() ? null : v.getPauseReason());
     }
 
-    private ShopApplicationView.ServiceAreaInfo serviceArea(Vendor v) {
-        return areas.find(v.getServiceAreaId())
-                .map(a -> new ShopApplicationView.ServiceAreaInfo(a.id(), a.name(), a.maxDeliveryRadiusKm())).orElse(null);
-    }
 
     // --- helpers
 

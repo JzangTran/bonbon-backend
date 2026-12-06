@@ -11,8 +11,8 @@ import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.service.TokenService;
-import com.bonbon.backend.common.mail.EmailSender;
-import com.bonbon.backend.common.mail.EmailSender.EmailMessage;
+import com.bonbon.backend.shared.mail.EmailSender;
+import com.bonbon.backend.shared.mail.EmailSender.EmailMessage;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,7 +86,7 @@ class RegistrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("VERIFICATION_SENT"));
 
-        User user = users.findByEmail(email).orElseThrow();
+        User user = users.findAllByEmail(email).stream().findFirst().orElseThrow();
         assertThat(user.isEmailVerified()).isFalse();
         assertThat(user.getRoles()).containsExactly(Role.CUSTOMER);
         Integer consents = jdbc.sql("SELECT count(*) FROM consent_records WHERE principal_id = :id AND purpose = 'TERMS' AND granted")
@@ -98,7 +98,7 @@ class RegistrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("VERIFIED"));
         mvc.perform(get("/api/auth/verify-email").param("token", rawToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ALREADY_VERIFIED"));
-        assertThat(users.findByEmail(email).orElseThrow().isEmailVerified()).isTrue();
+        assertThat(users.findAllByEmail(email).stream().findFirst().orElseThrow().isEmailVerified()).isTrue();
     }
 
     @Test
@@ -146,40 +146,17 @@ class RegistrationTests {
     }
 
     @Test
-    void theEmailStatusSaysWhatTheSellerSignUpAsksNext() throws Exception {
+    void theEmailStatusSaysWhetherTheEmailHasASellerAccount() throws Exception {
         String email = "status-" + System.nanoTime() + "@example.com";
         emailStatus(email).andExpect(jsonPath("$.status").value("NEW"));
 
         mvc.perform(register(email, "Bep-Sen-2027", "Khách", "CUSTOMER", docId("CUSTOMER_TERMS"), docId("PRIVACY_POLICY")))
                 .andExpect(status().isCreated());
-        emailStatus(email).andExpect(jsonPath("$.status").value("ACCOUNT"));
+        // a customer account does not stop the same email from opening a seller account
+        emailStatus(email).andExpect(jsonPath("$.status").value("NEW"));
 
-        users.findByEmail(email).ifPresent(u -> {
-            u.addRole(Role.SELLER);
-            users.saveAndFlush(u);
-        });
+        mvc.perform(register(email, "Quan-Moi-2027", "Chủ quán", "SELLER", sellerTermsId, privacyId)).andExpect(status().isCreated());
         emailStatus(email).andExpect(jsonPath("$.status").value("SELLER"));
-    }
-
-    @Test
-    void aNewSellerCanHoldBothRolesWithOneEmailAndTheCustomerTerms() throws Exception {
-        String email = "both-" + System.nanoTime() + "@example.com";
-        String seller = docId("SELLER_TERMS");
-        String privacy = docId("PRIVACY_POLICY");
-
-        mvc.perform(bothRoles(email, seller, privacy))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
-
-        mvc.perform(bothRoles(email, seller, docId("CUSTOMER_TERMS"), privacy)).andExpect(status().isCreated());
-        User user = users.findByEmail(email).orElseThrow();
-        assertThat(user.hasRole(Role.SELLER)).isTrue();
-        assertThat(user.hasRole(Role.CUSTOMER)).isTrue();
-    }
-
-    private MockHttpServletRequestBuilder bothRoles(String email, String... docIds) {
-        String body = json(email, "Bep-Sen-2027", "Chủ quán", "SELLER", docIds);
-        return withIp(post("/api/auth/register")).contentType(MediaType.APPLICATION_JSON)
-                .content(body.substring(0, body.length() - 1) + ",\"alsoCustomer\":true}");
     }
 
     private org.springframework.test.web.servlet.ResultActions emailStatus(String email) throws Exception {
@@ -197,43 +174,63 @@ class RegistrationTests {
     }
 
     @Test
-    void verifiedCustomerAddsSellerRoleWithPassword() throws Exception {
+    void oneEmailRegistersASeparateSellerAccountWithItsOwnPassword() throws Exception {
         String email = verifiedUser("giang", Role.CUSTOMER);
 
-        mvc.perform(register(email, "sai-mat-khau", null, "SELLER", sellerTermsId))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        mvc.perform(register(email, "Bep-Lua-2028", "Giang", "SELLER", sellerTermsId, privacyId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("VERIFICATION_SENT"));
+        User seller = users.findByEmailAndType(email, Role.SELLER).orElseThrow();
+        User customer = users.findByEmailAndType(email, Role.CUSTOMER).orElseThrow();
+        assertThat(seller.getId()).isNotEqualTo(customer.getId());
+        assertThat(seller.getRoles()).containsExactly(Role.SELLER);
+        assertThat(customer.getRoles()).containsExactly(Role.CUSTOMER);
+        assertThat(seller.isEmailVerified()).isFalse();
+        assertThat(passwords.matches("Bep-Lua-2028", seller.getPasswordHash())).isTrue();
+        assertThat(passwords.matches("Bep-Sen-2027", customer.getPasswordHash())).isTrue();
+        assertThat(tokenFromEmailTo(email)).isNotBlank();
 
-        mvc.perform(register(email, "Bep-Sen-2027", null, "SELLER", sellerTermsId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ROLE_ADDED"))
-                .andExpect(jsonPath("$.tokens").doesNotExist());
-        assertThat(users.findByEmail(email).orElseThrow().getRoles()).containsExactlyInAnyOrder(Role.CUSTOMER, Role.SELLER);
-        verify(emailSender, never()).send(any());
-    }
-
-    @Test
-    void unverifiedIdentityCannotGetASecondRole() throws Exception {
-        String email = unique("hoa");
-        mvc.perform(register(email, "Bep-Sen-2027", "Hoa", "CUSTOMER", customerTermsId, privacyId)).andExpect(status().isCreated());
-        mvc.perform(register(email, "Bep-Sen-2027", null, "SELLER", sellerTermsId))
+        mvc.perform(register(email, "Bep-Lua-2029", "Giang", "SELLER", sellerTermsId, privacyId))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("IDENTITY_NOT_VERIFIED"));
+                .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_REGISTERED"));
     }
 
     @Test
-    void signedInCustomerAddsSellerRoleAndGetsFreshTokens() throws Exception {
+    void registeringTheOtherRoleWhileSignedInCreatesAVerifiedLinkedAccount() throws Exception {
         String email = verifiedUser("khanh", Role.CUSTOMER);
-        User user = users.findByEmail(email).orElseThrow();
-        String access = tokens.issue(user, Role.CUSTOMER, Instant.now()).accessToken();
+        User customer = users.findByEmailAndType(email, Role.CUSTOMER).orElseThrow();
+        String access = tokens.issue(customer, Role.CUSTOMER, Instant.now()).accessToken();
 
         mvc.perform(withIp(post("/api/auth/register")).header("Authorization", "Bearer " + access)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(email, null, null, "SELLER", sellerTermsId)))
+                        .content(json(email, "Bep-Lua-2028", null, "SELLER", sellerTermsId, privacyId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ROLE_ADDED"))
+                .andExpect(jsonPath("$.status").value("ACCOUNT_LINKED"))
                 .andExpect(jsonPath("$.tokens.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.tokens.role").value("CUSTOMER"));
+                .andExpect(jsonPath("$.tokens.role").value("SELLER"));
+        User seller = users.findByEmailAndType(email, Role.SELLER).orElseThrow();
+        assertThat(seller.isEmailVerified()).isTrue();
+        assertThat(seller.getName()).isEqualTo(customer.getName());
+        assertThat(passwords.matches("Bep-Lua-2028", seller.getPasswordHash())).isTrue();
+        verify(emailSender, never()).send(any());
+
+        mvc.perform(withIp(post("/api/auth/register")).header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(email, "Bep-Lua-2029", null, "CUSTOMER", customerTermsId, privacyId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROLE_ALREADY_HELD"));
+    }
+
+    @Test
+    void anExistingAccountOfTheOtherRoleIsLinkedNotRegisteredAgain() throws Exception {
+        String email = verifiedUser("hoa", Role.CUSTOMER);
+        mvc.perform(register(email, "Bep-Lua-2028", "Hoa", "SELLER", sellerTermsId, privacyId)).andExpect(status().isCreated());
+        String access = tokens.issue(users.findByEmailAndType(email, Role.CUSTOMER).orElseThrow(), Role.CUSTOMER, Instant.now()).accessToken();
+        mvc.perform(withIp(post("/api/auth/register")).header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(email, "Bep-Lua-2029", null, "SELLER", sellerTermsId, privacyId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_EXISTS_LINK_INSTEAD"));
     }
 
     @Test
@@ -289,8 +286,7 @@ class RegistrationTests {
     }
 
     private String verifiedUser(String prefix, Role role) {
-        User user = new User(unique(prefix), passwords.encode("Bep-Sen-2027"), prefix);
-        user.addRole(role);
+        User user = new User(unique(prefix), passwords.encode("Bep-Sen-2027"), prefix, role);
         user.markEmailVerified();
         return users.saveAndFlush(user).getEmail();
     }

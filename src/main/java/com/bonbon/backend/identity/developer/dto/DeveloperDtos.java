@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.validation.PersonName;
-import com.bonbon.backend.common.validation.RealEmail;
+import com.bonbon.backend.shared.validation.PersonName;
+import com.bonbon.backend.shared.validation.RealEmail;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

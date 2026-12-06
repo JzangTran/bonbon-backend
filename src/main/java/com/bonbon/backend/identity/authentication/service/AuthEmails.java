@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.service;
 
-import com.bonbon.backend.common.mail.EmailSender;
-import com.bonbon.backend.common.mail.EmailSender.EmailMessage;
+import com.bonbon.backend.shared.mail.EmailSender;
+import com.bonbon.backend.shared.mail.EmailSender.EmailMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -13,10 +13,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 class AuthEmails {
 
-    record VerificationEmailRequested(String email, String name, String rawToken) {
+    record VerificationEmailRequested(String email, String name, String rawToken, String account) {
     }
 
-    record PasswordLinkRequested(String email, String name, String rawToken, boolean initialPassword) {
+    record PasswordLinkRequested(String email, String name, String rawToken, boolean initialPassword, String account) {
     }
 
     private final EmailSender sender;
@@ -31,9 +31,9 @@ class AuthEmails {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onVerificationRequested(VerificationEmailRequested event) {
         String link = link("/verify-email", event.rawToken());
-        sender.send(new EmailMessage(event.email(), "Xác thực email tài khoản bonbon",
+        sender.send(new EmailMessage(event.email(), "Xác thực email " + event.account() + " bonbon",
                 "Chào " + event.name() + ",\n\n"
-                        + "Bấm vào liên kết dưới đây để xác thực email (hiệu lực 24 giờ):\n" + link + "\n\n"
+                        + "Bấm vào liên kết dưới đây để xác thực email của " + event.account() + " (hiệu lực 24 giờ):\n" + link + "\n\n"
                         + "Nếu bạn không đăng ký bonbon, hãy bỏ qua email này."));
     }
 
@@ -42,12 +42,18 @@ class AuthEmails {
     void onPasswordLinkRequested(PasswordLinkRequested event) {
         String path = event.initialPassword() ? "/set-password" : "/reset-password";
         String link = link(path, event.rawToken());
-        String subject = event.initialPassword() ? "Đặt mật khẩu tài khoản bonbon" : "Đặt lại mật khẩu bonbon";
+        String subject = (event.initialPassword() ? "Đặt mật khẩu " : "Đặt lại mật khẩu ") + event.account() + " bonbon";
         String validity = event.initialPassword() ? "24 giờ" : "1 giờ";
         sender.send(new EmailMessage(event.email(), subject,
                 "Chào " + event.name() + ",\n\n"
-                        + "Bấm vào liên kết dưới đây để đặt mật khẩu (hiệu lực " + validity + "):\n" + link + "\n\n"
+                        + "Bấm vào liên kết dưới đây để đặt mật khẩu cho " + event.account() + " (hiệu lực " + validity + "). "
+                        + "Mật khẩu này chỉ dùng cho " + event.account() + ", tài khoản khác cùng email giữ nguyên mật khẩu.\n" + link + "\n\n"
                         + "Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu hiện tại vẫn giữ nguyên."));
+    }
+
+    /** The account an email is about, since one address may hold several. */
+    static String accountName(com.bonbon.backend.identity.authentication.entity.User user) {
+        return "tài khoản " + AccountLinkService.label(user.getAccountType());
     }
 
     private String link(String path, String rawToken) {

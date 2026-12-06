@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.controller;
 
-import com.bonbon.backend.common.security.JwtProperties;
-import com.bonbon.backend.common.security.RefreshCookieProperties;
+import com.bonbon.backend.shared.security.JwtProperties;
+import com.bonbon.backend.shared.security.RefreshCookieProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

@@ -117,16 +117,20 @@ class QrLoginTests {
     }
 
     @Test
-    void aDualRoleIdentitySignedInAsCustomerCanConfirm() throws Exception {
+    void aCustomerSessionLinkedToASellerAccountSignsTheWebInAsThatSeller() throws Exception {
         Session s = start();
-        String both = user("hai", Role.CUSTOMER, Role.SELLER);
-        String roleToken = JsonPath.read(login(both).andReturn().getResponse().getContentAsString(), "$.roleToken");
-        String body = mvc.perform(web(post("/api/auth/select-role"), "{\"roleToken\":\"" + roleToken + "\",\"role\":\"CUSTOMER\"}"))
-                .andReturn().getResponse().getContentAsString();
-        String customerSession = JsonPath.read(body, "$.tokens.accessToken");
+        String email = "hai-" + System.nanoTime() + "@example.com";
+        account(email, Role.CUSTOMER, PASSWORD);
+        String sellerId = account(email, Role.SELLER, "Quan-Hai-2027");
+        String customerSession = token(email);
+        mvc.perform(web(post("/api/auth/link"), "{\"password\":\"Quan-Hai-2027\"}").header("Authorization", "Bearer " + customerSession))
+                .andExpect(status().isOk());
+
         phone("scan", s, customerSession).andExpect(status().isOk());
         phone("confirm", s, customerSession).andExpect(status().isNoContent());
-        exchange(s).andExpect(status().isOk()).andExpect(jsonPath("$.user.activeRole").value("SELLER"));
+        exchange(s).andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.activeRole").value("SELLER"))
+                .andExpect(jsonPath("$.user.id").value(sellerId));
     }
 
     @Test
@@ -245,6 +249,12 @@ class QrLoginTests {
         return builder.contentType(MediaType.APPLICATION_JSON).content(body)
                 .header(HttpHeaders.USER_AGENT, CHROME_WINDOWS)
                 .with(r -> { r.setRemoteAddr(clientIp); return r; });
+    }
+
+    private String account(String email, Role role, String password) {
+        User user = new User(email, passwords.encode(password), "Hai", role);
+        user.markEmailVerified();
+        return users.saveAndFlush(user).getId().toString();
     }
 
     private String user(String prefix, Role... roles) {

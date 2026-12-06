@@ -1,9 +1,9 @@
 package com.bonbon.backend.marketplace.merchant.dto;
 
-import com.bonbon.backend.common.validation.VnPhone;
-import com.bonbon.backend.common.validation.RealEmail;
-import com.bonbon.backend.common.validation.PersonName;
-import com.bonbon.backend.common.validation.KnownBank;
+import com.bonbon.backend.shared.validation.VnPhone;
+import com.bonbon.backend.shared.validation.RealEmail;
+import com.bonbon.backend.shared.validation.PersonName;
+import com.bonbon.backend.shared.validation.KnownBank;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.List;

@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.account.dto;
 
-import com.bonbon.backend.common.validation.VnPhone;
-import com.bonbon.backend.common.validation.PersonName;
+import com.bonbon.backend.shared.validation.VnPhone;
+import com.bonbon.backend.shared.validation.PersonName;
 import java.util.UUID;
 
 import com.bonbon.backend.identity.account.entity.Address;

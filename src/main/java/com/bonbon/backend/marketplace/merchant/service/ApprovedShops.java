@@ -2,7 +2,7 @@ package com.bonbon.backend.marketplace.merchant.service;
 
 import java.util.UUID;
 
-import com.bonbon.backend.common.exception.BusinessException;
+import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 import com.bonbon.backend.marketplace.merchant.repository.VendorRepository;

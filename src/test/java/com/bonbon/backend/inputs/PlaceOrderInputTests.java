@@ -4,7 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.ordering.order.dto.OrderRequests;
+import com.bonbon.backend.commerce.order.dto.OrderRequests;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 

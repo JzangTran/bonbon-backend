@@ -26,8 +26,8 @@ class CustomerDirectoryService implements CustomerDirectory {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Account> byEmail(String email) {
-        return jdbc.sql(SELECT + "where lower(email) = lower(:e)").param("e", email.strip()).query((rs, n) -> account(rs)).optional();
+    public List<Account> byEmail(String email) {
+        return jdbc.sql(SELECT + "where lower(email) = lower(:e) order by created_at").param("e", email.strip()).query((rs, n) -> account(rs)).list();
     }
 
     @Override
