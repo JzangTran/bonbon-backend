@@ -30,7 +30,7 @@ class SqlFilterTests {
         SqlFilter f = new SqlFilter().search("#1582", "o.number", "o.name");
         assertThat(f.sql()).contains("unaccent(lower(coalesce(o.name, ''))) like unaccent(:f0)").contains("o.number = :f0n");
         assertThat(f.params()).containsEntry("f0n", 1582L);
-        assertThat(new SqlFilter().search("50%_off", null, "c").params()).containsEntry("f0", "%50\%\_off%");
+        assertThat(new SqlFilter().search("50%_off", null, "c").params()).containsEntry("f0", "%50\\%\\_off%");
     }
 
     @Test

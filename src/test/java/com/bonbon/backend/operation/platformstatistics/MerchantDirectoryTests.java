@@ -84,6 +84,28 @@ class MerchantDirectoryTests {
     }
 
     @Test
+    void eachRowCarriesItsDeliveredOrdersWeekByWeek() throws Exception {
+        UUID id = shop("Quán Xu Hướng " + tag, "APPROVED", "Phường A", new BigDecimal("2"));
+        UUID customer = jdbc.sql("select id from users limit 1").query(UUID.class).single();
+        // two this week, one two weeks back, one too old to count, one not delivered
+        String[][] orders = {{"DELIVERED", "1 day"}, {"DELIVERED", "3 days"}, {"DELIVERED", "15 days"}, {"DELIVERED", "70 days"}, {"CANCELLED", "1 day"}};
+        for (int i = 0; i < orders.length; i++) {
+            jdbc.sql("""
+                    insert into orders (customer_id, vendor_id, vendor_name, status, payment_method, delivery_name, delivery_phone, delivery_address,
+                                        delivery_lat, delivery_lng, items_total, delivery_fee, grand_total, idempotency_key, finished_at)
+                    values (:c, :v, 'thử', :s, 'COD', 'Khách', '0900000000', 'Địa chỉ', 10.7, 106.6, 50000, 15000, 65000, :k, now() - cast(:ago as interval))""")
+                    .param("c", customer).param("v", id).param("s", orders[i][0]).param("k", "trend-" + tag + "-" + i).param("ago", orders[i][1]).update();
+        }
+        call(admin, get("/api/admin/merchants").param("q", "xu huong " + tag)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].deliveredOrders").value(4))
+                .andExpect(jsonPath("$.items[0].weeklyDelivered.length()").value(8))
+                .andExpect(jsonPath("$.items[0].weeklyDelivered[7]").value(2))
+                .andExpect(jsonPath("$.items[0].weeklyDelivered[6]").value(0))
+                .andExpect(jsonPath("$.items[0].weeklyDelivered[5]").value(1))
+                .andExpect(jsonPath("$.items[0].weeklyDelivered[0]").value(0));
+    }
+
+    @Test
     void coverageFlagsAShopWhoseRadiusIsFarAboveItsProvinceNorm() throws Exception {
         shop("Quán Một " + tag, "APPROVED", "Phường A", new BigDecimal("1.0"));
         shop("Quán Hai " + tag, "APPROVED", "Phường A", new BigDecimal("1.0"));

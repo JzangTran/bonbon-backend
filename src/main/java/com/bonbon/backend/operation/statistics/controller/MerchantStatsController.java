@@ -48,4 +48,11 @@ class MerchantStatsController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(defaultValue = "10") int limit) {
         return statistics.topDishes(principal, from, to, limit);
     }
+
+    @Operation(operationId = "getDishTrends", summary = "Xu hướng bán của từng món", description = "Số phần đã bán của mỗi món theo tuần trong 8 tuần gần nhất (đơn đã giao, theo lúc giao; mỗi tuần là 7 ngày tính lùi từ lúc xem), tuần cũ nhất trước. Món không bán được phần nào trong 8 tuần không có trong danh sách. Dùng để vẽ đường xu hướng cạnh từng món trong thực đơn.")
+    @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
+    @GetMapping("/dish-trends")
+    StatsViews.DishTrends dishTrends(CurrentPrincipal principal) {
+        return statistics.dishTrends(principal);
+    }
 }

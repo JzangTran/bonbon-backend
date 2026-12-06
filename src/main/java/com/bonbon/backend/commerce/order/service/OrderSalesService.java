@@ -2,7 +2,10 @@ package com.bonbon.backend.commerce.order.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.commerce.order.OrderSales;
@@ -42,5 +45,25 @@ class OrderSalesService implements OrderSales {
                 .param("v", vendorId).param("from", Timestamp.from(from)).param("to", Timestamp.from(to)).param("limit", limit)
                 .query((rs, n) -> new TopDish(rs.getObject("menu_item_id", UUID.class), rs.getString("name"), rs.getLong("quantity"), rs.getLong("revenue")))
                 .list();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DishWeeks> weeklyDishSales(UUID vendorId, Instant now, int weeks) {
+        Map<UUID, int[]> found = new LinkedHashMap<>();
+        jdbc.sql("""
+                select i.menu_item_id, floor(extract(epoch from (cast(:now as timestamptz) - o.finished_at)) / 604800)::int as ago, sum(i.quantity) as n
+                from order_items i join orders o on o.id = i.order_id
+                where o.vendor_id = :v and o.status = 'DELIVERED'
+                  and o.finished_at > cast(:now as timestamptz) - make_interval(days => :days) and o.finished_at <= cast(:now as timestamptz)
+                group by 1, 2""")
+                .param("v", vendorId).param("now", Timestamp.from(now)).param("days", weeks * 7)
+                .query(rs -> {
+                    int ago = rs.getInt("ago");
+                    if (ago >= 0 && ago < weeks) {
+                        found.computeIfAbsent(rs.getObject("menu_item_id", UUID.class), k -> new int[weeks])[weeks - 1 - ago] = rs.getInt("n");
+                    }
+                });
+        return found.entrySet().stream().map(e -> new DishWeeks(e.getKey(), Arrays.stream(e.getValue()).boxed().toList())).toList();
     }
 }

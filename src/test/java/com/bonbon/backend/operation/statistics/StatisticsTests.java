@@ -211,6 +211,22 @@ class StatisticsTests {
     }
 
     @Test
+    void eachDishHasItsPortionsSoldWeekByWeek() throws Exception {
+        deliver(placeCod(2));
+        String older = placeCod(3);
+        deliver(older);
+        placeCod(4);                                            // not delivered: never counted
+        jdbc.sql("update orders set finished_at = now() - interval '15 days' where id = :i::uuid").param("i", older).update();
+
+        call(seller, get("/api/merchant/stats/dish-trends"), null).andExpect(status().isOk()).andExpect(jsonPath("$.weeks").value(8))
+                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].menuItemId").value(dishId))
+                .andExpect(jsonPath("$.items[0].weeklyQuantity.length()").value(8))
+                .andExpect(jsonPath("$.items[0].weeklyQuantity[7]").value(2))
+                .andExpect(jsonPath("$.items[0].weeklyQuantity[6]").value(0))
+                .andExpect(jsonPath("$.items[0].weeklyQuantity[5]").value(3));
+    }
+
+    @Test
     void aShopOnlySeesItsOwnNumbers() throws Exception {
         deliver(placeCod(1));
         UUID otherOwner = newUser("seller2", Role.SELLER);
@@ -226,7 +242,7 @@ class StatisticsTests {
     @Test
     void onlyAShopWithAnApprovedShopCanReadStatistics() throws Exception {
         String fresh = tokenOf(newUser("seller3", Role.SELLER), Role.SELLER);
-        for (String path : List.of("/api/merchant/stats/revenue", "/api/merchant/stats/best-selling-dishes")) {
+        for (String path : List.of("/api/merchant/stats/revenue", "/api/merchant/stats/best-selling-dishes", "/api/merchant/stats/dish-trends")) {
             call(fresh, get(path), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_APPROVED"));
             call(customer, get(path), null).andExpect(status().isForbidden());
             call(admin, get(path), null).andExpect(status().isForbidden());

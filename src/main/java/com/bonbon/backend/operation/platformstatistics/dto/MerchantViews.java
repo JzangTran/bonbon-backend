@@ -31,7 +31,14 @@ public final class MerchantViews {
             @Schema(description = "Đang bị hạn chế hiển thị vì điểm phạt.") boolean performanceRestricted,
             @Schema(description = "Giai đoạn nợ hoa hồng: NONE, OVERDUE, RESTRICTED, PAUSED hoặc REVIEW.") String commissionStage,
             @Schema(description = "Có lịch đình chỉ chưa áp dụng hoặc đang bị đình chỉ: SCHEDULED, APPLIED; rỗng nếu không.") String suspension,
-            Instant createdAt) {
+            Instant createdAt,
+            @Schema(description = "Số đơn đã giao trong từng tuần của 8 tuần gần nhất, tuần cũ nhất trước; mỗi tuần là 7 ngày tính lùi từ lúc xem.")
+            List<Integer> weeklyDelivered) {
+
+        public Row withWeekly(List<Integer> weeks) {
+            return new Row(vendorId, name, ward, province, status, deliveryRadiusKm, ratingAverage, ratingCount, deliveredOrders, activePoints,
+                    performanceRestricted, commissionStage, suspension, createdAt, weeks);
+        }
     }
 
     @Schema(name = "MerchantDirectoryPage")
