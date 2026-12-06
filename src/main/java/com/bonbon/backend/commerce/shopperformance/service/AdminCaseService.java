@@ -26,6 +26,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.commerce.shopperformance.dto.CaseFilter;
 
 /**
  * One queue for every case nobody settled (flows/shop-performance/review-order-cases.md): the cases the shop disputed or
@@ -64,6 +66,11 @@ public class AdminCaseService {
     /** {@code status} defaults to the queue (OPEN, oldest first); the other statuses show newest first. */
     @Transactional(readOnly = true)
     public AdminCaseViews.Page list(String status, String type, int page, int size) {
+        return list(status, type, CaseFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminCaseViews.Page list(String status, String type, CaseFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
@@ -74,13 +81,27 @@ public class AdminCaseService {
         if (type != null && !Set.of("NOT_RECEIVED", "MISSING_ITEM", "WRONG_ITEM", "QUALITY", "CUSTOMER_NO_SHOW", "SUSPECTED_FAKE").contains(type)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_TYPE", "`type` không hợp lệ.");
         }
-        String where = " where status = :s and (cast(:t as text) is null or type = :t)";
-        long total = jdbc.sql("select count(*) from order_cases" + where).param("s", s).param("t", type).query(Long.class).single();
+        SqlFilter.range(filter.minRefund(), filter.maxRefund(), "tiền hoàn");
+        String response = SqlFilter.oneOf(filter.shopResponse(), "shopResponse", "ACCEPTED", "DISPUTED", "NONE");
+        SqlFilter where = new SqlFilter().and("status = :p", s).and("type = :p", type)
+                .search(filter.q(), "order_number", "customer_name")
+                .between("opened_at", filter.openedFrom(), filter.openedTo())
+                .and("refund_amount >= :p", filter.minRefund())
+                .and("refund_amount <= :p", filter.maxRefund());
+        if ("NONE".equals(response)) {
+            where.and("shop_response is null");
+        } else {
+            where.and("shop_response = :p", response);
+        }
+        if (Boolean.TRUE.equals(filter.shopOverdue())) {
+            where.and("shop_responded_at is null and shop_response_due_at < :p", Timestamp.from(clock.instant()));
+        }
+        long total = jdbc.sql("select count(*) from order_cases" + where.sql()).params(where.params()).query(Long.class).single();
         record Row(UUID id, long number, String type, String status, int refund, int commission, UUID vendor, String customer, String response, java.time.Instant openedAt) {
         }
         List<Row> rows = jdbc.sql("select id, order_number, type, status, refund_amount, commission_amount, vendor_id, customer_name, shop_response, opened_at from order_cases"
-                + where + " order by opened_at " + ("OPEN".equals(s) ? "asc" : "desc") + ", id limit :limit offset :offset")
-                .param("s", s).param("t", type).param("limit", size).param("offset", (long) page * size)
+                + where.sql() + " order by opened_at " + ("OPEN".equals(s) ? "asc" : "desc") + ", id limit :limit offset :offset")
+                .params(where.params()).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getLong("order_number"), rs.getString("type"), rs.getString("status"), rs.getInt("refund_amount"),
                         rs.getInt("commission_amount"), rs.getObject("vendor_id", UUID.class), rs.getString("customer_name"), rs.getString("shop_response"),
                         rs.getTimestamp("opened_at").toInstant())).list();

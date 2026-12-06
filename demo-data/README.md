@@ -60,6 +60,28 @@ BONBON_API=https://api.bonbon.pro.vn PHOTOS_DIR=... ADMIN_EMAIL=... ADMIN_PASSWO
 Without `DEMO_REDIS_CONTAINER` (the server's Redis is not on this machine) the seed waits out the registration limit, about
 an hour per five accounts; run it on the server itself with `DEMO_REDIS_CONTAINER` set to skip the wait.
 
+## Busy administrator lists (SQL)
+
+`admin-lists.sql` fills every console list with realistic rows so the filters have something to work on: 40 customers,
+30 sellers and their shops in every status (approved, pending, resubmitted, rejected, suspended, closed), about 280 orders with
+payments and ledger entries, reviews and replies, refunds, order cases, penalties, payouts, support tickets, contact requests,
+reports, data requests, developer access requests and help articles. Everything it creates has an id starting with `5eed`
+and an email ending in `@seed.bonbon.test`; the accounts have no password, so nobody can sign in with them.
+
+It runs in one transaction and skips rows that already exist, so running it twice changes nothing:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f demo-data/admin-lists.sql
+# on the demo server, through the database container
+docker compose exec -T postgres psql -U bonbon -d bonbon -v ON_ERROR_STOP=1 < demo-data/admin-lists.sql
+```
+
+`admin-lists-remove.sql` deletes exactly those rows again (and whatever the backend jobs attached to them):
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f demo-data/admin-lists-remove.sql
+```
+
 ## Start over
 
 ```bash

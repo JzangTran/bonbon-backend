@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.engagement.support.dto.TicketFilter;
 
 @Tag(name = ApiTags.ADMIN_TICKETS, description = "Hộp thư phiếu hỗ trợ. Phiếu đang chờ xếp cũ nhất trước để phiếu chờ lâu nhất ở trên cùng. Phiếu không cho phép xem rộng hơn: muốn xem liên hệ của người dùng hay chi tiết đơn, dùng tra cứu (quyền riêng, có ghi nhật ký). Trả lời làm phiếu thành `ANSWERED`, gửi thông báo và email cho người dùng.")
 @RestController
@@ -33,13 +35,15 @@ class AdminSupportTicketController {
         this.tickets = tickets;
     }
 
-    @Operation(operationId = "listAdminSupportTickets", summary = "Hộp thư phiếu hỗ trợ", description = "Theo `status` (mặc định OPEN). OPEN và ANSWERED xếp cũ nhất trước, CLOSED mới nhất trước.")
+    @Operation(operationId = "listAdminSupportTickets", summary = "Hộp thư phiếu hỗ trợ", description = "Theo `status` (mặc định OPEN). OPEN và ANSWERED xếp cũ nhất trước, CLOSED mới nhất trước. Lọc thêm theo tiêu đề hoặc số đơn (`q`), người gửi, phiếu có gắn đơn, số giờ chưa được cập nhật và khoảng ngày tạo.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`audience` không phải CUSTOMER hoặc SHOP.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải OPEN, ANSWERED hoặc CLOSED.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping
     @PreAuthorize("hasAuthority('ticket:read')")
-    TicketViews.AdminPage inbox(@RequestParam(defaultValue = "OPEN") String status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return tickets.inbox(status, page, size);
+    TicketViews.AdminPage inbox(@RequestParam(defaultValue = "OPEN") String status, @ParameterObject TicketFilter filter, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return tickets.inbox(status, filter, page, size);
     }
 
     @Operation(operationId = "getAdminSupportTicket", summary = "Chi tiết phiếu", description = "Toàn bộ tin nhắn kèm ảnh (liên kết ngắn hạn), người gửi (tên, phía khách hay cửa hàng) và đơn liên quan nếu có.")

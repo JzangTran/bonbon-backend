@@ -29,6 +29,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.engagement.support.dto.ReportFilter;
 
 /**
  * Reporting content (flows/reporting/): a customer or a seller files a report with the evidence copied at that moment, an administrator
@@ -217,6 +219,11 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportDtos.Page queue(String status, String targetType, int page, int size) {
+        return queue(status, targetType, ReportFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public ReportDtos.Page queue(String status, String targetType, ReportFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
@@ -227,12 +234,20 @@ public class ReportService {
         if (targetType != null && !targetType.isBlank() && !targetType.matches(ReportDtos.TARGETS)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_TYPE", "Loại nội dung không hợp lệ.");
         }
-        String where = " where (:status = 'ALL' or status = :status) and (cast(:type as text) is null or target_type = :type)";
-        Map<String, Object> params = new HashMap<>();
-        params.put("status", s);
-        params.put("type", targetType == null || targetType.isBlank() ? null : targetType);
-        long total = jdbc.sql("select count(*) from support.content_reports" + where).params(params).query(Long.class).single();
         Instant overdueBefore = clock.instant().minus(RESPONSE_TARGET);
+        SqlFilter filters = new SqlFilter()
+                .and("status = :p", "ALL".equals(s) ? null : s)
+                .and("target_type = :p", targetType == null || targetType.isBlank() ? null : targetType)
+                .and("reason_code = :p", SqlFilter.oneOf(filter.reasonCode(), "reasonCode", "SPAM", "OFFENSIVE", "SCAM_OR_FRAUD", "INAPPROPRIATE_IMAGE", "FALSE_INFORMATION", "OTHER"))
+                .and("reporter_side = :p", SqlFilter.oneOf(filter.reporterSide(), "reporterSide", "CUSTOMER", "SELLER"))
+                .flag(filter.contested(), "contested_at is not null", "contested_at is null")
+                .between("created_at", filter.createdFrom(), filter.createdTo());
+        if (Boolean.TRUE.equals(filter.overdue())) {
+            filters.and("status = 'OPEN' and created_at < :p", java.sql.Timestamp.from(overdueBefore));
+        }
+        String where = filters.sql();
+        Map<String, Object> params = filters.params();
+        long total = jdbc.sql("select count(*) from support.content_reports" + where).params(params).query(Long.class).single();
         List<ReportDtos.Row> items = jdbc.sql("""
                 select id, target_type, target_id, evidence, reason_code, status, decision_code, contested_at, created_at
                 from support.content_reports""" + where + " order by contested_at is null, created_at, id limit :limit offset :offset")

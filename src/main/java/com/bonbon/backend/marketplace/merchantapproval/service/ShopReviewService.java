@@ -1,13 +1,18 @@
 package com.bonbon.backend.marketplace.merchantapproval.service;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.persistence.SqlFilter;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.ShopApplications;
@@ -30,6 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ShopReviewService {
 
+    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
+
     static final String RADIUS_CAP_KEY = "merchant.max_delivery_radius_km";
     private static final Duration IDENTITY_URL_TTL = Duration.ofMinutes(5);
 
@@ -51,6 +58,12 @@ public class ShopReviewService {
     /** {@code status}: PENDING (default), REJECTED, APPROVED or ALL submitted applications. */
     @Transactional(readOnly = true)
     public List<ReviewDtos.QueueRow> queue(String status, String query) {
+        return queue(status, query, ReviewDtos.QueueFilter.NONE);
+    }
+
+    /** The queue narrowed by {@code filter}. It is short (applications waiting for a person), so it is filtered here rather than in SQL. */
+    @Transactional(readOnly = true)
+    public List<ReviewDtos.QueueRow> queue(String status, String query, ReviewDtos.QueueFilter filter) {
         Set<VendorStatus> statuses = switch (status == null ? "PENDING" : status) {
             case "PENDING" -> EnumSet.of(VendorStatus.PENDING);
             case "REJECTED" -> EnumSet.of(VendorStatus.REJECTED);
@@ -58,10 +71,33 @@ public class ShopReviewService {
             case "ALL" -> EnumSet.of(VendorStatus.PENDING, VendorStatus.REJECTED, VendorStatus.APPROVED, VendorStatus.SUSPENDED);
             default -> throw new BusinessException(HttpStatus.BAD_REQUEST, "STATUS_FILTER_INVALID", "Bộ lọc trạng thái không hợp lệ.");
         };
-        return shops.list(statuses, query).stream()
+        String businessType = SqlFilter.oneOf(filter.businessType(), "businessType", "INDIVIDUAL", "HOUSEHOLD");
+        boolean newest = "newest".equals(SqlFilter.oneOf(filter.sort(), "sort", "oldest", "newest"));
+        if (filter.submittedFrom() != null && filter.submittedTo() != null && filter.submittedTo().isBefore(filter.submittedFrom())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_RANGE", "Ngày kết thúc phải sau ngày bắt đầu.");
+        }
+        Instant from = filter.submittedFrom() == null ? null : filter.submittedFrom().atStartOfDay(VIETNAM).toInstant();
+        Instant to = filter.submittedTo() == null ? null : filter.submittedTo().plusDays(1).atStartOfDay(VIETNAM).toInstant();
+        String province = filter.province() == null || filter.province().isBlank() ? null : fold(filter.province());
+        List<ReviewDtos.QueueRow> rows = shops.list(statuses, query).stream()
+                .filter(s -> province == null || province.equals(fold(s.province())))
+                .filter(s -> businessType == null || businessType.equals(s.businessType()))
+                .filter(s -> filter.holderMatches() == null || filter.holderMatches().equals(s.payoutHolderMatchesIdentity()))
+                .filter(s -> from == null || s.submittedAt() != null && !s.submittedAt().isBefore(from))
+                .filter(s -> to == null || s.submittedAt() != null && s.submittedAt().isBefore(to))
                 .map(s -> new ReviewDtos.QueueRow(s,
                         decisions.existsByVendorIdAndDecision(s.vendorId(), ReviewDecision.Decision.REJECTED)))
+                .filter(r -> filter.resubmitted() == null || filter.resubmitted() == r.resubmitted())
                 .toList();
+        return newest ? rows.reversed() : rows;
+    }
+
+    /** Lower case without Vietnamese accents or the "Thành phố"/"Tỉnh" prefix, so "Thành phố Hồ Chí Minh" and "ho chi minh" are the same province. */
+    private static String fold(String text) {
+        if (text == null) {
+            return "";
+        }
+        return Normalizer.normalize(text.strip().toLowerCase(Locale.ROOT).replace('đ', 'd'), Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceFirst("^(thanh pho|tinh) ", "");
     }
 
     @Transactional(readOnly = true)

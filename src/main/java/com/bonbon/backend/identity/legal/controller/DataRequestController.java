@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.identity.legal.dto.DataRequestFilter;
 
 @Tag(name = ApiTags.LEGAL)
 @RestController
@@ -59,13 +61,15 @@ class DataRequestController {
         return requests.mine(principal);
     }
 
-    @Operation(operationId = "listDataRequests", summary = "Hàng đợi yêu cầu về dữ liệu", description = "Mặc định các yêu cầu chưa xong, hạn gần nhất trước; `overdue` là đã quá hạn.")
+    @Operation(operationId = "listDataRequests", summary = "Hàng đợi yêu cầu về dữ liệu", description = "Mặc định các yêu cầu chưa xong, hạn gần nhất trước; `overdue` là đã quá hạn. Lọc thêm theo email hoặc tên (`q`), loại yêu cầu, phía tài khoản, yêu cầu quá hạn, yêu cầu đã gia hạn và khoảng ngày nhận.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`type` hoặc `audience` không thuộc các giá trị cho phép.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải OPEN, COMPLETED, REJECTED hoặc ALL.")
     @GetMapping("/api/admin/data-requests")
     @PreAuthorize("hasAuthority('data-request:handle')")
-    DataRequestDtos.Page queue(@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page,
+    DataRequestDtos.Page queue(@RequestParam(required = false) String status, @ParameterObject DataRequestFilter filter, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return requests.queue(status, page, size);
+        return requests.queue(status, filter, page, size);
     }
 
     @Operation(operationId = "handleDataRequest", summary = "Xử lý một yêu cầu về dữ liệu",

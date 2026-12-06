@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.commerce.shopperformance.dto.CaseFilter;
 
 @Tag(name = ApiTags.ADMIN_ORDER_CASES, description = "Hàng đợi khiếu nại về đơn đã giao mà quán phản đối hoặc không trả lời. Quản trị viên xem bằng chứng và quyết chấp nhận (khách được hoàn tiền, quán chịu) hoặc bác bỏ, kèm lý do cả hai bên đều thấy. Mỗi khiếu nại được quyết một lần.")
 @RestController
@@ -34,15 +36,18 @@ class AdminOrderCaseController {
         this.cases = cases;
     }
 
-    @Operation(operationId = "listOrderCases", summary = "Hàng đợi khiếu nại", description = "Mặc định là hàng đợi cần quyết (`OPEN`), cũ nhất trước; các trạng thái khác mới nhất trước. `type` lọc theo loại. `shopBears` là số quán phải chịu nếu được chấp nhận.")
+    @Operation(operationId = "listOrderCases", summary = "Hàng đợi khiếu nại", description = "Mặc định là hàng đợi cần quyết (`OPEN`), cũ nhất trước; các trạng thái khác mới nhất trước. `type` lọc theo loại. `shopBears` là số quán phải chịu nếu được chấp nhận. Lọc thêm theo số đơn hoặc tên khách (`q`), khoảng ngày mở, khoảng tiền hoàn, câu trả lời của quán và khiếu nại quán trả lời trễ hạn.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`shopResponse` không phải ACCEPTED, DISPUTED hoặc NONE.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải AWAITING_SHOP, AWAITING_CUSTOMER, OPEN, UPHELD hoặc DISMISSED.")
     @ApiError(status = 400, code = "INVALID_TYPE", when = "`type` không phải một loại khiếu nại.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping
     @PreAuthorize("hasAuthority('order-case:read')")
-    AdminCaseViews.Page list(@RequestParam(required = false) String status, @RequestParam(required = false) String type, @RequestParam(defaultValue = "0") int page,
+    AdminCaseViews.Page list(@RequestParam(required = false) String status, @RequestParam(required = false) String type, @ParameterObject CaseFilter filter,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return cases.list(status, type, page, size);
+        return cases.list(status, type, filter, page, size);
     }
 
     @Operation(operationId = "getOrderCaseDetail", summary = "Chi tiết một khiếu nại", description = "Các dòng bị báo và số tiền hoàn, ảnh (liên kết ngắn hạn), ghi chú của khách, câu trả lời của quán hoặc dấu hiệu không trả lời, lịch sử khiếu nại của khách và của quán (số bị bác bỏ trong 90 ngày gần nhất), và nhật ký các bước đã xảy ra.")

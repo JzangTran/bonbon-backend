@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.engagement.support.dto.ReportFilter;
 
 @Tag(name = ApiTags.ADMIN_REPORTS, description = "Hàng đợi báo cáo vi phạm: xem bằng chứng, lịch sử của người báo cáo và người bị báo cáo, rồi quyết định kèm lý do.")
 @RestController
@@ -31,13 +33,15 @@ class AdminReportController {
     }
 
     @Operation(operationId = "listReports", summary = "Hàng đợi báo cáo",
-            description = "Mặc định các báo cáo đang mở, báo cáo được khiếu nại lại lên trước, rồi cũ nhất trước. `overdue` là đã quá 24 giờ chưa quyết định.")
+            description = "Mặc định các báo cáo đang mở, báo cáo được khiếu nại lại lên trước, rồi cũ nhất trước. `overdue` là đã quá 24 giờ chưa quyết định. Lọc thêm theo lý do, phía người báo cáo, báo cáo quá hạn, báo cáo bị khiếu nại lại và khoảng ngày gửi.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`reasonCode` hoặc `reporterSide` không thuộc các giá trị cho phép.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải OPEN, ACTIONED, DISMISSED hoặc ALL.")
     @GetMapping
     @PreAuthorize("hasAuthority('report:read')")
-    ReportDtos.Page list(@RequestParam(required = false) String status, @RequestParam(required = false) String targetType,
+    ReportDtos.Page list(@RequestParam(required = false) String status, @RequestParam(required = false) String targetType, @ParameterObject ReportFilter filter,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return reports.queue(status, targetType, page, size);
+        return reports.queue(status, targetType, filter, page, size);
     }
 
     @Operation(operationId = "getReport", summary = "Chi tiết một báo cáo", description = "Gồm bằng chứng lúc báo cáo và các hành động người gọi được chọn.")

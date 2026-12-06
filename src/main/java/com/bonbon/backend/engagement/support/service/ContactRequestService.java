@@ -21,6 +21,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.engagement.support.dto.ContactFilter;
 
 /**
  * The public contact form of the help site: anyone writes with a name and an email, signed in or not; an administrator answers and
@@ -72,18 +74,28 @@ public class ContactRequestService {
 
     @Transactional(readOnly = true)
     public ContactViews.Page inbox(String status, int page, int size) {
+        return inbox(status, ContactFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public ContactViews.Page inbox(String status, ContactFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
         if (!List.of("OPEN", "ANSWERED", "CLOSED").contains(status)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "`status` phải là OPEN, ANSWERED hoặc CLOSED.");
         }
-        long total = jdbc.sql("select count(*) from contact_requests where status = :s").param("s", status).query(Long.class).single();
+        SqlFilter where = new SqlFilter().and("status = :p", status)
+                .and("role = :p", SqlFilter.oneOf(filter.role(), "role", "CUSTOMER", "SELLER", "OTHER"))
+                .and("topic = :p", SqlFilter.oneOf(filter.topic(), "topic", "ORDER", "ACCOUNT", "SHOP", "PAYMENT", "OTHER"))
+                .search(filter.q(), null, "full_name", "email", "message")
+                .between("created_at", filter.createdFrom(), filter.createdTo());
+        long total = jdbc.sql("select count(*) from contact_requests" + where.sql()).params(where.params()).query(Long.class).single();
         // Unanswered requests oldest first, so the one that has waited longest is on top; the others newest first.
         List<ContactViews.Summary> items = jdbc.sql("""
-                select id, full_name, email, role, topic, status, message, created_at, updated_at from contact_requests where status = :s
-                order by created_at %s, id limit :limit offset :offset""".formatted("OPEN".equals(status) ? "asc" : "desc"))
-                .param("s", status).param("limit", size).param("offset", (long) page * size)
+                select id, full_name, email, role, topic, status, message, created_at, updated_at from contact_requests%s
+                order by created_at %s, id limit :limit offset :offset""".formatted(where.sql(), "OPEN".equals(status) ? "asc" : "desc"))
+                .params(where.params()).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> new ContactViews.Summary(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("email"), rs.getString("role"),
                         rs.getString("topic"), rs.getString("status"), preview(rs.getString("message")), rs.getTimestamp("created_at").toInstant(),
                         rs.getTimestamp("updated_at").toInstant()))

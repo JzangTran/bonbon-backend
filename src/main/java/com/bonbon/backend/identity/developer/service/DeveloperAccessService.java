@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import com.bonbon.backend.shared.persistence.SqlFilter;
 
 /**
  * Access to the API reference (developer portal). Nobody signs up as a developer: a person sends a request to the team, an
@@ -108,6 +109,12 @@ public class DeveloperAccessService {
 
     @Transactional(readOnly = true)
     public DeveloperDtos.Page queue(String status, int page, int size) {
+        return queue(status, null, null, null, page, size);
+    }
+
+    /** {@code q} matches the name, email or company; {@code createdFrom} and {@code createdTo} keep the requests sent within those days. */
+    @Transactional(readOnly = true)
+    public DeveloperDtos.Page queue(String status, String q, java.time.LocalDate createdFrom, java.time.LocalDate createdTo, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
@@ -115,12 +122,14 @@ public class DeveloperAccessService {
         if (!s.matches("PENDING|APPROVED|REJECTED|REVOKED|ALL")) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "Trạng thái không hợp lệ.");
         }
-        String where = s.equals("ALL") ? "" : " where r.status = '" + s + "'";
-        long total = jdbc.sql("select count(*) from identity.developer_access_requests r" + where).query(Long.class).single();
+        SqlFilter filters = new SqlFilter().and("r.status = :p", s.equals("ALL") ? null : s)
+                .search(q, null, "r.name", "r.email", "r.company").between("r.created_at", createdFrom, createdTo);
+        String where = filters.sql();
+        long total = jdbc.sql("select count(*) from identity.developer_access_requests r" + where).params(filters.params()).query(Long.class).single();
         List<DeveloperDtos.AdminView> items = jdbc.sql("""
                 select r.*, r.status = 'PENDING' and exists (select 1 from identity.users u where lower(u.email) = r.email and u.account_type = 'DEVELOPER') as existing
                 from identity.developer_access_requests r""" + where + " order by r.created_at desc limit :limit offset :offset")
-                .param("limit", size).param("offset", (long) page * size)
+                .params(filters.params()).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> new DeveloperDtos.AdminView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("email"),
                         rs.getString("company"), rs.getString("website"), rs.getString("purpose"), rs.getString("status"), rs.getString("reason"),
                         rs.getObject("user_id", UUID.class), rs.getBoolean("existing"), rs.getTimestamp("created_at").toInstant(),

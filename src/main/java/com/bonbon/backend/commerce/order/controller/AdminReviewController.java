@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.commerce.order.dto.ReviewFilter;
 
 @Tag(name = ApiTags.ADMIN_REVIEWS, description = "Ẩn hoặc khôi phục đánh giá và phản hồi vi phạm. Không xoá hẳn: mỗi lần ẩn hoặc khôi phục đều ghi nhật ký kèm người làm và lý do.")
 @RestController
@@ -32,13 +34,14 @@ class AdminReviewController {
         this.moderation = moderation;
     }
 
-    @Operation(operationId = "listReviewsForModeration", summary = "Danh sách đánh giá", description = "Mới nhất trước, gồm cả đánh giá đã ẩn (`hidden`). Lọc theo quán (`vendorId`), trạng thái ẩn (`hidden`) và số sao tối đa (`maxRating`, để tìm đánh giá thấp). Mỗi đánh giá kèm phản hồi của quán, kể cả khi phản hồi đang bị ẩn.")
+    @Operation(operationId = "listReviewsForModeration", summary = "Danh sách đánh giá", description = "Mới nhất trước, gồm cả đánh giá đã ẩn (`hidden`). Lọc theo quán (`vendorId`), trạng thái ẩn (`hidden`) và số sao tối đa (`maxRating`, để tìm đánh giá thấp). Mỗi đánh giá kèm phản hồi của quán, kể cả khi phản hồi đang bị ẩn. Lọc thêm theo số sao thấp nhất, quán đã phản hồi hay chưa, có lời nhận xét hay không, nội dung (`q`) và khoảng ngày viết.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping("/reviews")
     ReviewViews.Page list(@RequestParam(required = false) UUID vendorId, @RequestParam(required = false) Boolean hidden,
-            @RequestParam(required = false) Integer maxRating, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) Integer maxRating, @ParameterObject ReviewFilter filter, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return moderation.list(vendorId, hidden, maxRating, page, size);
+        return moderation.list(vendorId, hidden, maxRating, filter, page, size);
     }
 
     @Operation(operationId = "hideReview", summary = "Ẩn đánh giá", description = "Cần lý do. Đánh giá bị ẩn không còn tính vào điểm trung bình và số đánh giá của quán, và không hiện công khai; khách vẫn thấy đánh giá của mình kèm nhãn đã bị ẩn.")

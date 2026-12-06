@@ -27,6 +27,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.commerce.settlement.dto.SettlementFilter;
+import java.time.Duration;
 
 /**
  * What the administrator sees and does about money between the platform and the shops (flows/settlement/): the
@@ -68,6 +71,11 @@ public class SettlementService {
     /** {@code status}: null for every shop, {@code OWED_TO_SHOP} (balance above 0) or {@code OWED_BY_SHOP} (below 0). */
     @Transactional(readOnly = true)
     public SettlementViews.Overview overview(String status, String sort, int page, int size) {
+        return overview(status, sort, SettlementFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public SettlementViews.Overview overview(String status, String sort, SettlementFilter filter, int page, int size) {
         checkPage(page, size);
         String having = switch (status == null ? "" : status) {
             case "" -> "";
@@ -78,7 +86,9 @@ public class SettlementService {
         String order = switch (sort == null ? "balance_desc" : sort) {
             case "balance_desc" -> "balance desc, vendor_id";
             case "balance_asc" -> "balance asc, vendor_id";
-            default -> throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_SORT", "`sort` chỉ nhận balance_desc hoặc balance_asc.");
+            case "orders_desc" -> "orders desc, vendor_id";
+            case "last_payout_asc" -> "last_payout asc nulls first, vendor_id";
+            default -> throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_SORT", "`sort` chỉ nhận balance_desc, balance_asc, orders_desc hoặc last_payout_asc.");
         };
         String perShop = """
                 select vendor_id, sum(amount) as balance,
@@ -97,9 +107,13 @@ public class SettlementService {
         BigDecimal average = rate(totals.commission(), totals.food());
         long net = commission.split((int) totals.commission()).net();
 
-        long total = jdbc.sql("select count(*) from (" + perShop + having + ") t").query(Long.class).single();
-        List<Raw> rows = jdbc.sql("select * from (" + perShop + having + ") t order by " + order + " limit :limit offset :offset")
-                .param("limit", size).param("offset", (long) page * size)
+        SqlFilter where = new SqlFilter().and("abs(balance) >= :p", filter.minAmount()).and("orders >= :p", filter.minOrders());
+        if (filter.noPayoutDays() != null) {
+            where.and("last_payout is null or last_payout < :p", Timestamp.from(clock.instant().minus(Duration.ofDays(Math.max(filter.noPayoutDays(), 0)))));
+        }
+        long total = jdbc.sql("select count(*) from (" + perShop + having + ") t" + where.sql()).params(where.params()).query(Long.class).single();
+        List<Raw> rows = jdbc.sql("select * from (" + perShop + having + ") t" + where.sql() + " order by " + order + " limit :limit offset :offset")
+                .params(where.params()).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> new Raw(rs.getObject("vendor_id", UUID.class), rs.getLong("balance"), rs.getLong("orders"), rs.getLong("food"),
                         rs.getLong("commission"), rs.getTimestamp("last_payout") == null ? null : rs.getTimestamp("last_payout").toInstant())).list();
         Map<UUID, String> names = shopNames.names(rows.stream().map(Raw::vendorId).toList());

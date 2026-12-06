@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
 
 /**
  * The help centre (flows/support/browse-help-center.md, manage-help-center-content.md). Readers only ever see published
@@ -69,15 +70,23 @@ public class HelpArticleService {
 
     @Transactional(readOnly = true)
     public HelpViews.AdminArticles list(String status, String query, int page, int size) {
+        return list(status, query, null, null, null, page, size);
+    }
+
+    /** {@code audience} is ALL, CUSTOMER or SELLER; {@code updatedFrom} and {@code updatedTo} keep the articles last changed within those days. */
+    @Transactional(readOnly = true)
+    public HelpViews.AdminArticles list(String status, String query, String audience, java.time.LocalDate updatedFrom, java.time.LocalDate updatedTo, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
         if (status != null && !status.equals("DRAFT") && !status.equals("PUBLISHED")) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "`status` phải là DRAFT hoặc PUBLISHED.");
         }
-        String where = " where (cast(:status as text) is null or a.status = :status)" + matching(query);
+        SqlFilter extra = new SqlFilter().and("a.audience = :p", SqlFilter.oneOf(audience, "audience", "ALL", "CUSTOMER", "SELLER")).between("a.updated_at", updatedFrom, updatedTo);
+        String where = " where (cast(:status as text) is null or a.status = :status)" + matching(query) + extra.sql().replaceFirst("^ where true", "");
         Map<String, Object> params = searchParams(query);
         params.put("status", status);
+        params.putAll(extra.params());
         long total = jdbc.sql("select count(*) from help_articles a" + where).params(params).query(Long.class).single();
         List<UUID> ids = jdbc.sql("select a.id from help_articles a" + where + " order by a.updated_at desc, a.title limit :limit offset :offset").params(params)
                 .param("limit", size).param("offset", (long) page * size).query(UUID.class).list();
