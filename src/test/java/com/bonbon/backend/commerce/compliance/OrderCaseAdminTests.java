@@ -23,9 +23,6 @@ import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.compliance.services.MerchantCaseService;
 import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
-import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
-import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,12 +75,6 @@ class OrderCaseAdminTests {
 
     @Autowired
     JdbcClient jdbc;
-
-    @Autowired
-    MomoSigner signer;
-
-    @Autowired
-    MomoSettings settings;
 
     @Autowired
     OrderTimers timers;
@@ -145,23 +136,23 @@ class OrderCaseAdminTests {
         shopCases.escalateOverdue(due.plusSeconds(1));
         jdbc.sql("update order_cases set status = 'AWAITING_SHOP' where id = :c::uuid").param("c", waiting).update();
 
-        String queue = call(admin, get("/api/admin/order-cases?size=100"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String queue = call(admin, get("/api/order-cases?size=100"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<List<String>>read(queue, "$.items[*].id")).contains(disputed, ignored).doesNotContain(waiting);
         assertThat(JsonPath.<List<String>>read(queue, "$.items[?(@.id == '" + disputed + "')].vendorName")).containsExactly("Quán Đối Soát");
         assertThat(JsonPath.<List<String>>read(queue, "$.items[?(@.id == '" + disputed + "')].shopResponse")).containsExactly("DISPUTED");
         assertThat(JsonPath.<List<String>>read(queue, "$.items[?(@.id == '" + ignored + "')].shopResponse")).isEmpty();
 
-        call(admin, get("/api/admin/order-cases/" + disputed), null).andExpect(status().isOk()).andExpect(jsonPath("$.orderCase.shopResponseNote").value("Có người ký nhận"))
+        call(admin, get("/api/order-cases/" + disputed), null).andExpect(status().isOk()).andExpect(jsonPath("$.orderCase.shopResponseNote").value("Có người ký nhận"))
                 .andExpect(jsonPath("$.orderCase.customerName").value("Trần Văn An")).andExpect(jsonPath("$.noResponse").value(false)).andExpect(jsonPath("$.reopened").value(false))
                 .andExpect(jsonPath("$.log[0].action").value("FILED")).andExpect(jsonPath("$.log[0].by").value("CUSTOMER")).andExpect(jsonPath("$.log[1].action").value("SHOP_DISPUTED"))
                 .andExpect(jsonPath("$.log[1].by").value("SHOP")).andExpect(jsonPath("$.customerHistory.total").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
                 .andExpect(jsonPath("$.vendorName").value("Quán Đối Soát"));
-        call(admin, get("/api/admin/order-cases/" + ignored), null).andExpect(jsonPath("$.noResponse").value(true)).andExpect(jsonPath("$.log[1].action").value("NO_RESPONSE"))
+        call(admin, get("/api/order-cases/" + ignored), null).andExpect(jsonPath("$.noResponse").value(true)).andExpect(jsonPath("$.log[1].action").value("NO_RESPONSE"))
                 .andExpect(jsonPath("$.log[1].by").value("SYSTEM"));
-        call(admin, get("/api/admin/order-cases?status=AWAITING_SHOP&size=100"), null).andExpect(status().isOk());
-        call(admin, get("/api/admin/order-cases?status=NOPE"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
-        call(admin, get("/api/admin/order-cases?type=NOPE"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TYPE"));
-        call(admin, get("/api/admin/order-cases/" + UUID.randomUUID()), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CASE_NOT_FOUND"));
+        call(admin, get("/api/order-cases?status=AWAITING_SHOP&size=100"), null).andExpect(status().isOk());
+        call(admin, get("/api/order-cases?status=NOPE"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+        call(admin, get("/api/order-cases?type=NOPE"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TYPE"));
+        call(admin, get("/api/order-cases/" + UUID.randomUUID()), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CASE_NOT_FOUND"));
     }
 
     @Test
@@ -171,18 +162,18 @@ class OrderCaseAdminTests {
         String id = disputed(order);
         long before = balance();
 
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Ảnh cho thấy thiếu hàng")).andExpect(status().isOk())
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Ảnh cho thấy thiếu hàng")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UPHELD")).andExpect(jsonPath("$.decidedBy").value("ADMIN")).andExpect(jsonPath("$.reason").value("Ảnh cho thấy thiếu hàng"));
         assertThat(balance()).isEqualTo(before - 90_000 + commission);
         assertThat(held()).isZero();
         assertThat(jdbc.sql("select incident_hold from orders where id = :o::uuid").param("o", order).query(Boolean.class).single()).isFalse();
-        assertThat(jdbc.sql("select mode from payment_refunds where case_id = :c::uuid").param("c", id).query(String.class).single()).isEqualTo("GATEWAY");
+        assertThat(jdbc.sql("select mode from payment_refunds where case_id = :c::uuid").param("c", id).query(String.class).single()).isEqualTo("MANUAL");
         assertThat(notificationsTo(customerId, "CUSTOMER", "ORDER_CASE_UPHELD")).isEqualTo(1);
         assertThat(notificationsTo(sellerUserId(), "SHOP", "ORDER_CASE_UPHELD")).isEqualTo(1);
         call(customer, get("/api/orders/" + order + "/case"), null).andExpect(jsonPath("$.reason").value("Ảnh cho thấy thiếu hàng")).andExpect(jsonPath("$.decidedBy").value("ADMIN"));
-        call(admin, get("/api/admin/order-cases/" + id), null).andExpect(jsonPath("$.log[2].action").value("UPHELD")).andExpect(jsonPath("$.log[2].by").value("ADMIN"));
+        call(admin, get("/api/order-cases/" + id), null).andExpect(jsonPath("$.log[2].action").value("UPHELD")).andExpect(jsonPath("$.log[2].by").value("ADMIN"));
 
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Lần hai")).andExpect(status().isConflict())
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Lần hai")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CASE_NOT_OPEN")).andExpect(jsonPath("$.status").value("UPHELD"));
         assertThat(balance()).isEqualTo(before - 90_000 + commission);
     }
@@ -194,16 +185,16 @@ class OrderCaseAdminTests {
         String second = disputed(order2);
         long before = balance();
 
-        call(admin, post("/api/admin/order-cases/" + first + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Có người ký nhận")).andExpect(status().isOk())
+        call(admin, post("/api/order-cases/" + first + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Có người ký nhận")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DISMISSED"));
         assertThat(balance()).isEqualTo(before);
         assertThat(jdbc.sql("select count(*) from payment_refunds where case_id = :c::uuid").param("c", first).query(Long.class).single()).isZero();
         assertThat(jdbc.sql("select count(*) from ledger_entries where case_id = :c::uuid").param("c", first).query(Long.class).single()).isZero();
         assertThat(held()).isPositive();                  // the second case still holds its share
         assertThat(notificationsTo(customerId, "CUSTOMER", "ORDER_CASE_DISMISSED")).isEqualTo(1);
-        call(admin, get("/api/admin/order-cases/" + second), null).andExpect(jsonPath("$.customerHistory.dismissed").value(1))
+        call(admin, get("/api/order-cases/" + second), null).andExpect(jsonPath("$.customerHistory.dismissed").value(1))
                 .andExpect(jsonPath("$.customerHistory.dismissedLast90Days").value(1));
-        call(admin, post("/api/admin/order-cases/" + second + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Cũng vậy")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + second + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Cũng vậy")).andExpect(status().isOk());
         assertThat(held()).isZero();
         assertThat(jdbc.sql("select incident_hold from orders where id = :o::uuid").param("o", order2).query(Boolean.class).single()).isFalse();
     }
@@ -217,15 +208,15 @@ class OrderCaseAdminTests {
                 "photoKeys", List.of(photo(order)))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         call(seller, post("/api/merchant/order-cases/" + id + "/dispute"), Map.of("note", "Chỉ nguội một ít")).andExpect(status().isOk());
 
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Chỉ hai phần", "lines", List.of(Map.of("orderItemId", item, "quantity", 5))))
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Chỉ hai phần", "lines", List.of(Map.of("orderItemId", item, "quantity", 5))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("QUANTITY_INVALID"));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Chỉ hai phần", "lines", List.of(Map.of("orderItemId", UUID.randomUUID().toString(), "quantity", 1))))
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Chỉ hai phần", "lines", List.of(Map.of("orderItemId", UUID.randomUUID().toString(), "quantity", 1))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("LINE_NOT_IN_CASE"));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "x", "lines", List.of(Map.of("orderItemId", item, "quantity", 1))))
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "x", "lines", List.of(Map.of("orderItemId", item, "quantity", 1))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("LINES_NOT_ALLOWED"));
         assertThat(caseStatus(id)).isEqualTo("OPEN");
 
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Chỉ hai phần", "lines", List.of(Map.of("orderItemId", item, "quantity", 2))))
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Chỉ hai phần", "lines", List.of(Map.of("orderItemId", item, "quantity", 2))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.refundAmount").value(80_000)).andExpect(jsonPath("$.lines[0].quantity").value(2))
                 .andExpect(jsonPath("$.lines[0].refundAmount").value(80_000));
         assertThat(ledgerAmount(id, "CASE_REFUND")).isEqualTo(-80_000);
@@ -237,19 +228,19 @@ class OrderCaseAdminTests {
     @Test
     void aWholeOrderCaseCannotBeUpheldInPartAndEveryDecisionNeedsAReason() throws Exception {
         String id = disputed(deliverByShop(placeCod(1)));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Một phần", "lines", List.of(Map.of("orderItemId", itemOf(
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Một phần", "lines", List.of(Map.of("orderItemId", itemOf(
                 jdbc.sql("select order_id from order_cases where id = :c::uuid").param("c", id).query(UUID.class).single().toString()), "quantity", 1))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("LINES_NOT_ALLOWED"));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "MAYBE", "reason", "x")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/order-cases/" + UUID.randomUUID() + "/decide"), Map.of("outcome", "UPHELD", "reason", "x")).andExpect(status().isNotFound());
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "MAYBE", "reason", "x")).andExpect(status().isBadRequest());
+        call(admin, post("/api/order-cases/" + UUID.randomUUID() + "/decide"), Map.of("outcome", "UPHELD", "reason", "x")).andExpect(status().isNotFound());
         assertThat(caseStatus(id)).isEqualTo("OPEN");
     }
 
     @Test
     void aCaseStillWaitingForTheShopCannotBeDecidedByAnAdministrator() throws Exception {
         String id = file(deliverByShop(placeCod(1)));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Sớm")).andExpect(status().isConflict())
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Sớm")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CASE_NOT_OPEN")).andExpect(jsonPath("$.status").value("AWAITING_SHOP"));
         assertThat(caseStatus(id)).isEqualTo("AWAITING_SHOP");
     }
@@ -259,36 +250,36 @@ class OrderCaseAdminTests {
         String order = deliverByShop(paidOrder(1));
         String id = disputed(order);
         long before = balance();
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Ban đầu")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Ban đầu")).andExpect(status().isOk());
         long afterUpheld = balance();
         assertThat(afterUpheld).isLessThan(before);
 
-        call(admin, post("/api/admin/order-cases/" + id + "/reopen"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/order-cases/" + id + "/reopen"), Map.of("reason", "Quán đưa thêm bằng chứng")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN"));
+        call(admin, post("/api/order-cases/" + id + "/reopen"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/order-cases/" + id + "/reopen"), Map.of("reason", "Quán đưa thêm bằng chứng")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN"));
         assertThat(jdbc.sql("select incident_hold from orders where id = :o::uuid").param("o", order).query(Boolean.class).single()).isTrue();
         assertThat(notificationsTo(customerId, "CUSTOMER", "ORDER_CASE_REOPENED")).isEqualTo(1);
         assertThat(notificationsTo(sellerUserId(), "SHOP", "ORDER_CASE_REOPENED")).isEqualTo(1);
-        call(admin, post("/api/admin/order-cases/" + id + "/reopen"), Map.of("reason", "Lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASE_NOT_DECIDED"));
-        call(admin, get("/api/admin/order-cases/" + id), null).andExpect(jsonPath("$.reopened").value(true)).andExpect(jsonPath("$.log[?(@.action == 'REOPENED')].detail").value("Quán đưa thêm bằng chứng"));
+        call(admin, post("/api/order-cases/" + id + "/reopen"), Map.of("reason", "Lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASE_NOT_DECIDED"));
+        call(admin, get("/api/order-cases/" + id), null).andExpect(jsonPath("$.reopened").value(true)).andExpect(jsonPath("$.log[?(@.action == 'REOPENED')].detail").value("Quán đưa thêm bằng chứng"));
 
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Bằng chứng mới đủ thuyết phục")).andExpect(status().isOk())
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Bằng chứng mới đủ thuyết phục")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DISMISSED"));
         assertThat(balance()).isEqualTo(before);          // the entries stay; one opposite adjustment cancels them
         assertThat(jdbc.sql("select count(*) from ledger_entries where case_id = :c::uuid and type = 'ADJUSTMENT'").param("c", id).query(Long.class).single()).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from ledger_entries where case_id = :c::uuid and type = 'CASE_REFUND'").param("c", id).query(Long.class).single()).isEqualTo(1);
-        call(admin, post("/api/admin/order-cases/" + id + "/reopen"), Map.of("reason", "Lần nữa")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASE_ALREADY_REOPENED"));
+        call(admin, post("/api/order-cases/" + id + "/reopen"), Map.of("reason", "Lần nữa")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASE_ALREADY_REOPENED"));
     }
 
     @Test
     void reopeningADismissedCaseHoldsTheMoneyAgainUntilTheSecondDecision() throws Exception {
         String order = deliverByShop(placeCod(1));
         String id = disputed(order);
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Không đủ bằng chứng")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Không đủ bằng chứng")).andExpect(status().isOk());
         assertThat(held()).isZero();
-        call(admin, post("/api/admin/order-cases/" + id + "/reopen"), Map.of("reason", "Khách gửi thêm ảnh")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + id + "/reopen"), Map.of("reason", "Khách gửi thêm ảnh")).andExpect(status().isOk());
         assertThat(held()).isPositive();
         long before = balance();
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Ảnh mới rõ ràng")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "Ảnh mới rõ ràng")).andExpect(status().isOk());
         assertThat(held()).isZero();
         assertThat(balance()).isLessThan(before);
         assertThat(ledgerAmount(id, "CASE_REFUND")).isEqualTo(-50_000);
@@ -298,12 +289,12 @@ class OrderCaseAdminTests {
     void onlyAdministratorsWithThePermissionsCanReadAndDecide() throws Exception {
         String id = disputed(deliverByShop(placeCod(1)));
         for (String token : List.of(seller, customer)) {
-            call(token, get("/api/admin/order-cases"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/order-cases/" + id), null).andExpect(status().isForbidden());
-            call(token, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "x")).andExpect(status().isForbidden());
-            call(token, post("/api/admin/order-cases/" + id + "/reopen"), Map.of("reason", "x")).andExpect(status().isForbidden());
+            call(token, get("/api/order-cases"), null).andExpect(status().isForbidden());
+            call(token, get("/api/order-cases/" + id), null).andExpect(status().isForbidden());
+            call(token, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "x")).andExpect(status().isForbidden());
+            call(token, post("/api/order-cases/" + id + "/reopen"), Map.of("reason", "x")).andExpect(status().isForbidden());
         }
-        mvc.perform(get("/api/admin/order-cases")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/order-cases")).andExpect(status().isUnauthorized());
         assertThat(caseStatus(id)).isEqualTo("OPEN");
     }
 
@@ -380,7 +371,7 @@ class OrderCaseAdminTests {
 
     private String paidOrder(int quantity) throws Exception {
         String id = placeOnline(quantity);
-        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isOk());
         return id;
     }
 
@@ -414,11 +405,6 @@ class OrderCaseAdminTests {
         return jdbc.sql("select owner_user_id from vendors where id = :v").param("v", vendorId).query(UUID.class).single();
     }
 
-    private String providerOrderId(String orderId) {
-        return jdbc.sql("""
-                select a.provider_order_id from payment_attempts a join payments p on p.id = a.payment_id
-                where p.order_id = :o::uuid order by a.attempt_no desc limit 1""").param("o", orderId).query(String.class).single();
-    }
 
     private String placeOnline(int quantity) throws Exception {
         keySeq++;
@@ -428,38 +414,9 @@ class OrderCaseAdminTests {
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode) {
-        return signedIpn(providerOrderId, amount, resultCode, settings.partnerCode());
-    }
 
-    /** What MoMo would post, signed with the configured keys. */
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode, String partnerCode) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("amount", amount);
-        fields.put("extraData", "");
-        fields.put("message", resultCode == 0 ? "Successful." : "Declined");
-        fields.put("orderId", providerOrderId);
-        fields.put("orderInfo", "Thanh toan don");
-        fields.put("orderType", "momo_wallet");
-        fields.put("partnerCode", partnerCode);
-        fields.put("payType", "qr");
-        fields.put("requestId", UUID.randomUUID().toString());
-        fields.put("responseTime", 1_700_000_000_000L);
-        fields.put("resultCode", resultCode);
-        fields.put("transId", 4_000_000_001L);
-        Map<String, Object> body = new LinkedHashMap<>(fields);
-        body.put("signature", signer.sign(fields));
-        return body;
-    }
 
-    private ResultActions ipn(String providerOrderId, long amount, int resultCode) throws Exception {
-        return postIpn(signedIpn(providerOrderId, amount, resultCode));
-    }
 
-    private ResultActions postIpn(Map<String, Object> body) throws Exception {
-        return mvc.perform(post("/api/payments/momo/ipn")
-                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
-    }
 
     private UUID newUser(String kind, Role role) {
         User u = new User(kind + "-" + System.nanoTime() + "@example.com", null, kind);
@@ -494,5 +451,22 @@ class OrderCaseAdminTests {
             request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }
         return mvc.perform(request);
+    }
+
+    /** The order number a bank transfer must carry. */
+    private String providerOrderId(String orderId) {
+        return jdbc.sql("select number::text from orders where id = :o::uuid").param("o", orderId).query(String.class).single();
+    }
+
+    /** What SePay posts when the customer's transfer reaches Bonbon's account. */
+    private ResultActions ipn(String orderNumber, long amount, int resultCode) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", System.nanoTime());
+        body.put("transferType", "in");
+        body.put("transferAmount", amount);
+        body.put("content", "BONBON" + orderNumber);
+        body.put("accountNumber", "0000000000");
+        return mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key")
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
     }
 }

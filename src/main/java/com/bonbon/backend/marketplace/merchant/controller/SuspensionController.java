@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_SHOP_REVIEW, description = "Duyệt hồ sơ mở cửa hàng và đặt bán kính giao tối đa của nền tảng.")
 @RestController
-@RequestMapping("/api/admin/merchants/{id}")
+@RequestMapping("/api/merchants/{id}")
 @Validated
 class SuspensionController {
 

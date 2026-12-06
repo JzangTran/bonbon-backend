@@ -31,9 +31,9 @@ class RefundController {
         this.desk = desk;
     }
 
-    @Operation(operationId = "setRefundDestination", summary = "Nhập tài khoản nhận hoàn tiền", description = "Khi hoàn tiền qua MoMo không thực hiện được, bonbon hoàn bằng chuyển khoản và cần số tài khoản của khách (`refund.needsDestination` trên đơn). Tài khoản chỉ lưu cho khoản hoàn này, số đầy đủ chỉ quản trị viên xử lý hoàn tiền xem được. Sau lần chuyển khoản thất bại, nhập lại được tài khoản khác.")
+    @Operation(operationId = "setRefundDestination", summary = "Nhập tài khoản nhận hoàn tiền", description = "Khi cần hoàn tiền cho khách, bonbon hoàn bằng chuyển khoản và cần số tài khoản của khách (`refund.needsDestination` trên đơn). Tài khoản chỉ lưu cho khoản hoàn này, số đầy đủ chỉ quản trị viên xử lý hoàn tiền xem được. Sau lần chuyển khoản thất bại, nhập lại được tài khoản khác.")
     @ApiError(status = 404, code = "REFUND_NOT_FOUND", when = "Đơn không phải của người gọi hoặc không có khoản hoàn nào chờ tài khoản.")
-    @ApiError(status = 409, code = "REFUND_NOT_ACCEPTING_DESTINATION", when = "Khoản hoàn này không cần nhập tài khoản (đã nhập, đang hoàn qua MoMo hoặc đã xong).")
+    @ApiError(status = 409, code = "REFUND_NOT_ACCEPTING_DESTINATION", when = "Khoản hoàn này không cần nhập tài khoản (đã nhập, hoặc đã xong).")
     @PutMapping
     RefundViews.Mine set(CurrentPrincipal principal, @PathVariable UUID orderId, @Valid @RequestBody RefundRequests.Destination request) {
         return desk.setDestination(principal.id(), orderId, request);

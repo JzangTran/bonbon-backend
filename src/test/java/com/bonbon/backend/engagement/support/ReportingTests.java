@@ -141,10 +141,10 @@ class ReportingTests {
     @Test
     void listedWordsAreMaskedForTheReaderWithOrWithoutAccents() throws Exception {
         String term = "lừa đảo" + (System.nanoTime() % 1000);
-        call(admin, post("/api/admin/moderation-terms"), Map.of("term", term)).andExpect(status().isCreated());
-        call(admin, post("/api/admin/moderation-terms"), Map.of("term", term.toUpperCase())).andExpect(status().isConflict())
+        call(admin, post("/api/moderation-terms"), Map.of("term", term)).andExpect(status().isCreated());
+        call(admin, post("/api/moderation-terms"), Map.of("term", term.toUpperCase())).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TERM_EXISTS"));
-        call(seller, post("/api/admin/moderation-terms"), Map.of("term", "abc")).andExpect(status().isForbidden());
+        call(seller, post("/api/moderation-terms"), Map.of("term", "abc")).andExpect(status().isForbidden());
         String conversation = firstMessage("Chào quán");
         String plain = term.replace("ừ", "u").replace("đ", "d").replace("ả", "a");
         sendIn(seller, conversation, "Đây là " + plain + " đó").andExpect(status().isCreated())
@@ -170,16 +170,16 @@ class ReportingTests {
         // BC-03: the shop cannot report its own message
         report(seller, "MESSAGE", messageId, "SPAM", null).andExpect(status().isNotFound());
         // BC-04: the queue shows it, with the evidence and the actions this administrator may take
-        call(admin, get("/api/admin/reports"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id == '" + reportId + "')].targetType")
+        call(admin, get("/api/reports"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id == '" + reportId + "')].targetType")
                 .value(org.hamcrest.Matchers.contains("MESSAGE")));
-        call(admin, get("/api/admin/reports/" + reportId), null).andExpect(status().isOk())
+        call(admin, get("/api/reports/" + reportId), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.evidence.message.text").value("Chuyển khoản riêng cho tôi nhé"))
                 .andExpect(jsonPath("$.evidence.before[0].text").value("Chào quán"))
                 .andExpect(jsonPath("$.allowedActions").value(org.hamcrest.Matchers.hasItems("DISMISS", "HIDE", "RESTRICT", "ESCALATE")));
         // BC-05: restricting needs days
-        call(admin, post("/api/admin/reports/" + reportId + "/decide"), Map.of("action", "RESTRICT", "reason", "Đòi trả tiền ngoài ứng dụng"))
+        call(admin, post("/api/reports/" + reportId + "/decide"), Map.of("action", "RESTRICT", "reason", "Đòi trả tiền ngoài ứng dụng"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("RESTRICT_DAYS_REQUIRED"));
-        call(admin, post("/api/admin/reports/" + reportId + "/decide"), Map.of("action", "RESTRICT", "reason", "Đòi trả tiền ngoài ứng dụng", "restrictDays", 3))
+        call(admin, post("/api/reports/" + reportId + "/decide"), Map.of("action", "RESTRICT", "reason", "Đòi trả tiền ngoài ứng dụng", "restrictDays", 3))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIONED")).andExpect(jsonPath("$.decisionCode").value("MESSAGING_RESTRICTED"));
         // BC-06: the message is removed for both sides, the shop cannot write, both people are told
         call(customer, get("/api/conversations/" + conversation + "/messages"), null).andExpect(jsonPath("$.items[0].removed").value(true))
@@ -188,13 +188,13 @@ class ReportingTests {
         assertThat(notifications(customerId, "REPORT_DECIDED")).isEqualTo(1);
         assertThat(notifications(sellerId, "REPORT_ACTIONED")).isEqualTo(1);
         // BC-07: deciding twice is refused
-        call(admin, post("/api/admin/reports/" + reportId + "/decide"), Map.of("action", "DISMISS", "reason", "x")).andExpect(status().isConflict());
+        call(admin, post("/api/reports/" + reportId + "/decide"), Map.of("action", "DISMISS", "reason", "x")).andExpect(status().isConflict());
         // BC-08: only the affected person contests, once
         call(customer, post("/api/reports/" + reportId + "/contest"), Map.of("note", "Tôi muốn xem lại")).andExpect(status().isNotFound());
         call(seller, post("/api/reports/" + reportId + "/contest"), Map.of("note", "Tôi chỉ đưa số tài khoản của quán")).andExpect(status().isNoContent());
         call(seller, post("/api/reports/" + reportId + "/contest"), Map.of("note", "Lần nữa")).andExpect(status().isConflict());
         // BC-09: a second look finding no violation restores the message and lifts the restriction
-        call(admin, post("/api/admin/reports/" + reportId + "/decide"), Map.of("action", "DISMISS", "reason", "Số tài khoản của chính quán, được phép"))
+        call(admin, post("/api/reports/" + reportId + "/decide"), Map.of("action", "DISMISS", "reason", "Số tài khoản của chính quán, được phép"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DISMISSED"));
         call(customer, get("/api/conversations/" + conversation + "/messages"), null).andExpect(jsonPath("$.items[0].removed").value(false));
         sendIn(seller, conversation, "Cảm ơn bạn").andExpect(status().isCreated());
@@ -214,7 +214,7 @@ class ReportingTests {
         String held = jdbc.sql("select evidence->'message'->>'imageKey' from support.content_reports where id = cast(:id as uuid)").param("id", reportId)
                 .query(String.class).single();
         assertThat(held).startsWith("hold/reports/" + reportId + "/").isNotEqualTo(key);
-        call(admin, get("/api/admin/reports/" + reportId), null).andExpect(jsonPath("$.evidence.message.imageUrl").exists())
+        call(admin, get("/api/reports/" + reportId), null).andExpect(jsonPath("$.evidence.message.imageUrl").exists())
                 .andExpect(jsonPath("$.evidence.message.imageKey").doesNotExist());
     }
 
@@ -229,14 +229,14 @@ class ReportingTests {
         report(customer, "SHOP", UUID.randomUUID().toString(), "SPAM", null).andExpect(status().isNotFound());
         report(customer, "SHOP", vendorId.toString(), "RUDE", null).andExpect(status().isBadRequest());
         // BC-13: an administrator's escalation closes it as actioned without hiding anything
-        String reportId = JsonPath.read(call(admin, get("/api/admin/reports?targetType=SHOP"), null).andReturn().getResponse().getContentAsString(),
+        String reportId = JsonPath.read(call(admin, get("/api/reports?targetType=SHOP"), null).andReturn().getResponse().getContentAsString(),
                 "$.items[0].id");
-        call(admin, post("/api/admin/reports/" + reportId + "/decide"), Map.of("action", "HIDE", "reason", "x")).andExpect(status().isForbidden())
+        call(admin, post("/api/reports/" + reportId + "/decide"), Map.of("action", "HIDE", "reason", "x")).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACTION_NOT_ALLOWED"));
-        call(admin, post("/api/admin/reports/" + reportId + "/decide"), Map.of("action", "ESCALATE", "reason", "Chuyển xem xét đình chỉ"))
+        call(admin, post("/api/reports/" + reportId + "/decide"), Map.of("action", "ESCALATE", "reason", "Chuyển xem xét đình chỉ"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.decisionCode").value("ESCALATED"));
         // BC-14: a customer and a seller only reach the queue through their own reports
-        call(customer, get("/api/admin/reports"), null).andExpect(status().isForbidden());
+        call(customer, get("/api/reports"), null).andExpect(status().isForbidden());
     }
 
     @Test
@@ -257,7 +257,7 @@ class ReportingTests {
     void theChatbotAnswersFromAPublishedArticleAndLogsWhatItCannot() throws Exception {
         // a keyword no seeded article has, so only this article can match it
         String tag = "mãhoàn" + System.nanoTime();
-        call(admin, post("/api/admin/help-articles"), Map.of("title", "Khi nào tôi được hoàn tiền?", "body", "Đơn trả trước bị huỷ được hoàn trong 1–3 ngày.",
+        call(admin, post("/api/help-center/articles"), Map.of("title", "Khi nào tôi được hoàn tiền?", "body", "Đơn trả trước bị huỷ được hoàn trong 1–3 ngày.",
                 "audience", "CUSTOMER", "keywords", java.util.List.of(tag), "status", "PUBLISHED")).andExpect(status().isCreated());
         // HD-01: a guest asks without accents; the keyword still matches
         String folded = tag.replace("ã", "a").replace("à", "a");
@@ -268,7 +268,7 @@ class ReportingTests {
         // HD-02: nothing matches; the answer points to the help center and the question is kept for the administrator
         String nothing = "Quán có bán kèm đá viên " + System.nanoTime() + " không";
         call(customer, post("/api/help-articles/ask"), Map.of("question", nothing)).andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(false));
-        call(admin, get("/api/admin/help-articles/unanswered-questions"), null).andExpect(status().isOk())
+        call(admin, get("/api/help-center/articles/unanswered-questions"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.question == '" + nothing + "')].times").value(org.hamcrest.Matchers.contains(1)));
         // HD-03: a seller does not get a customer-only article
         call(seller, post("/api/help-articles/ask"), Map.of("question", "Lam sao voi " + folded)).andExpect(jsonPath("$.matched").value(false));

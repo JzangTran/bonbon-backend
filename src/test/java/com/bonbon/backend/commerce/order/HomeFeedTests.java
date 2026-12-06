@@ -84,7 +84,7 @@ class HomeFeedTests {
                 .param("p", parent).param("n", "Lá feed " + System.nanoTime()).query(UUID.class).single().toString();
         admin = token(Role.ADMIN);
         customer = token(Role.CUSTOMER);
-        display = JsonPath.read(call(admin, post("/api/admin/display-categories"), Map.of("name", "Trà sữa", "leafIds", List.of(leaf)))
+        display = JsonPath.read(call(admin, post("/api/display-categories"), Map.of("name", "Trà sữa", "leafIds", List.of(leaf)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         baseLat = -70 + (System.nanoTime() % 1000) * 0.01;
     }
@@ -181,13 +181,13 @@ class HomeFeedTests {
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].shop.id").value(in));
 
         // hidden display categories match nothing; only level-3 categories can be gathered
-        call(admin, patch("/api/admin/display-categories/" + display), Map.of("active", false)).andExpect(status().isOk());
+        call(admin, patch("/api/display-categories/" + display), Map.of("active", false)).andExpect(status().isOk());
         feed.clearCache();
         mvc.perform(get("/api/feed").param("displayCategoryId", display)).andExpect(jsonPath("$.total").value(0));
         String level2 = jdbc.sql("select id from categories where level = 2 limit 1").query(UUID.class).single().toString();
-        call(admin, patch("/api/admin/display-categories/" + display), Map.of("leafIds", List.of(level2)))
+        call(admin, patch("/api/display-categories/" + display), Map.of("leafIds", List.of(level2)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DISPLAY_CATEGORY_LEAF_INVALID"));
-        call(customer, get("/api/admin/display-categories"), null).andExpect(status().isForbidden());
+        call(customer, get("/api/display-categories/all"), null).andExpect(status().isForbidden());
     }
 
     @Test
@@ -281,7 +281,7 @@ class HomeFeedTests {
         UUID parent = jdbc.sql("select id from categories where level = 2 order by name limit 1").query(UUID.class).single();
         String otherLeaf = jdbc.sql("insert into categories (parent_id, level, name) values (:p, 3, :n) returning id")
                 .param("p", parent).param("n", "Lá khác " + System.nanoTime()).query(UUID.class).single().toString();
-        String otherDisplay = JsonPath.read(call(admin, post("/api/admin/display-categories"), Map.of("name", "Bún", "leafIds", List.of(otherLeaf)))
+        String otherDisplay = JsonPath.read(call(admin, post("/api/display-categories"), Map.of("name", "Bún", "leafIds", List.of(otherLeaf)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         String savedLeaf = leaf;
         leaf = otherLeaf;

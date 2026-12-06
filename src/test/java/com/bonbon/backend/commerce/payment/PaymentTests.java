@@ -14,11 +14,6 @@ import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.shared.geo.Geocoder;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
-import com.bonbon.backend.commerce.payment.gateway.FakePaymentGateway;
-import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
-import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
-import com.bonbon.backend.commerce.payment.services.PaymentReconciliation;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Online payment with MoMo, end to end against the fake gateway: place, IPN, retry, timeout, late success, reconciliation. */
+/** Online payment by bank transfer to Bonbon, end to end: place, SePay webhook, timeout, late transfer, abandon. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -66,19 +61,7 @@ class PaymentTests {
     JdbcClient jdbc;
 
     @Autowired
-    MomoSigner signer;
-
-    @Autowired
-    MomoSettings settings;
-
-    @Autowired
-    PaymentGateway gateway;
-
-    @Autowired
     OrderTimers timers;
-
-    @Autowired
-    PaymentReconciliation reconciliation;
 
     String seller;
     UUID vendorId;
@@ -114,13 +97,15 @@ class PaymentTests {
     }
 
     @Test
-    void anOnlineOrderWaitsForPaymentAndTheShopDoesNotSeeItYet() throws Exception {
+    void anOnlineOrderWaitsForTheTransferAndTheShopDoesNotSeeItYet() throws Exception {
         int before = stock();
         String id = placeOnline(2);
         call(customer, get("/api/orders/" + id), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
                 .andExpect(jsonPath("$.paymentMethod").value("ONLINE")).andExpect(jsonPath("$.payment.attempt").value(1))
-                .andExpect(jsonPath("$.payment.attemptStatus").value("PENDING")).andExpect(jsonPath("$.payment.payUrl").exists())
-                .andExpect(jsonPath("$.payment.deeplink").exists()).andExpect(jsonPath("$.payment.expiresAt").exists());
+                .andExpect(jsonPath("$.payment.attemptStatus").value("PENDING")).andExpect(jsonPath("$.payment.accountNumber").exists())
+                .andExpect(jsonPath("$.payment.bankName").exists()).andExpect(jsonPath("$.payment.amount").value(90000))
+                .andExpect(jsonPath("$.payment.message").value(org.hamcrest.Matchers.containsString("BONBON" + number(id))))
+                .andExpect(jsonPath("$.payment.qrPayload").exists()).andExpect(jsonPath("$.payment.expiresAt").exists());
         assertThat(stock()).isEqualTo(before - 2);
         assertThat(jdbc.sql("select method || ':' || status || ':' || amount from payments where order_id = :o::uuid").param("o", id).query(String.class).single())
                 .isEqualTo("ONLINE:PENDING:90000");
@@ -130,83 +115,74 @@ class PaymentTests {
     }
 
     @Test
-    void theSignedIpnPaysTheOrderOnceAndStartsTheShopClock() throws Exception {
+    void theWebhookPaysTheOrderOnceAndStartsTheShopClock() throws Exception {
         String id = placeOnline(1);
         Instant created = placedAt(id);
         Thread.sleep(20);
 
-        ipn(providerOrderId(id), 50000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 50000, 0).andExpect(status().isOk());
 
         call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PLACED")).andExpect(jsonPath("$.paymentStatus").value("PAID"))
                 .andExpect(jsonPath("$.payment").doesNotExist());
         assertThat(placedAt(id)).isAfter(created);
         call(seller, get("/api/merchant/orders?status=PLACED"), null).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].responseDeadline").exists());
         assertThat(jdbc.sql("select status from payments where order_id = :o::uuid").param("o", id).query(String.class).single()).isEqualTo("SUCCESS");
-        assertThat(jdbc.sql("select status || ':' || provider_trans_id from payment_attempts where provider_order_id = :p").param("p", providerOrderId(id)).query(String.class).single())
-                .startsWith("SUCCESS:");
+        assertThat(attemptStatus(id)).isEqualTo("SUCCESS");
         assertThat(notifications("SHOP")).isEqualTo(1);
         assertThat(notifications("CUSTOMER")).isEqualTo(1);
 
-        // MoMo may repeat the notification: nothing changes.
+        // SePay may repeat the call, with the same id or a new one: nothing changes.
         int steps = history(id);
-        ipn(providerOrderId(id), 50000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 50000, 0).andExpect(status().isOk());
         assertThat(history(id)).isEqualTo(steps);
         assertThat(notifications("SHOP")).isEqualTo(1);
     }
 
     @Test
-    void anIpnThatDoesNotCheckOutChangesNothing() throws Exception {
+    void aWebhookThatDoesNotCheckOutChangesNothing() throws Exception {
         String id = placeOnline(1);
-        String po = providerOrderId(id);
+        String number = providerOrderId(id);
+        String body = JSON.writeValueAsString(Map.of("id", System.nanoTime(), "transferType", "in", "transferAmount", 50000,
+                "content", "BONBON" + number, "accountNumber", "0000000000"));
 
-        Map<String, Object> forged = signedIpn(po, 50000, 0);
-        forged.put("signature", "00".repeat(32));
-        postIpn(forged).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SIGNATURE"));
+        mvc.perform(post("/api/payments/sepay").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("SEPAY_UNAUTHORIZED"));
+        mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey wrong").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SEPAY_PAYLOAD_INVALID"));
 
-        Map<String, Object> changed = signedIpn(po, 50000, 0);
-        changed.put("amount", 1000);
-        postIpn(changed).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SIGNATURE"));
-
-        Map<String, Object> otherPartner = signedIpn(po, 50000, 0, "OTHER");
-        postIpn(otherPartner).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PARTNER"));
-
-        ipn(po, 1000, 0).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("AMOUNT_MISMATCH"));
-        ipn(UUID.randomUUID().toString(), 50000, 0).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_FOUND"));
+        // Acknowledged but ignored: too little money, an unknown order, money going out, no order code.
+        ipn(number, 1000, 0).andExpect(status().isOk());
+        ipn("999999999", 50000, 0).andExpect(status().isOk());
+        transfer("out", "BONBON" + number, 50000).andExpect(status().isOk());
+        transfer("in", "chuyen tien an trua", 50000).andExpect(status().isOk());
 
         call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"));
-        // Coming back to the redirect page proves nothing: the order only moves on the signed IPN.
-        mvc.perform(post("/api/payments/momo/ipn").contentType(MediaType.APPLICATION_JSON).content("{\"resultCode\":0,\"orderId\":\"" + po + "\"}"))
-                .andExpect(status().isBadRequest());
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"));
+        assertThat(jdbc.sql("select string_agg(outcome, ',') from payments.sepay_events where vendor_id is null and order_number = :n or content like 'chuyen%'")
+                .param("n", Long.parseLong(number)).query(String.class).single()).contains("AMOUNT_SHORT");
     }
 
     @Test
-    void aDeclinedPaymentCanBeRetriedWithAFreshAttempt() throws Exception {
+    void theSameTransferIsHandledOnce() throws Exception {
         String id = placeOnline(1);
-        String first = providerOrderId(id);
-        ipn(first, 50000, 1006).andExpect(status().isNoContent());
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
-                .andExpect(jsonPath("$.payment.attemptStatus").value("FAILED"));
+        long sepayId = System.nanoTime();
+        transfer(sepayId, "in", "BONBON" + providerOrderId(id), 50000).andExpect(status().isOk());
+        int steps = history(id);
+        transfer(sepayId, "in", "BONBON" + providerOrderId(id), 50000).andExpect(status().isOk());
+        assertThat(history(id)).isEqualTo(steps);
+        assertThat(jdbc.sql("select count(*) from payments.sepay_events where vendor_id is null and sepay_id = :i").param("i", sepayId).query(Long.class).single()).isEqualTo(1);
+    }
 
-        call(customer, post("/api/orders/" + id + "/pay"), null).andExpect(status().isOk()).andExpect(jsonPath("$.payment.attempt").value(2))
-                .andExpect(jsonPath("$.payment.attemptStatus").value("PENDING")).andExpect(jsonPath("$.payment.payUrl").exists());
-        String second = providerOrderId(id);
-        assertThat(second).isNotEqualTo(first);
+    @Test
+    void payingAgainShowsTheSameOpenTransferDetails() throws Exception {
+        String id = placeOnline(1);
+        call(customer, post("/api/orders/" + id + "/pay"), null).andExpect(status().isOk()).andExpect(jsonPath("$.payment.attempt").value(1))
+                .andExpect(jsonPath("$.payment.attemptStatus").value("PENDING")).andExpect(jsonPath("$.payment.qrPayload").exists());
 
-        ipn(second, 50000, 0).andExpect(status().isNoContent());
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PLACED"));
-        // Paid: no more attempts.
+        ipn(providerOrderId(id), 50000, 0).andExpect(status().isOk());
+        // Paid: nothing more to pay.
         call(customer, post("/api/orders/" + id + "/pay"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_PENDING"));
-    }
-
-    @Test
-    void aRefusedCreateLeavesAFailedAttemptTheCustomerCanRetry() throws Exception {
-        ((FakePaymentGateway) gateway).failNextCreate();
-        String id = placeOnline(1);
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
-                .andExpect(jsonPath("$.payment.attemptStatus").value("FAILED")).andExpect(jsonPath("$.payment.payUrl").doesNotExist());
-        call(customer, post("/api/orders/" + id + "/pay"), null).andExpect(status().isOk()).andExpect(jsonPath("$.payment.attemptStatus").value("PENDING"))
-                .andExpect(jsonPath("$.payment.attempt").value(2));
     }
 
     @Test
@@ -222,63 +198,31 @@ class PaymentTests {
         call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("CANCELLED")).andExpect(jsonPath("$.timeline[1].reason").value("Hết thời hạn thanh toán."));
         assertThat(stock()).isEqualTo(before);
         assertThat(jdbc.sql("select status from payments where order_id = :o::uuid").param("o", id).query(String.class).single()).isEqualTo("FAILED");
-        assertThat(jdbc.sql("select status from payment_attempts where provider_order_id = :p").param("p", providerOrderId(id)).query(String.class).single()).isEqualTo("EXPIRED");
+        assertThat(attemptStatus(id)).isEqualTo("EXPIRED");
         assertThat(notifications("SHOP")).isZero();
         assertThat(notifications("CUSTOMER")).isEqualTo(1);
         call(customer, post("/api/orders/" + id + "/pay"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYMENT_NOT_PENDING"));
     }
 
     @Test
-    void aPaymentThatArrivesAfterTheTimeoutIsRecordedAndRefundedNotRevived() throws Exception {
+    void aTransferThatArrivesAfterTheTimeoutIsRecordedAndRefundedNotRevived() throws Exception {
         String id = placeOnline(1);
-        String po = providerOrderId(id);
+        String number = providerOrderId(id);
         timers.runOnce(Instant.now().plusSeconds(16 * 60));
 
-        ipn(po, 50000, 0).andExpect(status().isNoContent());
+        ipn(number, 50000, 0).andExpect(status().isOk());
 
         call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("CANCELLED"));
         assertThat(jdbc.sql("select status from payments where order_id = :o::uuid").param("o", id).query(String.class).single()).isEqualTo("SUCCESS");
-        assertThat(jdbc.sql("select status from payment_attempts where provider_order_id = :p").param("p", po).query(String.class).single()).isEqualTo("SUCCESS");
+        assertThat(attemptStatus(id)).isEqualTo("SUCCESS");
         assertThat(jdbc.sql("""
                 select r.reason || ':' || r.status || ':' || r.amount from payment_refunds r join payments p on p.id = r.payment_id
-                where p.order_id = :o::uuid""").param("o", id).query(String.class).single()).isEqualTo("LATE_PAYMENT:REQUESTED:50000");
+                where p.order_id = :o::uuid""").param("o", id).query(String.class).single()).isEqualTo("LATE_PAYMENT:NEEDS_DESTINATION:50000");
         assertThat(notifications("SHOP")).isZero();
         // A repeat does not queue a second refund.
-        ipn(po, 50000, 0).andExpect(status().isNoContent());
+        ipn(number, 50000, 0).andExpect(status().isOk());
         assertThat(jdbc.sql("select count(*) from payment_refunds r join payments p on p.id = r.payment_id where p.order_id = :o::uuid")
                 .param("o", id).query(Long.class).single()).isEqualTo(1);
-    }
-
-    @Test
-    void reconciliationFindsAPaymentWhoseIpnNeverCame() throws Exception {
-        String id = placeOnline(1);
-        String po = providerOrderId(id);
-        // Nothing is decided yet and it is too early to ask.
-        assertThat(reconciliation.runOnce(Instant.now())).isZero();
-        assertThat(reconciliation.runOnce(Instant.now().plusSeconds(3 * 60))).isZero();
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"));
-
-        ((FakePaymentGateway) gateway).answer(po, new PaymentGateway.QueryResult(0, 123456789L, 50000, "qr", "Successful."));
-        assertThat(reconciliation.runOnce(Instant.now().plusSeconds(3 * 60))).isEqualTo(1);
-
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PLACED")).andExpect(jsonPath("$.paymentStatus").value("PAID"));
-        assertThat(jdbc.sql("select provider_trans_id from payment_attempts where provider_order_id = :p").param("p", po).query(Long.class).single()).isEqualTo(123456789L);
-    }
-
-    @Test
-    void anAttemptStillUndecidedAfterItsDeadlineExpires() throws Exception {
-        String id = placeOnline(1);
-        String po = providerOrderId(id);
-        assertThat(reconciliation.runOnce(Instant.now().plusSeconds(16 * 60))).isGreaterThanOrEqualTo(1);
-        assertThat(jdbc.sql("select status from payment_attempts where provider_order_id = :p").param("p", po).query(String.class).single()).isEqualTo("EXPIRED");
-
-        // MoMo says it was denied: failed, not expired.
-        String other = placeOnline(1);
-        String po2 = providerOrderId(other);
-        ((FakePaymentGateway) gateway).answer(po2, new PaymentGateway.QueryResult(1006, 0, 50000, null, "Denied"));
-        assertThat(reconciliation.runOnce(Instant.now().plusSeconds(3 * 60))).isEqualTo(1);
-        assertThat(jdbc.sql("select status from payment_attempts where provider_order_id = :p").param("p", po2).query(String.class).single()).isEqualTo("FAILED");
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("PENDING_PAYMENT"));
     }
 
     @Test
@@ -292,11 +236,10 @@ class PaymentTests {
     }
 
     @Test
-    void onlineAmountsOutsideMomosRangeAreRefused() throws Exception {
+    void onlineAmountsOutsideTheAllowedRangeAreRefused() throws Exception {
         jdbc.sql("update menu_items set price = 500 where id = :d::uuid").param("d", dishId).update();
         Map<String, Object> body = Map.of("vendorId", vendorId.toString(), "addressId", addressId, "paymentMethod", "ONLINE",
                 "items", List.of(Map.of("menuItemId", dishId, "quantity", 1)));
-        // 500 + the 10.000 delivery fee is over the 1.000 minimum; push the total under it with free delivery instead.
         jdbc.sql("update vendors set delivery_fee = 0 where id = :v").param("v", vendorId).update();
         call(customer, post("/api/orders"), body, "key-pay-low-" + System.nanoTime()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ONLINE_AMOUNT_OUT_OF_RANGE"));
@@ -351,10 +294,40 @@ class PaymentTests {
         return jdbc.sql("select owner_user_id from vendors where id = :v").param("v", vendorId).query(UUID.class).single();
     }
 
+
+    /** The order number a bank transfer must carry. */
     private String providerOrderId(String orderId) {
+        return String.valueOf(number(orderId));
+    }
+
+    private long number(String orderId) {
+        return jdbc.sql("select number from orders where id = :o::uuid").param("o", orderId).query(Long.class).single();
+    }
+
+    private String attemptStatus(String orderId) {
         return jdbc.sql("""
-                select a.provider_order_id from payment_attempts a join payments p on p.id = a.payment_id
+                select a.status from payment_attempts a join payments p on p.id = a.payment_id
                 where p.order_id = :o::uuid order by a.attempt_no desc limit 1""").param("o", orderId).query(String.class).single();
+    }
+
+    /** What SePay posts when a transfer reaches Bonbon's account. */
+    private ResultActions ipn(String orderNumber, long amount, int unused) throws Exception {
+        return transfer("in", "BONBON" + orderNumber, amount);
+    }
+
+    private ResultActions transfer(String type, String content, long amount) throws Exception {
+        return transfer(System.nanoTime(), type, content, amount);
+    }
+
+    private ResultActions transfer(long sepayId, String type, String content, long amount) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", sepayId);
+        body.put("transferType", type);
+        body.put("transferAmount", amount);
+        body.put("content", content);
+        body.put("accountNumber", "0000000000");
+        return mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key")
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
     }
 
     private String placeOnline(int quantity) throws Exception {
@@ -365,38 +338,9 @@ class PaymentTests {
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode) {
-        return signedIpn(providerOrderId, amount, resultCode, settings.partnerCode());
-    }
 
-    /** What MoMo would post, signed with the configured keys. */
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode, String partnerCode) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("amount", amount);
-        fields.put("extraData", "");
-        fields.put("message", resultCode == 0 ? "Successful." : "Declined");
-        fields.put("orderId", providerOrderId);
-        fields.put("orderInfo", "Thanh toan don");
-        fields.put("orderType", "momo_wallet");
-        fields.put("partnerCode", partnerCode);
-        fields.put("payType", "qr");
-        fields.put("requestId", UUID.randomUUID().toString());
-        fields.put("responseTime", 1_700_000_000_000L);
-        fields.put("resultCode", resultCode);
-        fields.put("transId", 4_000_000_001L);
-        Map<String, Object> body = new LinkedHashMap<>(fields);
-        body.put("signature", signer.sign(fields));
-        return body;
-    }
 
-    private ResultActions ipn(String providerOrderId, long amount, int resultCode) throws Exception {
-        return postIpn(signedIpn(providerOrderId, amount, resultCode));
-    }
 
-    private ResultActions postIpn(Map<String, Object> body) throws Exception {
-        return mvc.perform(post("/api/payments/momo/ipn")
-                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
-    }
 
     private UUID newUser(String kind, Role role) {
         User u = new User(kind + "-" + System.nanoTime() + "@example.com", null, kind);

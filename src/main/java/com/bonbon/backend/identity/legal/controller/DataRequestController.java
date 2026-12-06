@@ -65,7 +65,7 @@ class DataRequestController {
     @ApiError(status = 400, code = "INVALID_FILTER", when = "`type` hoặc `audience` không thuộc các giá trị cho phép.")
     @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải OPEN, COMPLETED, REJECTED hoặc ALL.")
-    @GetMapping("/api/admin/data-requests")
+    @GetMapping("/api/data-requests")
     @PreAuthorize("hasAuthority('data-request:handle')")
     DataRequestDtos.Page queue(@RequestParam(required = false) String status, @ParameterObject DataRequestFilter filter, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
@@ -78,7 +78,7 @@ class DataRequestController {
     @ApiError(status = 409, code = "DATA_REQUEST_CLOSED", when = "Yêu cầu đã đóng.")
     @ApiError(status = 409, code = "ALREADY_EXTENDED", when = "Đã gia hạn một lần.")
     @ApiError(status = 400, code = "REASON_REQUIRED", when = "Từ chối mà không có lý do.")
-    @PatchMapping("/api/admin/data-requests/{id}")
+    @PatchMapping("/api/data-requests/{id}")
     @PreAuthorize("hasAuthority('data-request:handle')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void handle(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody DataRequestDtos.Handle request) {

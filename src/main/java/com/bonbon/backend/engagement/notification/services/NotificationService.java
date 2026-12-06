@@ -321,10 +321,10 @@ public class NotificationService {
         return at == null ? "" : java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).format(at);
     }
 
-    /** The customer has their money back (through MoMo or by bank transfer). */
+    /** The customer has their money back (by bank transfer). */
     @EventListener
     void onRefundCompleted(RefundCompleted e) {
-        String how = "MANUAL".equals(e.mode()) ? "bằng chuyển khoản" : "về ví MoMo";
+        String how = "bằng chuyển khoản";
         raise(e.customerId(), "REFUND_DONE", e.orderId(), e.orderNumber(), "Đã hoàn tiền đơn #" + e.orderNumber(),
                 "Đã hoàn " + e.amount() + " ₫ " + how + ".");
     }

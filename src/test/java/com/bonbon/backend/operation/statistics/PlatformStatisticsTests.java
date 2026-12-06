@@ -110,7 +110,7 @@ class PlatformStatisticsTests {
         // The shop's own report for the same range says the same, from the other side.
         call(seller, get("/api/merchant/stats/revenue").param("from", today.toString()).param("to", today.toString()), null).andExpect(jsonPath("$.totals.orders").value(2))
                 .andExpect(jsonPath("$.totals.revenue").value(revenue));
-        call(admin, get("/api/admin/stats/revenue-by-merchant").param("from", today.toString()).param("to", today.toString()).param("q", shopName), null)
+        call(admin, get("/api/stats/revenue-by-merchant").param("from", today.toString()).param("to", today.toString()).param("q", shopName), null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].vendorId").value(vendorId.toString()))
                 .andExpect(jsonPath("$.items[0].orders").value(2)).andExpect(jsonPath("$.items[0].grossRevenue").value(revenue)).andExpect(jsonPath("$.items[0].commission").value(commission));
     }
@@ -118,7 +118,7 @@ class PlatformStatisticsTests {
     @Test
     void everyPeriodOfTheRangeComesBackEmptyOnesAsZero() throws Exception {
         deliver(placeOrder(1));
-        call(admin, get("/api/admin/stats/overview").param("from", today.minusDays(3).toString()).param("to", today.toString()), null).andExpect(status().isOk())
+        call(admin, get("/api/stats/overview").param("from", today.minusDays(3).toString()).param("to", today.toString()), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.granularity").value("day")).andExpect(jsonPath("$.buckets.length()").value(4))
                 .andExpect(jsonPath("$.buckets[0].start").value(today.minusDays(3).toString()))
                 // every day of the range has a bucket with a number, never a gap; the database is shared with tests that date orders
@@ -128,24 +128,24 @@ class PlatformStatisticsTests {
                 .andExpect(jsonPath("$.buckets[3].start").value(today.toString())).andExpect(jsonPath("$.buckets[3].orders").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
 
         // A week or month starts on its first day (Monday, or the 1st) even when the range starts later.
-        String week = call(admin, get("/api/admin/stats/overview").param("from", today.toString()).param("to", today.toString()).param("granularity", "week"), null)
+        String week = call(admin, get("/api/stats/overview").param("from", today.toString()).param("to", today.toString()).param("granularity", "week"), null)
                 .andExpect(jsonPath("$.buckets.length()").value(1)).andReturn().getResponse().getContentAsString();
         assertThat(LocalDate.parse(JsonPath.read(week, "$.buckets[0].start")).getDayOfWeek().getValue()).isEqualTo(1);
-        String month = call(admin, get("/api/admin/stats/overview").param("from", today.toString()).param("to", today.toString()).param("granularity", "month"), null)
+        String month = call(admin, get("/api/stats/overview").param("from", today.toString()).param("to", today.toString()).param("granularity", "month"), null)
                 .andExpect(jsonPath("$.buckets.length()").value(1)).andReturn().getResponse().getContentAsString();
         assertThat(LocalDate.parse(JsonPath.read(month, "$.buckets[0].start")).getDayOfMonth()).isEqualTo(1);
         // Defaults: the last 30 days.
-        call(admin, get("/api/admin/stats/overview"), null).andExpect(jsonPath("$.buckets.length()").value(30));
+        call(admin, get("/api/stats/overview"), null).andExpect(jsonPath("$.buckets.length()").value(30));
     }
 
     @Test
     void aShopWithoutDeliveredOrdersInTheRangeIsNotListedAndOrdersNotDeliveredDoNotCount() throws Exception {
         placeOrder(1);
-        call(admin, get("/api/admin/stats/revenue-by-merchant").param("q", shopName), null).andExpect(jsonPath("$.total").value(0));
+        call(admin, get("/api/stats/revenue-by-merchant").param("q", shopName), null).andExpect(jsonPath("$.total").value(0));
         deliver(placeOrder(1));
-        call(admin, get("/api/admin/stats/revenue-by-merchant").param("q", shopName.toLowerCase().replace("ố", "o").replace("á", "a").replace("ê", "e")), null)
+        call(admin, get("/api/stats/revenue-by-merchant").param("q", shopName.toLowerCase().replace("ố", "o").replace("á", "a").replace("ê", "e")), null)
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].orders").value(1));
-        call(admin, get("/api/admin/stats/revenue-by-merchant").param("from", today.minusDays(10).toString()).param("to", today.minusDays(5).toString()).param("q", shopName), null)
+        call(admin, get("/api/stats/revenue-by-merchant").param("from", today.minusDays(10).toString()).param("to", today.minusDays(5).toString()).param("q", shopName), null)
                 .andExpect(jsonPath("$.total").value(0));
     }
 
@@ -172,18 +172,18 @@ class PlatformStatisticsTests {
 
     @Test
     void invalidInputIsRefusedAndOnlyAdministratorsCanRead() throws Exception {
-        call(admin, get("/api/admin/stats/overview").param("granularity", "year"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_GRANULARITY"));
-        call(admin, get("/api/admin/stats/overview").param("from", today.toString()).param("to", today.minusDays(1).toString()), null).andExpect(status().isBadRequest())
+        call(admin, get("/api/stats/overview").param("granularity", "year"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_GRANULARITY"));
+        call(admin, get("/api/stats/overview").param("from", today.toString()).param("to", today.minusDays(1).toString()), null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_RANGE"));
-        call(admin, get("/api/admin/stats/overview").param("from", today.minusYears(3).toString()).param("to", today.toString()), null).andExpect(status().isBadRequest())
+        call(admin, get("/api/stats/overview").param("from", today.minusYears(3).toString()).param("to", today.toString()), null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RANGE_TOO_LONG"));
-        call(admin, get("/api/admin/stats/revenue-by-merchant").param("sort", "luck"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
-        call(admin, get("/api/admin/stats/revenue-by-merchant").param("size", "500"), null).andExpect(status().isBadRequest());
-        call(admin, get("/api/admin/stats/user-growth").param("granularity", "year"), null).andExpect(status().isBadRequest());
+        call(admin, get("/api/stats/revenue-by-merchant").param("sort", "luck"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
+        call(admin, get("/api/stats/revenue-by-merchant").param("size", "500"), null).andExpect(status().isBadRequest());
+        call(admin, get("/api/stats/user-growth").param("granularity", "year"), null).andExpect(status().isBadRequest());
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/stats/overview"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/stats/revenue-by-merchant"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/stats/user-growth"), null).andExpect(status().isForbidden());
+            call(token, get("/api/stats/overview"), null).andExpect(status().isForbidden());
+            call(token, get("/api/stats/revenue-by-merchant"), null).andExpect(status().isForbidden());
+            call(token, get("/api/stats/user-growth"), null).andExpect(status().isForbidden());
         }
     }
 
@@ -191,14 +191,14 @@ class PlatformStatisticsTests {
 
     /** orders, gross revenue, commission, active shops of today. */
     private long[] overviewTotals() throws Exception {
-        String body = call(admin, get("/api/admin/stats/overview").param("from", today.toString()).param("to", today.toString()), null).andExpect(status().isOk())
+        String body = call(admin, get("/api/stats/overview").param("from", today.toString()).param("to", today.toString()), null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return new long[] { ((Number) JsonPath.read(body, "$.totals.orders")).longValue(), ((Number) JsonPath.read(body, "$.totals.grossRevenue")).longValue(),
                 ((Number) JsonPath.read(body, "$.totals.commission")).longValue(), ((Number) JsonPath.read(body, "$.totals.activeShops")).longValue() };
     }
 
     private long[] growth() throws Exception {
-        String body = call(admin, get("/api/admin/stats/user-growth").param("from", today.toString()).param("to", today.toString()), null).andExpect(status().isOk())
+        String body = call(admin, get("/api/stats/user-growth").param("from", today.toString()).param("to", today.toString()), null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return new long[] { ((Number) JsonPath.read(body, "$.customers")).longValue(), ((Number) JsonPath.read(body, "$.sellers")).longValue() };
     }

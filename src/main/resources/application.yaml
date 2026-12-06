@@ -119,20 +119,16 @@ bonbon:
       # Not secret, but configured per environment; empty disables Google sign-in.
       client-ids: ${GOOGLE_CLIENT_IDS:}
   payment:
-    # fake (default) never leaves the machine; momo talks to MoMo. Production must use momo.
-    provider: ${BONBON_PAYMENT_PROVIDER:fake}
-    momo:
-      # MoMo test environment by default; production is https://payment.momo.vn after MoMo verifies the business.
-      endpoint: ${MOMO_ENDPOINT:https://test-payment.momo.vn}
-      partner-code: ${MOMO_PARTNER_CODE:}
-      access-key: ${MOMO_ACCESS_KEY:}
-      secret-key: ${MOMO_SECRET_KEY:}
-      # Where the customer lands after paying (shown only, never trusted) and where MoMo reports the result.
-      redirect-url: ${MOMO_REDIRECT_URL:${bonbon.app.web-url}/payment/return}
-      ipn-url: ${MOMO_IPN_URL:http://localhost:8080/api/payments/momo/ipn}
+    # Customers pay this one account; SePay (linked to it) calls /api/payments/sepay with this key as "Authorization: Apikey <key>".
+    # Dev/demo defaults let the flow run; production must set all of them (the webhook refuses to work without a key).
+    bank:
+      name: ${BONBON_BANK_NAME:Vietcombank}
+      account-number: ${BONBON_BANK_ACCOUNT_NUMBER:0000000000}
+      holder-name: ${BONBON_BANK_HOLDER_NAME:BONBON}
+      # Some banks linked through SePay report a transfer only when its content starts with a marker such as "SEVQR TKP2BO".
+      transfer-prefix: ${BONBON_BANK_TRANSFER_PREFIX:}
     sepay:
-      # Public address of this API, shown to each shop as the webhook to paste into SePay.
-      webhook-base-url: ${SEPAY_WEBHOOK_BASE_URL:http://localhost:8080}
+      api-key: ${SEPAY_API_KEY:}
   captcha:
     enabled: ${BONBON_CAPTCHA_ENABLED:true}
     secret: ${BONBON_RECAPTCHA_SECRET:}

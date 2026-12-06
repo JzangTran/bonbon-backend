@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 
 import com.bonbon.backend.operation.appconfig.dto.AppConfigViews;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -27,8 +29,8 @@ class AppGateConfig {
     private static final int ORDER = -200;
 
     @Bean
-    FilterRegistrationBean<AppGateFilter> appGate(AppConfigService config, Clock clock) {
-        FilterRegistrationBean<AppGateFilter> bean = new FilterRegistrationBean<>(new AppGateFilter(config, clock));
+    FilterRegistrationBean<AppGateFilter> appGate(AppConfigService config, Clock clock, JwtDecoder jwtDecoder) {
+        FilterRegistrationBean<AppGateFilter> bean = new FilterRegistrationBean<>(new AppGateFilter(config, clock, jwtDecoder));
         bean.setOrder(ORDER);
         bean.addUrlPatterns("/api/*");
         return bean;
@@ -38,10 +40,25 @@ class AppGateConfig {
 
         private final AppConfigService config;
         private final Clock clock;
+        private final JwtDecoder jwtDecoder;
 
-        AppGateFilter(AppConfigService config, Clock clock) {
+        AppGateFilter(AppConfigService config, Clock clock, JwtDecoder jwtDecoder) {
             this.config = config;
             this.clock = clock;
+            this.jwtDecoder = jwtDecoder;
+        }
+
+        /** Administrators keep working through an update gate or maintenance, so they can lift it; the token says who they are. */
+        private boolean isAdmin(HttpServletRequest request) {
+            String header = request.getHeader("Authorization");
+            if (header == null || !header.startsWith("Bearer ")) {
+                return false;
+            }
+            try {
+                return "ADMIN".equals(jwtDecoder.decode(header.substring(7)).getClaimAsString(CurrentPrincipal.CLAIM_ACTOR));
+            } catch (RuntimeException e) {
+                return false;
+            }
         }
 
         @Override
@@ -50,7 +67,7 @@ class AppGateConfig {
             String method = request.getMethod();
             boolean exempt = "OPTIONS".equals(method) || path.startsWith("/api/app/config") || path.startsWith("/api/payments/");
             if (!exempt) {
-                boolean admin = path.startsWith("/api/admin/");
+                boolean admin = isAdmin(request);
                 boolean auth = path.startsWith("/api/auth/");
                 String platform = request.getHeader("X-App-Platform");
                 if (!admin && !auth && config.tooOld(platform, request.getHeader("X-App-Version"))) {

@@ -23,9 +23,6 @@ import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
-import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
-import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,12 +75,6 @@ class OrderCaseTests {
 
     @Autowired
     JdbcClient jdbc;
-
-    @Autowired
-    MomoSigner signer;
-
-    @Autowired
-    MomoSettings settings;
 
     @Autowired
     OrderTimers timers;
@@ -146,7 +137,7 @@ class OrderCaseTests {
         assertThat(Duration.between(Instant.now(), due).toMinutes()).isBetween(11L * 60 + 55, 12L * 60 + 1);
 
         assertThat(jdbc.sql("select incident_hold from orders where id = :o::uuid").param("o", order).query(Boolean.class).single()).isTrue();
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.heldForCases").value(90_000 - commission));
+        call(admin, get("/api/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.heldForCases").value(90_000 - commission));
         assertThat(notificationsTo(sellerUserId(), "SHOP", "ORDER_CASE_OPENED")).isEqualTo(1);
         assertThat(notificationsTo(customerId, "CUSTOMER", "ORDER_CASE_RECEIVED")).isEqualTo(1);
 
@@ -164,8 +155,8 @@ class OrderCaseTests {
         long held = jdbc.sql("select coalesce(sum(amount), 0) from settlement_case_holds where vendor_id = :v and released_at is null").param("v", vendorId)
                 .query(Long.class).single();
         assertThat(held).isPositive();
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.payable").value(Math.max(balance - held, 0)));
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", balance, "reference", "FT1"), "payout-" + System.nanoTime())
+        call(admin, get("/api/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.payable").value(Math.max(balance - held, 0)));
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", balance, "reference", "FT1"), "payout-" + System.nanoTime())
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYOUT_EXCEEDS_PAYABLE")).andExpect(jsonPath("$.heldForCases").value(held));
     }
 
@@ -335,7 +326,7 @@ class OrderCaseTests {
 
     private String paidOrder(int quantity) throws Exception {
         String id = placeOnline(quantity);
-        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isOk());
         return id;
     }
 
@@ -369,11 +360,6 @@ class OrderCaseTests {
         return jdbc.sql("select owner_user_id from vendors where id = :v").param("v", vendorId).query(UUID.class).single();
     }
 
-    private String providerOrderId(String orderId) {
-        return jdbc.sql("""
-                select a.provider_order_id from payment_attempts a join payments p on p.id = a.payment_id
-                where p.order_id = :o::uuid order by a.attempt_no desc limit 1""").param("o", orderId).query(String.class).single();
-    }
 
     private String placeOnline(int quantity) throws Exception {
         keySeq++;
@@ -383,38 +369,9 @@ class OrderCaseTests {
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode) {
-        return signedIpn(providerOrderId, amount, resultCode, settings.partnerCode());
-    }
 
-    /** What MoMo would post, signed with the configured keys. */
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode, String partnerCode) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("amount", amount);
-        fields.put("extraData", "");
-        fields.put("message", resultCode == 0 ? "Successful." : "Declined");
-        fields.put("orderId", providerOrderId);
-        fields.put("orderInfo", "Thanh toan don");
-        fields.put("orderType", "momo_wallet");
-        fields.put("partnerCode", partnerCode);
-        fields.put("payType", "qr");
-        fields.put("requestId", UUID.randomUUID().toString());
-        fields.put("responseTime", 1_700_000_000_000L);
-        fields.put("resultCode", resultCode);
-        fields.put("transId", 4_000_000_001L);
-        Map<String, Object> body = new LinkedHashMap<>(fields);
-        body.put("signature", signer.sign(fields));
-        return body;
-    }
 
-    private ResultActions ipn(String providerOrderId, long amount, int resultCode) throws Exception {
-        return postIpn(signedIpn(providerOrderId, amount, resultCode));
-    }
 
-    private ResultActions postIpn(Map<String, Object> body) throws Exception {
-        return mvc.perform(post("/api/payments/momo/ipn")
-                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
-    }
 
     private UUID newUser(String kind, Role role) {
         User u = new User(kind + "-" + System.nanoTime() + "@example.com", null, kind);
@@ -449,5 +406,22 @@ class OrderCaseTests {
             request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }
         return mvc.perform(request);
+    }
+
+    /** The order number a bank transfer must carry. */
+    private String providerOrderId(String orderId) {
+        return jdbc.sql("select number::text from orders where id = :o::uuid").param("o", orderId).query(String.class).single();
+    }
+
+    /** What SePay posts when the customer's transfer reaches Bonbon's account. */
+    private ResultActions ipn(String orderNumber, long amount, int resultCode) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", System.nanoTime());
+        body.put("transferType", "in");
+        body.put("transferAmount", amount);
+        body.put("content", "BONBON" + orderNumber);
+        body.put("accountNumber", "0000000000");
+        return mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key")
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
     }
 }

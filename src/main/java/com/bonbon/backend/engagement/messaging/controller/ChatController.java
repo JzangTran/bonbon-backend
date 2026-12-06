@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.messaging.dto.ChatRequests;
@@ -66,10 +67,22 @@ class ChatController {
     @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người bán chưa có cửa hàng được duyệt.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`size` ngoài 1–100.")
     @GetMapping("/conversations/{id}/messages")
-    @PreAuthorize("hasAuthority('conversation:read')")
+    @PreAuthorize("hasAnyAuthority('conversation:read','admin-conversation:read')")
     ChatViews.Messages messages(CurrentPrincipal principal, @PathVariable UUID id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant before, @RequestParam(defaultValue = "30") int size) {
+        // An administrator investigating a dispute reads any conversation; the first page is written to the lookup log and `mine` is always false.
+        if (principal.actorType() == ActorType.ADMIN) {
+            return chat.adminMessages(principal.id(), id, before, size);
+        }
         return chat.messages(principal, id, before, size);
+    }
+
+    @Operation(operationId = "getAdminConversation", summary = "Thông tin một cuộc trò chuyện (quản trị)", description = "Khách, cửa hàng và thời điểm của cuộc trò chuyện, để điều tra tranh chấp; không kèm tin nhắn và không ghi nhật ký. Quyền riêng `admin-conversation:read`; id lấy từ chi tiết đơn.")
+    @ApiError(status = 404, code = "CONVERSATION_NOT_FOUND", when = "Không có cuộc trò chuyện này.")
+    @GetMapping("/conversations/{id}")
+    @PreAuthorize("hasAuthority('admin-conversation:read')")
+    ChatViews.AdminConversation conversation(@PathVariable UUID id) {
+        return chat.adminConversation(id);
     }
 
     @Operation(operationId = "markConversationRead", summary = "Đánh dấu đã đọc", description = "Đặt mốc đọc của phía người gọi bằng thời điểm hiện tại. Gửi tin cũng tự đánh dấu đã đọc.")
