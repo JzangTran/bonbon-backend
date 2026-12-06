@@ -39,6 +39,16 @@ public final class StatsViews {
     public record TopDishes(LocalDate from, LocalDate to, List<Dish> items) {
     }
 
+    @Schema(name = "DishTrends", description = "Số phần bán của từng món theo tuần, các tuần gần nhất; món không bán được phần nào trong khoảng này không có trong danh sách.")
+    public record DishTrends(@Schema(description = "Số tuần của mỗi dãy.") int weeks, List<DishTrend> items) {
+    }
+
+    @Schema(name = "DishTrend")
+    public record DishTrend(
+            UUID menuItemId,
+            @Schema(description = "Số phần đã bán (đơn đã giao) trong từng tuần, tuần cũ nhất trước; mỗi tuần là 7 ngày tính lùi từ lúc xem.") List<Integer> weeklyQuantity) {
+    }
+
     @Schema(name = "BestSellingDish")
     public record Dish(
             UUID menuItemId,

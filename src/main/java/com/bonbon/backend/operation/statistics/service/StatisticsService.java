@@ -1,6 +1,7 @@
 package com.bonbon.backend.operation.statistics.service;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
@@ -86,6 +87,17 @@ public class StatisticsService {
         List<StatsViews.Dish> items = sales.topDishes(vendor, start.atStartOfDay(VIETNAM).toInstant(), end.plusDays(1).atStartOfDay(VIETNAM).toInstant(), limit)
                 .stream().map(d -> new StatsViews.Dish(d.menuItemId(), d.name(), d.quantity(), d.revenue())).toList();
         return new StatsViews.TopDishes(start, end, items);
+    }
+
+    /** How many weeks a dish trend covers. */
+    static final int TREND_WEEKS = 8;
+
+    @Transactional(readOnly = true)
+    public StatsViews.DishTrends dishTrends(CurrentPrincipal caller) {
+        UUID vendor = vendorOf(caller);
+        List<StatsViews.DishTrend> items = sales.weeklyDishSales(vendor, Instant.now(), TREND_WEEKS).stream()
+                .map(d -> new StatsViews.DishTrend(d.menuItemId(), d.quantities())).toList();
+        return new StatsViews.DishTrends(TREND_WEEKS, items);
     }
 
     /** The first day of every day, week (Monday) or month the range touches. */

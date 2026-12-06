@@ -18,9 +18,18 @@ public interface OrderSales {
     /** Dishes by quantity sold, from the order snapshots (a renamed or removed dish shows the name it had when ordered). */
     List<TopDish> topDishes(UUID vendorId, Instant from, Instant to, int limit);
 
+    /**
+     * Portions sold of every dish of the shop that sold in the last {@code weeks} weeks, week by week (oldest first); a week is
+     * seven days counted back from {@code now}, by when the order was delivered.
+     */
+    List<DishWeeks> weeklyDishSales(UUID vendorId, Instant now, int weeks);
+
     record Bucket(LocalDate start, long orders, long revenue) {
     }
 
     record TopDish(UUID menuItemId, String name, long quantity, long revenue) {
+    }
+
+    record DishWeeks(UUID menuItemId, List<Integer> quantities) {
     }
 }
