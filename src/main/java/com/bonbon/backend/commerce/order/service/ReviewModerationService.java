@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.commerce.order.dto.ReviewFilter;
 
 /**
  * An administrator hiding or restoring a review or a shop's reply (moderate-review.md). Nothing is deleted: the row
@@ -42,24 +44,27 @@ public class ReviewModerationService {
     /** Newest first; {@code hidden} and {@code maxRating} (for finding bad reviews) and {@code vendorId} are all optional. */
     @Transactional(readOnly = true)
     public ReviewViews.Page list(UUID vendorId, Boolean hidden, Integer maxRating, int page, int size) {
+        return list(vendorId, hidden, maxRating, ReviewFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewViews.Page list(UUID vendorId, Boolean hidden, Integer maxRating, ReviewFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
-        StringBuilder where = new StringBuilder(" where true");
-        Map<String, Object> params = new HashMap<>();
-        if (vendorId != null) {
-            where.append(" and vendor_id = :vendorId");
-            params.put("vendorId", vendorId);
-        }
-        if (hidden != null) {
-            where.append(hidden ? " and hidden_at is not null" : " and hidden_at is null");
-        }
-        if (maxRating != null) {
-            where.append(" and rating <= :maxRating");
-            params.put("maxRating", maxRating);
-        }
-        long total = jdbc.sql("select count(*) from reviews" + where).params(params).query(Long.class).single();
-        List<UUID> ids = jdbc.sql("select id from reviews" + where + " order by created_at desc, id desc limit :limit offset :offset")
+        SqlFilter.range(filter.minRating(), maxRating, "số sao");
+        SqlFilter where = new SqlFilter().and("vendor_id = :p", vendorId)
+                .flag(hidden, "hidden_at is not null", "hidden_at is null")
+                .and("rating <= :p", maxRating)
+                .and("rating >= :p", filter.minRating())
+                .flag(filter.replied(), "exists (select 1 from review_responses x where x.review_id = reviews.id)",
+                        "not exists (select 1 from review_responses x where x.review_id = reviews.id)")
+                .flag(filter.withComment(), "nullif(btrim(comment), '') is not null", "nullif(btrim(comment), '') is null")
+                .search(filter.q(), null, "comment", "reviewer_name")
+                .between("created_at", filter.createdFrom(), filter.createdTo());
+        Map<String, Object> params = where.params();
+        long total = jdbc.sql("select count(*) from reviews" + where.sql()).params(params).query(Long.class).single();
+        List<UUID> ids = jdbc.sql("select id from reviews" + where.sql() + " order by created_at desc, id desc limit :limit offset :offset")
                 .params(params).param("limit", size).param("offset", (long) page * size).query(UUID.class).list();
         Map<UUID, Review> byId = new HashMap<>();
         reviews.findAllById(ids).forEach(r -> byId.put(r.getId(), r));

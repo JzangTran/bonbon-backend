@@ -10,6 +10,7 @@ import com.bonbon.backend.marketplace.merchantapproval.dto.ReviewDtos;
 import com.bonbon.backend.marketplace.merchantapproval.service.ShopReviewService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,12 +37,14 @@ class ShopReviewController {
     }
 
     /** Submitted applications, oldest first; drafts never appear. */
-    @Operation(operationId = "listShopApplications", summary = "Hàng chờ duyệt", description = "Hồ sơ đã gửi, cũ nhất trước; bản nháp không bao giờ hiện. Lọc theo `status` (PENDING, APPROVED, REJECTED) và tìm theo tên, phường, tỉnh.")
+    @Operation(operationId = "listShopApplications", summary = "Hàng chờ duyệt", description = "Hồ sơ đã gửi, cũ nhất trước; bản nháp không bao giờ hiện. Lọc theo `status` (PENDING, APPROVED, REJECTED) và tìm theo tên, phường, tỉnh. Lọc thêm theo tỉnh, loại hình kinh doanh, hồ sơ gửi lại, chủ tài khoản nhận tiền khớp giấy tờ, khoảng ngày gửi; `sort` đổi thứ tự.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`businessType` hoặc `sort` không thuộc các giá trị cho phép.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày bị ngược.")
     @ApiError(status = 400, code = "STATUS_FILTER_INVALID", when = "`status` không thuộc các giá trị cho phép.")
     @GetMapping("/merchant-approval/requests")
     @PreAuthorize("hasAuthority('merchant-approval:read')")
-    List<ReviewDtos.QueueRow> queue(@RequestParam(required = false) String status, @RequestParam(required = false) String q) {
-        return reviews.queue(status, q);
+    List<ReviewDtos.QueueRow> queue(@RequestParam(required = false) String status, @RequestParam(required = false) String q, @ParameterObject ReviewDtos.QueueFilter filter) {
+        return reviews.queue(status, q, filter);
     }
 
     /** Shop, shipping, tax and the masked payout account, with earlier decisions; no identity documents. */

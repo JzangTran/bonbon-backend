@@ -31,6 +31,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.commerce.settlement.dto.SettlementFilter;
 
 @Tag(name = ApiTags.ADMIN_SETTLEMENT, description = "Đối soát tiền giữa nền tảng và từng quán: ai nợ ai, sổ cái từng quán, sao kê theo kỳ, ghi nhận tiền đã chuyển ngoài hệ thống. Mọi số liệu tính từ sổ cái nên luôn khớp nhau; sổ chỉ thêm dòng, không sửa hay xoá.")
 @RestController
@@ -46,15 +48,15 @@ class AdminSettlementController {
         this.debt = debt;
     }
 
-    @Operation(operationId = "getSettlementOverview", summary = "Tổng quan đối soát", description = "Số liệu toàn nền tảng (hoa hồng đã tính gồm phần ròng và VAT, tiền đang nợ các quán, tiền các quán nợ) và bảng các quán với số dư, số có thể chi trả, lần chi trả gần nhất, tỷ lệ hoa hồng thực tế và cờ `lowRate` khi thấp hơn hẳn mức chung (dấu hiệu xếp món vào ngành rẻ hơn). `status` lọc quán nền tảng nợ (`OWED_TO_SHOP`) hoặc nợ nền tảng (`OWED_BY_SHOP`).")
+    @Operation(operationId = "getSettlementOverview", summary = "Tổng quan đối soát", description = "Số liệu toàn nền tảng (hoa hồng đã tính gồm phần ròng và VAT, tiền đang nợ các quán, tiền các quán nợ) và bảng các quán với số dư, số có thể chi trả, lần chi trả gần nhất, tỷ lệ hoa hồng thực tế và cờ `lowRate` khi thấp hơn hẳn mức chung (dấu hiệu xếp món vào ngành rẻ hơn). `status` lọc quán nền tảng nợ (`OWED_TO_SHOP`) hoặc nợ nền tảng (`OWED_BY_SHOP`). Lọc bảng quán theo số dư tuyệt đối tối thiểu, số đơn tối thiểu và số ngày chưa được chi trả; `sort` nhận thêm orders_desc và last_payout_asc. Số liệu toàn nền tảng không đổi theo bộ lọc.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải OWED_TO_SHOP hoặc OWED_BY_SHOP.")
     @ApiError(status = 400, code = "INVALID_SORT", when = "`sort` không phải balance_desc hoặc balance_asc.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping("/overview")
     @PreAuthorize("hasAuthority('settlement:read')")
-    SettlementViews.Overview overview(@RequestParam(required = false) String status, @RequestParam(required = false) String sort,
+    SettlementViews.Overview overview(@RequestParam(required = false) String status, @RequestParam(required = false) String sort, @ParameterObject SettlementFilter filter,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return settlement.overview(status, sort, page, size);
+        return settlement.overview(status, sort, filter, page, size);
     }
 
     @Operation(operationId = "getSettlementVendor", summary = "Số dư một quán", description = "Số dư, số có thể chi trả ngay, phần giữ cho khiếu nại đang mở (hiện luôn 0) và số quán đang nợ.")

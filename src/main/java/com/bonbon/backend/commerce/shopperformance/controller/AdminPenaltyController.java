@@ -33,13 +33,15 @@ class AdminPenaltyController {
         this.penalties = penalties;
     }
 
-    @Operation(operationId = "listShopPenalties", summary = "Các quán đang có điểm phạt", description = "Quán có ít nhất `minPoints` điểm còn hiệu lực (mặc định 1), nhiều điểm nhất trước; quán có kháng nghị đang chờ luôn hiện. Kèm hậu quả hiện tại, ngày hạn chế bắt đầu và cờ xem xét đình chỉ (từ 6 điểm).")
+    @Operation(operationId = "listShopPenalties", summary = "Các quán đang có điểm phạt", description = "Quán có ít nhất `minPoints` điểm còn hiệu lực (mặc định 1), nhiều điểm nhất trước; quán có kháng nghị đang chờ luôn hiện. Kèm hậu quả hiện tại, ngày hạn chế bắt đầu và cờ xem xét đình chỉ (từ 6 điểm). `maxPoints` giới hạn điểm còn hiệu lực cao nhất; `appealPending` chỉ giữ quán có (true) hoặc không có (false) kháng nghị đang chờ.")
     @ApiError(status = 400, code = "INVALID_MIN_POINTS", when = "`minPoints` âm.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "`minPoints` lớn hơn `maxPoints`.")
     @GetMapping("/shop-penalties")
     @PreAuthorize("hasAuthority('shop-penalty:read')")
-    PenaltyViews.ShopPage list(@RequestParam(defaultValue = "1") int minPoints, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return penalties.shops(minPoints, page, size);
+    PenaltyViews.ShopPage list(@RequestParam(defaultValue = "1") int minPoints, @RequestParam(required = false) Integer maxPoints,
+            @RequestParam(required = false) Boolean appealPending, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return penalties.shops(minPoints, maxPoints, appealPending, page, size);
     }
 
     @Operation(operationId = "listPenaltyAppeals", summary = "Kháng nghị đang chờ quyết", description = "Cũ nhất trước, kèm số đơn và số đơn lỗi của tuần bị phạt để cân nhắc. Kháng nghị đang chờ không làm gỡ hạn chế.")

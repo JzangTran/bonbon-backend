@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springdoc.core.annotations.ParameterObject;
+import com.bonbon.backend.engagement.support.dto.ContactFilter;
 
 @Tag(name = ApiTags.ADMIN_CONTACT, description = "Yêu cầu từ biểu mẫu liên hệ công khai. Người gửi có thể chưa có tài khoản; mọi câu trả lời đi qua email họ điền. Yêu cầu chưa trả lời xếp cũ nhất trước.")
 @RestController
@@ -33,13 +35,15 @@ class AdminContactRequestController {
         this.contacts = contacts;
     }
 
-    @Operation(operationId = "listContactRequests", summary = "Hộp thư liên hệ", description = "Theo `status` (mặc định OPEN). OPEN xếp cũ nhất trước, các trạng thái khác mới nhất trước.")
+    @Operation(operationId = "listContactRequests", summary = "Hộp thư liên hệ", description = "Theo `status` (mặc định OPEN). OPEN xếp cũ nhất trước, các trạng thái khác mới nhất trước. Lọc thêm theo họ tên, email hoặc nội dung (`q`), vai trò người gửi, chủ đề và khoảng ngày gửi.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`role` hoặc `topic` không thuộc các giá trị cho phép.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày hoặc khoảng số bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải OPEN, ANSWERED hoặc CLOSED.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping
     @PreAuthorize("hasAuthority('ticket:read')")
-    ContactViews.Page inbox(@RequestParam(defaultValue = "OPEN") String status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return contacts.inbox(status, page, size);
+    ContactViews.Page inbox(@RequestParam(defaultValue = "OPEN") String status, @ParameterObject ContactFilter filter, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return contacts.inbox(status, filter, page, size);
     }
 
     @Operation(operationId = "getContactRequest", summary = "Chi tiết yêu cầu liên hệ", description = "Nội dung người gửi viết và các câu trả lời đã gửi, kèm tên quản trị viên trả lời.")

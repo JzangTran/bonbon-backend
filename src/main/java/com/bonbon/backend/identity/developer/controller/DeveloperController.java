@@ -55,13 +55,17 @@ class DeveloperController {
         return access.login(request, ClientContext.from(http).ip());
     }
 
-    @Operation(operationId = "listDeveloperAccessRequests", summary = "Yêu cầu truy cập API", description = "Mặc định các yêu cầu đang chờ, mới nhất trước.")
+    @Operation(operationId = "listDeveloperAccessRequests", summary = "Yêu cầu truy cập API", description = "Mặc định các yêu cầu đang chờ, mới nhất trước. `q` tìm theo tên, email hoặc công ty, không phân biệt dấu; `createdFrom` và `createdTo` giữ các yêu cầu gửi trong khoảng ngày đó, theo giờ Việt Nam.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải PENDING, APPROVED, REJECTED, REVOKED hoặc ALL.")
     @GetMapping("/api/admin/developer-access-requests")
     @PreAuthorize("hasAuthority('developer-access:decide')")
-    DeveloperDtos.Page queue(@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page,
+    DeveloperDtos.Page queue(@RequestParam(required = false) String status, @RequestParam(required = false) String q,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate createdFrom,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate createdTo,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return access.queue(status, page, size);
+        return access.queue(status, q, createdFrom, createdTo, page, size);
     }
 
     @Operation(operationId = "approveDeveloperAccess", summary = "Duyệt yêu cầu truy cập API",

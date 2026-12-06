@@ -28,6 +28,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.identity.legal.dto.DataRequestFilter;
 
 /**
  * A person's requests about their personal data (data-subject-requests.md). The copy of one's data is self-service: the file is built at
@@ -129,6 +131,11 @@ public class DataRequestService {
 
     @Transactional(readOnly = true)
     public DataRequestDtos.Page queue(String status, int page, int size) {
+        return queue(status, DataRequestFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public DataRequestDtos.Page queue(String status, DataRequestFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
@@ -136,17 +143,27 @@ public class DataRequestService {
         if (!s.matches("OPEN|COMPLETED|REJECTED|ALL")) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "Trạng thái không hợp lệ.");
         }
-        String where = switch (s) {
-            case "OPEN" -> " where r.status in ('RECEIVED', 'IN_PROGRESS')";
-            case "ALL" -> " where true";
-            default -> " where r.status = '" + s + "'";
-        };
-        long total = jdbc.sql("select count(*) from identity.data_subject_requests r" + where).query(Long.class).single();
         Instant now = clock.instant();
+        SqlFilter where = new SqlFilter();
+        switch (s) {
+            case "OPEN" -> where.and("r.status in ('RECEIVED', 'IN_PROGRESS')");
+            case "ALL" -> { }
+            default -> where.and("r.status = :p", s);
+        }
+        where.and("r.type = :p", SqlFilter.oneOf(filter.type(), "type", "ACCESS", "CORRECT", "WITHDRAW", "RESTRICT", "OBJECT", "DELETE"))
+                .and("r.audience = :p", SqlFilter.oneOf(filter.audience(), "audience", "CUSTOMER", "SELLER"))
+                .search(filter.q(), null, "u.email", "u.name")
+                .flag(filter.extended(), "r.extended", "not r.extended")
+                .between("r.received_at", filter.receivedFrom(), filter.receivedTo());
+        if (Boolean.TRUE.equals(filter.overdue())) {
+            where.and("r.status in ('RECEIVED', 'IN_PROGRESS') and r.due_at < :p", Timestamp.from(now));
+        }
+        long total = jdbc.sql("select count(*) from identity.data_subject_requests r join identity.users u on u.id = r.user_id" + where.sql()).params(where.params())
+                .query(Long.class).single();
         List<DataRequestDtos.AdminView> items = jdbc.sql("""
-                select r.*, u.email, u.name from identity.data_subject_requests r join identity.users u on u.id = r.user_id""" + where
+                select r.*, u.email, u.name from identity.data_subject_requests r join identity.users u on u.id = r.user_id""" + where.sql()
                         + " order by r.due_at, r.received_at limit :limit offset :offset")
-                .param("limit", size).param("offset", (long) page * size)
+                .params(where.params()).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> {
                     Instant due = rs.getTimestamp("due_at").toInstant();
                     String st = rs.getString("status");

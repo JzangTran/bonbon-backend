@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.commerce.payment.dto.RefundFilter;
 
 /**
  * The people side of refunds (process-refund.md): the customer giving a bank account for a transfer, and an admin
@@ -77,29 +79,40 @@ public class RefundDesk {
     /** The open manual queue by default (oldest first); {@code COMPLETED} for the done ones, {@code ALL} for every refund. */
     @Transactional(readOnly = true)
     public RefundViews.Page list(String status, int page, int size) {
+        return list(status, RefundFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public RefundViews.Page list(String status, RefundFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
         if (status != null && !STATUSES.contains(status)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "Trạng thái phải là REQUESTED, NEEDS_DESTINATION, COMPLETED hoặc ALL.");
         }
-        String where;
+        SqlFilter.range(filter.minAmount(), filter.maxAmount(), "số tiền");
+        SqlFilter where = new SqlFilter();
         String order = " order by r.created_at asc, r.id";
         if (status == null) {
-            where = " where r.mode = 'MANUAL' and r.status in ('REQUESTED', 'NEEDS_DESTINATION')";
+            where.and("r.mode = 'MANUAL' and r.status in ('REQUESTED', 'NEEDS_DESTINATION')");
         } else if ("ALL".equals(status)) {
-            where = " where true";
             order = " order by r.created_at desc, r.id";
         } else if ("COMPLETED".equals(status)) {
-            where = " where r.status = 'COMPLETED'";
+            where.and("r.status = 'COMPLETED'");
             order = " order by r.completed_at desc, r.id";
         } else {
-            where = " where r.mode = 'MANUAL' and r.status = :status";
+            where.and("r.mode = 'MANUAL' and r.status = :p", status);
         }
-        long total = jdbc.sql("select count(*) from payment_refunds r" + where).params(Map.of("status", String.valueOf(status)))
+        where.and("r.mode = :p", SqlFilter.oneOf(filter.mode(), "mode", "MANUAL", "GATEWAY"))
+                .and("r.reason = :p", SqlFilter.oneOf(filter.reason(), "reason", "ORDER_CLOSED", "LATE_PAYMENT", "CASE_UPHELD"))
+                .search(filter.q(), "p.order_number", "r.destination_name")
+                .and("r.amount >= :p", filter.minAmount())
+                .and("r.amount <= :p", filter.maxAmount())
+                .between("r.created_at", filter.createdFrom(), filter.createdTo());
+        long total = jdbc.sql("select count(*) from payment_refunds r join payments p on p.id = r.payment_id" + where.sql()).params(where.params())
                 .query(Long.class).single();
-        List<RefundViews.Row> items = new ArrayList<>(jdbc.sql(SELECT + where + order + " limit :limit offset :offset")
-                .param("status", String.valueOf(status)).param("limit", size).param("offset", (long) page * size).query((rs, n) -> row(rs)).list());
+        List<RefundViews.Row> items = new ArrayList<>(jdbc.sql(SELECT + where.sql() + order + " limit :limit offset :offset")
+                .params(where.params()).param("limit", size).param("offset", (long) page * size).query((rs, n) -> row(rs)).list());
         return new RefundViews.Page(items, page, size, total);
     }
 

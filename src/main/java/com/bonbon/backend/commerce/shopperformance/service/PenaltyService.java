@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bonbon.backend.shared.persistence.SqlFilter;
 
 /**
  * An administrator correcting penalty points and a shop challenging one (flows/shop-performance/manage-penalties.md). Waiving a
@@ -56,7 +57,14 @@ public class PenaltyService {
     /** Shops with at least {@code minPoints} active points, most points first. */
     @Transactional(readOnly = true)
     public PenaltyViews.ShopPage shops(int minPoints, int page, int size) {
+        return shops(minPoints, null, null, page, size);
+    }
+
+    /** {@code maxPoints} caps the active points; {@code appealPending} keeps only the shops with (true) or without (false) an appeal waiting. */
+    @Transactional(readOnly = true)
+    public PenaltyViews.ShopPage shops(int minPoints, Integer maxPoints, Boolean appealPending, int page, int size) {
         checkPage(page, size);
+        SqlFilter.range(minPoints, maxPoints, "điểm phạt");
         if (minPoints < 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_MIN_POINTS", "`minPoints` không được âm.");
         }
@@ -66,7 +74,8 @@ public class PenaltyService {
                 from (select vendor_id, coalesce(sum(points) filter (where status = 'ACTIVE' and expires_at > :now), 0) as points,
                              count(*) filter (where appeal_status = 'PENDING') as pending
                       from shop_penalties group by vendor_id) p
-                where p.points >= :min or p.pending > 0""";
+                where (p.points >= :min or p.pending > 0)""" + (maxPoints == null ? "" : " and p.points <= " + Math.max(maxPoints, 0))
+                + (appealPending == null ? "" : appealPending ? " and p.pending > 0" : " and p.pending = 0");
         long total = jdbc.sql("select count(*) " + base).param("now", now).param("min", Math.max(minPoints, 1)).query(Long.class).single();
         record Row(UUID vendor, int points, long pending) {
         }

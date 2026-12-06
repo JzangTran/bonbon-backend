@@ -30,6 +30,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.bonbon.backend.shared.persistence.SqlFilter;
+import com.bonbon.backend.engagement.support.dto.TicketFilter;
 
 /**
  * Talking to a person (flows/support/support-tickets.md). A ticket is OPEN while the person waits for an answer and ANSWERED while
@@ -163,20 +165,33 @@ public class SupportTicketService {
 
     @Transactional(readOnly = true)
     public TicketViews.AdminPage inbox(String status, int page, int size) {
+        return inbox(status, TicketFilter.NONE, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public TicketViews.AdminPage inbox(String status, TicketFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "Trang hoặc kích thước trang không hợp lệ.");
         }
         if (!List.of("OPEN", "ANSWERED", "CLOSED").contains(status)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "`status` phải là OPEN, ANSWERED hoặc CLOSED.");
         }
-        long total = jdbc.sql("select count(*) from support_tickets where status = :s").param("s", status).query(Long.class).single();
+        SqlFilter where = new SqlFilter().and("status = :p", status)
+                .and("audience = :p", SqlFilter.oneOf(filter.audience(), "audience", "CUSTOMER", "SHOP"))
+                .search(filter.q(), "order_number", "subject")
+                .flag(filter.withOrder(), "order_id is not null", "order_id is null")
+                .between("created_at", filter.createdFrom(), filter.createdTo());
+        if (filter.waitingHours() != null) {
+            where.and("updated_at < :p", java.sql.Timestamp.from(Instant.now().minus(java.time.Duration.ofHours(Math.max(filter.waitingHours(), 0)))));
+        }
+        long total = jdbc.sql("select count(*) from support_tickets" + where.sql()).params(where.params()).query(Long.class).single();
         record Row(UUID id, String subject, String status, UUID userId, String audience, Long orderNumber, Instant createdAt, Instant updatedAt) {
         }
         // Waiting tickets oldest first, so the one that has waited longest is on top; closed ones newest first.
         List<Row> rows = jdbc.sql("""
-                select id, subject, status, user_id, audience, order_number, created_at, updated_at from support_tickets where status = :s
-                order by updated_at %s, id limit :limit offset :offset""".formatted("CLOSED".equals(status) ? "desc" : "asc"))
-                .param("s", status).param("limit", size).param("offset", (long) page * size)
+                select id, subject, status, user_id, audience, order_number, created_at, updated_at from support_tickets%s
+                order by updated_at %s, id limit :limit offset :offset""".formatted(where.sql(), "CLOSED".equals(status) ? "desc" : "asc"))
+                .params(where.params()).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getString("subject"), rs.getString("status"), rs.getObject("user_id", UUID.class),
                         rs.getString("audience"), (Long) rs.getObject("order_number"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant()))
                 .list();

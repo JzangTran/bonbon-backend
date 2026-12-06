@@ -51,13 +51,18 @@ class AdminHelpArticleController {
         return chat.unanswered(days, limit);
     }
 
-    @Operation(operationId = "listAdminHelpArticles", summary = "Danh sách bài trợ giúp (kể cả nháp)", description = "Mới cập nhật trước. `status` lọc DRAFT hoặc PUBLISHED, `q` tìm như phía người dùng.")
+    @Operation(operationId = "listAdminHelpArticles", summary = "Danh sách bài trợ giúp (kể cả nháp)", description = "Mới cập nhật trước. `status` lọc DRAFT hoặc PUBLISHED, `q` tìm như phía người dùng. `audience` lọc ALL, CUSTOMER hoặc SELLER; `updatedFrom` và `updatedTo` giữ các bài sửa lần cuối trong khoảng ngày đó, theo giờ Việt Nam.")
+    @ApiError(status = 400, code = "INVALID_FILTER", when = "`audience` không phải ALL, CUSTOMER hoặc SELLER.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải DRAFT hoặc PUBLISHED.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping
-    HelpViews.AdminArticles list(@RequestParam(required = false) String status, @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page,
+    HelpViews.AdminArticles list(@RequestParam(required = false) String status, @RequestParam(required = false) String q, @RequestParam(required = false) String audience,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate updatedFrom,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate updatedTo,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return help.list(status, q, page, size);
+        return help.list(status, q, audience, updatedFrom, updatedTo, page, size);
     }
 
     @Operation(operationId = "getAdminHelpArticle", summary = "Chi tiết một bài", description = "Bài ở bất kỳ trạng thái nào.")
