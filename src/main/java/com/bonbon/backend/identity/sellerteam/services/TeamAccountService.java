@@ -38,12 +38,12 @@ public class TeamAccountService {
     private final TeamSessions sessions;
     private final LoginAttemptGuard guard;
     private final CaptchaVerifier captcha;
-    private final com.bonbon.backend.identity.sellerteam.TeamShops shops;
+    private final com.bonbon.backend.identity.sellerteam.services.TeamShops shops;
     private final Clock clock = Clock.systemUTC();
     private final String dummyHash;
 
     TeamAccountService(JdbcClient jdbc, PasswordEncoder passwords, TeamCodes codes, TeamSessions sessions, LoginAttemptGuard guard,
-            CaptchaVerifier captcha, com.bonbon.backend.identity.sellerteam.TeamShops shops) {
+            CaptchaVerifier captcha, com.bonbon.backend.identity.sellerteam.services.TeamShops shops) {
         this.jdbc = jdbc;
         this.passwords = passwords;
         this.codes = codes;
@@ -94,7 +94,7 @@ public class TeamAccountService {
             throw BusinessException.conflict("USERNAME_TAKEN", "Tên đăng nhập hoặc email đã có người dùng.");
         }
         UUID shopId = shops.ofOwner(shopAccount.id()).filter(s -> "APPROVED".equals(s.status()) || "SUSPENDED".equals(s.status()))
-                .map(com.bonbon.backend.identity.sellerteam.TeamShops.TeamShop::vendorId).orElse(null);
+                .map(com.bonbon.backend.identity.sellerteam.services.TeamShops.TeamShop::vendorId).orElse(null);
         // The shop that registers it is linked at once: the same person just proved both sides (password and mailed code).
         if (shopId != null) {
             jdbc.sql("""

@@ -1,5 +1,7 @@
 package com.bonbon.backend.identity.authentication;
 
+import com.bonbon.backend.identity.authentication.models.Role;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;

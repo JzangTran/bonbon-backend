@@ -4,10 +4,10 @@ import com.bonbon.backend.shared.validation.VnPhone;
 import com.bonbon.backend.shared.validation.PersonName;
 import java.time.Instant;
 
-import com.bonbon.backend.identity.authentication.IssuedSession;
-import com.bonbon.backend.identity.authentication.Role;
-import com.bonbon.backend.identity.authentication.UserProfileService;
-import com.bonbon.backend.identity.authentication.UserProfileService.Profile;
+import com.bonbon.backend.identity.authentication.models.IssuedSession;
+import com.bonbon.backend.identity.authentication.models.Role;
+import com.bonbon.backend.identity.authentication.services.UserProfileService;
+import com.bonbon.backend.identity.authentication.services.UserProfileService.Profile;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

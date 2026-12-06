@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.persistence.ActorType;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

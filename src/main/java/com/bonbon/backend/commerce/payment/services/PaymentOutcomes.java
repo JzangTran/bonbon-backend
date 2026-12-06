@@ -3,8 +3,8 @@ package com.bonbon.backend.commerce.payment.services;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.commerce.order.PaymentConfirmed;
-import com.bonbon.backend.commerce.order.OnlinePayments;
+import com.bonbon.backend.commerce.order.events.PaymentConfirmed;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;

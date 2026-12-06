@@ -8,8 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.settings.SystemSettingsService;
-import com.bonbon.backend.commerce.payment.RefundCompleted;
-import com.bonbon.backend.commerce.payment.RefundNeedsDestination;
+import com.bonbon.backend.commerce.payment.events.RefundCompleted;
+import com.bonbon.backend.commerce.payment.events.RefundNeedsDestination;
 import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

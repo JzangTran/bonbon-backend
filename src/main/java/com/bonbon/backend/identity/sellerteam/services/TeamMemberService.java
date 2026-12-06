@@ -12,7 +12,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.validation.PasswordPolicy;
-import com.bonbon.backend.identity.sellerteam.TeamShops;
+import com.bonbon.backend.identity.sellerteam.services.TeamShops;
 import com.bonbon.backend.identity.sellerteam.dto.TeamDtos;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;

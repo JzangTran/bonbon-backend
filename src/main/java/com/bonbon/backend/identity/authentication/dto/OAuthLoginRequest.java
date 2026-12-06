@@ -3,7 +3,7 @@ package com.bonbon.backend.identity.authentication.dto;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.AuthProvider;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

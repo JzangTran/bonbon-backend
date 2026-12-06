@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.order.services.impl;
 
-import com.bonbon.backend.commerce.order.*;
 import com.bonbon.backend.commerce.order.services.*;
 
 import java.time.Duration;
@@ -17,8 +16,8 @@ import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.marketplace.merchant.services.ShopRatingService;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.ReviewViews;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.models.ReviewViews;
 import com.bonbon.backend.commerce.order.services.ReviewService;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.entity.Review;

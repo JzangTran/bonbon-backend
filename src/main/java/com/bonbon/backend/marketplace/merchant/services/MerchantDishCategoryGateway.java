@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.category.DishCategoryGateway;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.category.services.DishCategoryGateway;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.repository.VendorRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.order.services.impl;
 
-import com.bonbon.backend.commerce.order.*;
 import com.bonbon.backend.commerce.order.services.*;
 
 import java.util.ArrayList;
@@ -11,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.bonbon.backend.commerce.order.services.AdminOrdersService;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.services.ShopOrdersService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;

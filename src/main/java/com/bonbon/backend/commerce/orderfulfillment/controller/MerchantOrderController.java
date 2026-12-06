@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.services.ShopOrdersService;
 import com.bonbon.backend.commerce.orderfulfillment.dto.MerchantOrderRequests;
 import com.bonbon.backend.commerce.orderfulfillment.services.MerchantOrderService;

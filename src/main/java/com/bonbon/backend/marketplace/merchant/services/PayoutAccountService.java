@@ -6,7 +6,7 @@ import java.time.Instant;
 import com.bonbon.backend.shared.crypto.FieldCipher;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.marketplace.merchant.PayoutAccountChanged;
+import com.bonbon.backend.marketplace.merchant.events.PayoutAccountChanged;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationView;
 import com.bonbon.backend.marketplace.merchant.dto.ShopProfileRequests;
 import com.bonbon.backend.marketplace.merchant.entity.PayoutAccount;

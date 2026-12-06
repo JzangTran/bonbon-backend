@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.shopperformance.services;
 
-import com.bonbon.backend.commerce.shopperformance.*;
 
 import java.util.UUID;
 

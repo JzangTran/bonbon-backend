@@ -1,6 +1,5 @@
 package com.bonbon.backend.marketplace.category.services.impl;
 
-import com.bonbon.backend.marketplace.category.*;
 import com.bonbon.backend.marketplace.category.services.*;
 
 import java.sql.Timestamp;
@@ -13,9 +12,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.bonbon.backend.marketplace.category.services.CategoryService;
-import com.bonbon.backend.marketplace.category.DishCategoryCaseChanged;
+import com.bonbon.backend.marketplace.category.events.DishCategoryCaseChanged;
 import com.bonbon.backend.marketplace.category.services.DishCategoryModerationService;
-import com.bonbon.backend.marketplace.category.DishCategoryGateway;
+import com.bonbon.backend.marketplace.category.services.DishCategoryGateway;
 import com.bonbon.backend.marketplace.category.dto.ModerationRequests;
 import com.bonbon.backend.marketplace.category.dto.ModerationViews;
 import com.bonbon.backend.marketplace.category.entity.Category;

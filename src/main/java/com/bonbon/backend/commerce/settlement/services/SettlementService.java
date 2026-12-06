@@ -19,7 +19,7 @@ import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.services.ShopCommissionStandingService;
 import com.bonbon.backend.marketplace.merchant.services.ShopNamesService;
 import com.bonbon.backend.commerce.order.services.OrderMoneyService;
-import com.bonbon.backend.commerce.settlement.PayoutRecorded;
+import com.bonbon.backend.commerce.settlement.events.PayoutRecorded;
 import com.bonbon.backend.commerce.settlement.dto.SettlementRequests;
 import com.bonbon.backend.commerce.settlement.dto.SettlementViews;
 import org.springframework.context.ApplicationEventPublisher;

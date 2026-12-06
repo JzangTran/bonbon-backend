@@ -1,8 +1,8 @@
 package com.bonbon.backend.identity.legal.controller;
 
-import com.bonbon.backend.identity.legal.DocumentType;
-import com.bonbon.backend.identity.legal.LegalConsentService;
-import com.bonbon.backend.identity.legal.LegalDocumentView;
+import com.bonbon.backend.identity.legal.models.DocumentType;
+import com.bonbon.backend.identity.legal.services.LegalConsentService;
+import com.bonbon.backend.identity.legal.models.LegalDocumentView;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;

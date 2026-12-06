@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import com.bonbon.backend.marketplace.category.services.CategoryService;
-import com.bonbon.backend.marketplace.category.CategoryCommissionChanged;
-import com.bonbon.backend.marketplace.category.CategoryUsage;
+import com.bonbon.backend.marketplace.category.events.CategoryCommissionChanged;
+import com.bonbon.backend.marketplace.category.services.CategoryUsage;
 import com.bonbon.backend.marketplace.category.dto.CategoryNode;
 import com.bonbon.backend.marketplace.category.dto.CategoryRequests;
 import com.bonbon.backend.marketplace.category.entity.Category;
@@ -16,7 +16,6 @@ import com.bonbon.backend.marketplace.category.repository.CategoryRepository;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 
-import com.bonbon.backend.marketplace.category.*;
 
 import java.math.BigDecimal;
 import java.util.List;

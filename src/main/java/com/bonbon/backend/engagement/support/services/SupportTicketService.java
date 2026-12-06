@@ -21,7 +21,7 @@ import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
 import com.bonbon.backend.shared.storage.ValidatedFile;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.commerce.order.services.AdminOrdersService;
-import com.bonbon.backend.engagement.support.TicketAnswered;
+import com.bonbon.backend.engagement.support.events.TicketAnswered;
 import com.bonbon.backend.engagement.support.dto.TicketRequests;
 import com.bonbon.backend.engagement.support.dto.TicketViews;
 import org.springframework.context.ApplicationEventPublisher;

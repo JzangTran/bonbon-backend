@@ -1,6 +1,5 @@
 package com.bonbon.backend.marketplace.merchant.services.impl;
 
-import com.bonbon.backend.marketplace.merchant.*;
 import com.bonbon.backend.marketplace.merchant.services.*;
 
 import java.time.Duration;
@@ -15,7 +14,7 @@ import com.bonbon.backend.shared.crypto.FieldCipher;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.storage.ObjectStorage;
 import com.bonbon.backend.marketplace.merchant.services.ShopApplicationsService;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.entity.PayoutAccount;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 import com.bonbon.backend.marketplace.merchant.entity.VendorIdentity;

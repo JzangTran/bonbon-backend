@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.marketplace.merchant.OptionStatus;
+import com.bonbon.backend.marketplace.merchant.models.OptionStatus;
 import com.bonbon.backend.marketplace.merchant.dto.OptionGroupsView;
 import com.bonbon.backend.marketplace.merchant.dto.OptionRequests;
 import com.bonbon.backend.marketplace.merchant.entity.Option;

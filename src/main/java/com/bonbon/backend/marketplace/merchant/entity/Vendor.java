@@ -12,7 +12,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.marketplace.merchant.services.ShopCommissionStandingService;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;

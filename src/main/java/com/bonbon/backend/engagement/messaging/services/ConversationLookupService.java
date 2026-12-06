@@ -3,7 +3,7 @@ package com.bonbon.backend.engagement.messaging.services;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.engagement.support.ConversationLookup;
+import com.bonbon.backend.engagement.support.services.ConversationLookup;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

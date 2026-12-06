@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
 import com.bonbon.backend.identity.authentication.dto.UserSummary;
@@ -36,10 +36,10 @@ public class LoginService {
     private final CaptchaVerifier captcha;
     private final TokenService tokens;
     private final AccountLinkStore links;
-    private final com.bonbon.backend.identity.authentication.AccountLifecycle lifecycle;
+    private final com.bonbon.backend.identity.authentication.services.AccountLifecycle lifecycle;
 
     LoginService(UserRepository users, PasswordEncoder passwords, LoginAttemptGuard guard, CaptchaVerifier captcha,
-            TokenService tokens, AccountLinkStore links, com.bonbon.backend.identity.authentication.AccountLifecycle lifecycle) {
+            TokenService tokens, AccountLinkStore links, com.bonbon.backend.identity.authentication.services.AccountLifecycle lifecycle) {
         this.users = users;
         this.passwords = passwords;
         this.guard = guard;

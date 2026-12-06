@@ -13,7 +13,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.engagement.messaging.dto.ChatViews;
-import com.bonbon.backend.engagement.support.ReportedMessages;
+import com.bonbon.backend.engagement.support.services.ReportedMessages;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;

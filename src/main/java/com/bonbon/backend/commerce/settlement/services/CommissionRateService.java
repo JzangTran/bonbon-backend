@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.bonbon.backend.marketplace.category.services.CategoryService;
-import com.bonbon.backend.marketplace.category.CategoryCommissionChanged;
+import com.bonbon.backend.marketplace.category.events.CategoryCommissionChanged;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.settings.SystemSettingsService;

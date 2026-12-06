@@ -3,8 +3,8 @@ package com.bonbon.backend.commerce.shopperformance.services;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.persistence.ActorType;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

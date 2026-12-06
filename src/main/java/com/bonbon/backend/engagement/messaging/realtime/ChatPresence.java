@@ -3,7 +3,7 @@ package com.bonbon.backend.engagement.messaging.realtime;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.bonbon.backend.engagement.messaging.Presence;
+import com.bonbon.backend.engagement.messaging.services.Presence;
 import org.springframework.stereotype.Component;
 
 /** A side is online when at least one of its authenticated sockets is open and its token has not expired. */

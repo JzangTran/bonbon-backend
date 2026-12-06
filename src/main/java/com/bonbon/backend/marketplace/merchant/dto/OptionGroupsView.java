@@ -3,7 +3,7 @@ package com.bonbon.backend.marketplace.merchant.dto;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchant.OptionStatus;
+import com.bonbon.backend.marketplace.merchant.models.OptionStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** The shop's option groups, each with its live options and the dishes it is attached to. */
