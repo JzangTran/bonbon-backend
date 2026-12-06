@@ -4,7 +4,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.settlement.dto.DebtViews;
-import com.bonbon.backend.commerce.settlement.service.CommissionDebtService;
+import com.bonbon.backend.commerce.settlement.services.CommissionDebtService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;

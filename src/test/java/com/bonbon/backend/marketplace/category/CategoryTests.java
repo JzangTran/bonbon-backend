@@ -1,5 +1,7 @@
 package com.bonbon.backend.marketplace.category;
 
+import com.bonbon.backend.marketplace.category.services.CategoryService;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
@@ -9,7 +11,7 @@ import com.bonbon.backend.TestcontainersConfiguration;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.identity.authentication.service.TokenService;
+import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,7 +56,7 @@ class CategoryTests {
     TokenService tokens;
 
     @Autowired
-    CategoryCatalog catalog;
+    CategoryService catalog;
 
     /** Stands in for the merchant module: which categories have dishes. */
     @MockitoBean

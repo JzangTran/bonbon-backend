@@ -6,7 +6,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.operation.statistics.dto.StatsViews;
-import com.bonbon.backend.operation.statistics.service.StatisticsService;
+import com.bonbon.backend.operation.statistics.services.StatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;

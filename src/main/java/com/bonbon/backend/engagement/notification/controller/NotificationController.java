@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.notification.dto.NotificationViews;
-import com.bonbon.backend.engagement.notification.service.NotificationService;
+import com.bonbon.backend.engagement.notification.services.NotificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

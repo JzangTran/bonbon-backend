@@ -5,7 +5,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.notification.dto.PreferenceViews;
 import com.bonbon.backend.engagement.notification.dto.PushDeviceRequests;
-import com.bonbon.backend.engagement.notification.service.PushDeviceService;
+import com.bonbon.backend.engagement.notification.services.PushDeviceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;

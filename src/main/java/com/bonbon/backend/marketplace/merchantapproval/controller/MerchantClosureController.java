@@ -4,7 +4,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchantapproval.dto.ClosureDtos;
-import com.bonbon.backend.marketplace.merchantapproval.service.ShopClosureService;
+import com.bonbon.backend.marketplace.merchantapproval.services.ShopClosureService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;

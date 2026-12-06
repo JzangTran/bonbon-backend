@@ -8,7 +8,7 @@ import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.shopperformance.dto.AdminCaseRequests;
 import com.bonbon.backend.commerce.shopperformance.dto.AdminCaseViews;
 import com.bonbon.backend.commerce.shopperformance.dto.CaseViews;
-import com.bonbon.backend.commerce.shopperformance.service.AdminCaseService;
+import com.bonbon.backend.commerce.shopperformance.services.AdminCaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

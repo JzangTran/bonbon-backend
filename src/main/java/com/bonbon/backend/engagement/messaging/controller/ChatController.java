@@ -8,7 +8,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.messaging.dto.ChatRequests;
 import com.bonbon.backend.engagement.messaging.dto.ChatViews;
-import com.bonbon.backend.engagement.messaging.service.ChatService;
+import com.bonbon.backend.engagement.messaging.services.ChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.support.dto.ContactRequests;
 import com.bonbon.backend.engagement.support.dto.ContactViews;
-import com.bonbon.backend.engagement.support.service.ContactRequestService;
+import com.bonbon.backend.engagement.support.services.ContactRequestService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

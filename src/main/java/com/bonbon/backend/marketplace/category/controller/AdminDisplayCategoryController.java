@@ -6,7 +6,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.marketplace.category.dto.DisplayCategoryViews;
-import com.bonbon.backend.marketplace.category.service.DisplayCategoryService;
+import com.bonbon.backend.marketplace.category.services.DisplayCategoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

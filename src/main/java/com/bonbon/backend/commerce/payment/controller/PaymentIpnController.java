@@ -3,7 +3,7 @@ package com.bonbon.backend.commerce.payment.controller;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.commerce.payment.dto.MomoIpn;
-import com.bonbon.backend.commerce.payment.service.PaymentIpnService;
+import com.bonbon.backend.commerce.payment.services.PaymentIpnService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

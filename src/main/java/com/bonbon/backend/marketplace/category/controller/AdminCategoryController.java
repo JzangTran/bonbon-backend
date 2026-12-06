@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.marketplace.category.dto.CategoryNode;
 import com.bonbon.backend.marketplace.category.dto.CategoryRequests;
-import com.bonbon.backend.marketplace.category.service.CategoryService;
+import com.bonbon.backend.marketplace.category.services.CategoryService;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

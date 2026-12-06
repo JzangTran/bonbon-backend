@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.shopperformance.dto.CaseRequests;
 import com.bonbon.backend.commerce.shopperformance.dto.CaseViews;
-import com.bonbon.backend.commerce.shopperformance.service.NoShowService;
+import com.bonbon.backend.commerce.shopperformance.services.NoShowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

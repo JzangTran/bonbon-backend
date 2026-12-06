@@ -2,7 +2,7 @@ package com.bonbon.backend.operation.ops.controller;
 
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.operation.ops.dto.OpsStatusView;
-import com.bonbon.backend.operation.ops.service.OpsStatusService;
+import com.bonbon.backend.operation.ops.services.OpsStatusService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
