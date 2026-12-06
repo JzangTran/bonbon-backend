@@ -163,7 +163,7 @@ class AdminAuthTests {
     }
 
     private ResultActions createAdmin(String access, String email) throws Exception {
-        MockHttpServletRequestBuilder req = json(post("/api/admins"), "{\"email\":\"" + email + "\",\"name\":\"Quản trị Hai\"}");
+        MockHttpServletRequestBuilder req = json(post("/api/accounts"), "{\"email\":\"" + email + "\",\"name\":\"Quản trị Hai\",\"role\":\"ADMIN\"}");
         if (access != null) {
             req = req.header("Authorization", "Bearer " + access);
         }
