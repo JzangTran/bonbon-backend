@@ -23,16 +23,16 @@ import com.bonbon.backend.commerce.settlement.events.CommissionStageChanged;
 import com.bonbon.backend.commerce.settlement.events.CommissionStatementIssued;
 import com.bonbon.backend.commerce.settlement.events.CommissionStatementReminder;
 import com.bonbon.backend.commerce.settlement.events.PayoutRecorded;
-import com.bonbon.backend.commerce.shopperformance.events.OrderCaseDecided;
-import com.bonbon.backend.commerce.shopperformance.events.OrderCaseEscalated;
+import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseDecided;
+import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseEscalated;
 import com.bonbon.backend.marketplace.merchant.events.ShopClosureChanged;
 import com.bonbon.backend.marketplace.merchantapproval.events.ShopSuspensionChanged;
-import com.bonbon.backend.commerce.shopperformance.events.NoShowReported;
-import com.bonbon.backend.commerce.shopperformance.events.OrderCaseOpened;
-import com.bonbon.backend.commerce.shopperformance.events.OrderCaseReopened;
-import com.bonbon.backend.commerce.shopperformance.events.ShopPenaltyDecided;
-import com.bonbon.backend.commerce.shopperformance.events.ShopPenaltyIssued;
-import com.bonbon.backend.commerce.shopperformance.events.ShopRestrictionChanged;
+import com.bonbon.backend.commerce.merchantperformance.events.NoShowReported;
+import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseOpened;
+import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseReopened;
+import com.bonbon.backend.commerce.merchantperformance.events.MerchantPenaltyDecided;
+import com.bonbon.backend.commerce.merchantperformance.events.MerchantPenaltyIssued;
+import com.bonbon.backend.commerce.merchantperformance.events.MerchantRestrictionChanged;
 import com.bonbon.backend.commerce.payment.events.RefundNeedsDestination;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -255,7 +255,7 @@ public class NotificationService {
 
     /** The weekly evaluation found too many failed orders: a point, and a warning when it is only one or two. */
     @EventListener
-    void onShopPenaltyIssued(ShopPenaltyIssued e) {
+    void onShopPenaltyIssued(MerchantPenaltyIssued e) {
         toShop(e.vendorId(), "SHOP_PENALTY", "Quán bị cộng 1 điểm phạt",
                 "Tuần " + e.weekStart().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " có " + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%.1f", e.ratePercent())
                         + "% đơn thất bại do quán. Quán đang có " + e.activePoints() + " điểm"
@@ -278,7 +278,7 @@ public class NotificationService {
 
     /** An administrator waived, added or ruled on a point: the shop reads what happened and why. */
     @EventListener
-    void onShopPenaltyDecided(ShopPenaltyDecided e) {
+    void onShopPenaltyDecided(MerchantPenaltyDecided e) {
         String reason = e.reason() == null ? "" : " Lý do: " + e.reason();
         switch (e.kind()) {
             case "WAIVED" -> toShop(e.vendorId(), "SHOP_PENALTY_WAIVED", "Một điểm phạt đã được miễn", "Quán còn " + e.activePoints() + " điểm." + reason);
@@ -290,7 +290,7 @@ public class NotificationService {
 
     /** What penalty points do to the shop's visibility: the notice first (never less than 5 days ahead), then the start, or the end of it. */
     @EventListener
-    void onShopRestrictionChanged(ShopRestrictionChanged e) {
+    void onShopRestrictionChanged(MerchantRestrictionChanged e) {
         switch (e.status()) {
             case "SCHEDULED" -> toShop(e.vendorId(), "SHOP_RESTRICTION_SCHEDULED", "Quán sắp bị hạn chế hiển thị",
                     "Quán có " + e.activePoints() + " điểm phạt. Từ " + day(e.startsAt()) + " quán sẽ không hiện khi khách tìm kiếm và xếp cuối danh sách, nhưng vẫn nhận đơn từ khách mở thẳng quán. Điểm giảm dưới 3 trước ngày đó thì không bị hạn chế.");
