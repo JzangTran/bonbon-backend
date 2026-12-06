@@ -1,6 +1,6 @@
 package com.bonbon.backend.commerce.orderfulfillment.dto;
 
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

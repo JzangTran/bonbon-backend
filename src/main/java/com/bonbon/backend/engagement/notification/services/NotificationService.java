@@ -6,34 +6,34 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.category.DishCategoryCaseChanged;
+import com.bonbon.backend.marketplace.category.events.DishCategoryCaseChanged;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.engagement.notification.dto.NotificationViews;
 import com.bonbon.backend.engagement.notification.entity.Notification;
 import com.bonbon.backend.engagement.notification.repository.NotificationRepository;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
-import com.bonbon.backend.commerce.payment.RefundCompleted;
-import com.bonbon.backend.identity.legal.DataRequestClosed;
-import com.bonbon.backend.engagement.support.ReportDecided;
-import com.bonbon.backend.engagement.support.TicketAnswered;
-import com.bonbon.backend.commerce.settlement.CommissionStageChanged;
-import com.bonbon.backend.commerce.settlement.CommissionStatementIssued;
-import com.bonbon.backend.commerce.settlement.CommissionStatementReminder;
-import com.bonbon.backend.commerce.settlement.PayoutRecorded;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseDecided;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseEscalated;
-import com.bonbon.backend.marketplace.merchant.ShopClosureChanged;
-import com.bonbon.backend.marketplace.merchantapproval.ShopSuspensionChanged;
-import com.bonbon.backend.commerce.shopperformance.NoShowReported;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseOpened;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseReopened;
-import com.bonbon.backend.commerce.shopperformance.ShopPenaltyDecided;
-import com.bonbon.backend.commerce.shopperformance.ShopPenaltyIssued;
-import com.bonbon.backend.commerce.shopperformance.ShopRestrictionChanged;
-import com.bonbon.backend.commerce.payment.RefundNeedsDestination;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
+import com.bonbon.backend.commerce.payment.events.RefundCompleted;
+import com.bonbon.backend.identity.legal.events.DataRequestClosed;
+import com.bonbon.backend.engagement.support.events.ReportDecided;
+import com.bonbon.backend.engagement.support.events.TicketAnswered;
+import com.bonbon.backend.commerce.settlement.events.CommissionStageChanged;
+import com.bonbon.backend.commerce.settlement.events.CommissionStatementIssued;
+import com.bonbon.backend.commerce.settlement.events.CommissionStatementReminder;
+import com.bonbon.backend.commerce.settlement.events.PayoutRecorded;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseDecided;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseEscalated;
+import com.bonbon.backend.marketplace.merchant.events.ShopClosureChanged;
+import com.bonbon.backend.marketplace.merchantapproval.events.ShopSuspensionChanged;
+import com.bonbon.backend.commerce.shopperformance.events.NoShowReported;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseOpened;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseReopened;
+import com.bonbon.backend.commerce.shopperformance.events.ShopPenaltyDecided;
+import com.bonbon.backend.commerce.shopperformance.events.ShopPenaltyIssued;
+import com.bonbon.backend.commerce.shopperformance.events.ShopRestrictionChanged;
+import com.bonbon.backend.commerce.payment.events.RefundNeedsDestination;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
@@ -386,7 +386,7 @@ public class NotificationService {
 
     /** The receiving account changed: the owner sees it at once, so a change they did not make does not go unnoticed. */
     @EventListener
-    void onPayoutAccountChanged(com.bonbon.backend.marketplace.merchant.PayoutAccountChanged e) {
+    void onPayoutAccountChanged(com.bonbon.backend.marketplace.merchant.events.PayoutAccountChanged e) {
         toShop(e.vendorId(), "SHOP_PAYOUT_ACCOUNT_CHANGED", "Đã đổi tài khoản nhận tiền",
                 "Tài khoản mới: " + e.bankName() + " •••• " + e.accountLast4() + ". Nếu không phải bạn đổi, hãy đổi mật khẩu và liên hệ hỗ trợ ngay.");
     }

@@ -5,7 +5,7 @@ import com.bonbon.backend.shared.validation.PersonName;
 import java.util.Map;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.authentication.AdminAccountService;
+import com.bonbon.backend.identity.authentication.services.AdminAccountService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

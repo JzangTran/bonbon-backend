@@ -4,7 +4,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.entity.OpeningWindow;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 

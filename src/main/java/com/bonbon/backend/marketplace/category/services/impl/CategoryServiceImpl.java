@@ -1,6 +1,5 @@
 package com.bonbon.backend.marketplace.category.services.impl;
 
-import com.bonbon.backend.marketplace.category.*;
 import com.bonbon.backend.marketplace.category.services.*;
 
 import java.math.BigDecimal;
@@ -15,8 +14,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.bonbon.backend.marketplace.category.services.CategoryService;
-import com.bonbon.backend.marketplace.category.CategoryCommissionChanged;
-import com.bonbon.backend.marketplace.category.CategoryUsage;
+import com.bonbon.backend.marketplace.category.events.CategoryCommissionChanged;
+import com.bonbon.backend.marketplace.category.services.CategoryUsage;
 import com.bonbon.backend.marketplace.category.dto.CategoryNode;
 import com.bonbon.backend.marketplace.category.dto.CategoryRequests;
 import com.bonbon.backend.marketplace.category.entity.Category;

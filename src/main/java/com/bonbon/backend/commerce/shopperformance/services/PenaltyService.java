@@ -14,7 +14,7 @@ import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.services.ShopNamesService;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
-import com.bonbon.backend.commerce.shopperformance.ShopPenaltyDecided;
+import com.bonbon.backend.commerce.shopperformance.events.ShopPenaltyDecided;
 import com.bonbon.backend.commerce.shopperformance.dto.PenaltyViews;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;

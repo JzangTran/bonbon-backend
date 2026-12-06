@@ -2,8 +2,8 @@ package com.bonbon.backend.commerce.shopperformance.services;
 
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchantapproval.ClosureTally;
-import com.bonbon.backend.marketplace.merchantapproval.ClosureWork;
+import com.bonbon.backend.marketplace.merchantapproval.models.ClosureTally;
+import com.bonbon.backend.marketplace.merchantapproval.services.ClosureWork;
 import com.bonbon.backend.commerce.shopperformance.services.ShopCaseStatusService;
 import org.springframework.stereotype.Component;
 

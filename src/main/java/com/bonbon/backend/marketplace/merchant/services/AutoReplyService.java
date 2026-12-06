@@ -7,7 +7,6 @@ import com.bonbon.backend.marketplace.merchant.services.AutoReplyService;
 import com.bonbon.backend.marketplace.merchant.dto.ShopProfileRequests;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 
-import com.bonbon.backend.marketplace.merchant.*;
 
 import java.util.Optional;
 import java.util.UUID;

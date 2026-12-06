@@ -3,7 +3,7 @@ package com.bonbon.backend.identity.authentication.entity;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

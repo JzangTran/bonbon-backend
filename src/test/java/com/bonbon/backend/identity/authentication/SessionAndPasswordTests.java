@@ -1,5 +1,7 @@
 package com.bonbon.backend.identity.authentication;
 
+import com.bonbon.backend.identity.authentication.models.Role;
+
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;

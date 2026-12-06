@@ -9,5 +9,5 @@ import jakarta.validation.constraints.Size;
  */
 public record LoginRequest(@NotBlank @Size(max = 255) String email, @NotBlank @Size(max = 100) String password,
         @Size(max = 4096) String captchaToken,
-        @io.swagger.v3.oas.annotations.media.Schema(description = "CUSTOMER hoặc SELLER: tài khoản nào của email này. Ứng dụng khách gửi CUSTOMER, trang người bán gửi SELLER.") com.bonbon.backend.identity.authentication.Role role) {
+        @io.swagger.v3.oas.annotations.media.Schema(description = "CUSTOMER hoặc SELLER: tài khoản nào của email này. Ứng dụng khách gửi CUSTOMER, trang người bán gửi SELLER.") com.bonbon.backend.identity.authentication.models.Role role) {
 }

@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.sellerteam.TeamShops;
+import com.bonbon.backend.identity.sellerteam.services.TeamShops;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 

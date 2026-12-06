@@ -10,7 +10,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseEscalated;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseEscalated;
 import com.bonbon.backend.commerce.shopperformance.dto.CaseViews;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;

@@ -13,7 +13,7 @@ import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.shared.security.CaptchaVerifier;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.engagement.support.ContactRequestAnswered;
+import com.bonbon.backend.engagement.support.events.ContactRequestAnswered;
 import com.bonbon.backend.engagement.support.dto.ContactRequests;
 import com.bonbon.backend.engagement.support.dto.ContactViews;
 import org.springframework.context.ApplicationEventPublisher;

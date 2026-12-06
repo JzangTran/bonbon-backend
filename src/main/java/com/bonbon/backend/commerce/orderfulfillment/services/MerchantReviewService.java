@@ -5,7 +5,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
-import com.bonbon.backend.commerce.order.ReviewViews;
+import com.bonbon.backend.commerce.order.models.ReviewViews;
 import com.bonbon.backend.commerce.order.services.ReviewService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

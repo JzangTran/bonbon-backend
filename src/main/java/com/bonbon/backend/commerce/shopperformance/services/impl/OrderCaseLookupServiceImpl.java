@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.shopperformance.services.impl;
 
-import com.bonbon.backend.commerce.shopperformance.*;
 import com.bonbon.backend.commerce.shopperformance.services.*;
 
 import java.util.List;

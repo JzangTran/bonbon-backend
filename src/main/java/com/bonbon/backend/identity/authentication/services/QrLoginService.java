@@ -9,7 +9,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.ratelimit.RateLimiter;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Inspect;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Started;

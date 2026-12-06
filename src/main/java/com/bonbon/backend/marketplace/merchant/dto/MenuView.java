@@ -3,7 +3,7 @@ package com.bonbon.backend.marketplace.merchant.dto;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchant.MenuItemStatus;
+import com.bonbon.backend.marketplace.merchant.models.MenuItemStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 

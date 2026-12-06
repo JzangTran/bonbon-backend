@@ -18,9 +18,9 @@ import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
 import com.bonbon.backend.shared.storage.ValidatedFile;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.commerce.order.services.OrderIncidentsService;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
-import com.bonbon.backend.commerce.shopperformance.NoShowReported;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseEscalated;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
+import com.bonbon.backend.commerce.shopperformance.events.NoShowReported;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseEscalated;
 import com.bonbon.backend.commerce.shopperformance.dto.CaseViews;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -170,7 +170,7 @@ public class NoShowService {
     /** The order was marked delivered by someone while a no-show case waits: the case is over, the customer did receive it. */
     @EventListener
     void onOrderStatusChanged(OrderStatusChanged event) {
-        if (event.to() != com.bonbon.backend.commerce.order.OrderStatus.DELIVERED) {
+        if (event.to() != com.bonbon.backend.commerce.order.models.OrderStatus.DELIVERED) {
             return;
         }
         jdbc.sql("select id from order_cases where order_id = :o and type = 'CUSTOMER_NO_SHOW' and status in ('AWAITING_CUSTOMER', 'OPEN')").param("o", event.orderId())

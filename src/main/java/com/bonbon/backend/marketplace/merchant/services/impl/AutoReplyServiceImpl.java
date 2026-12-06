@@ -1,6 +1,5 @@
 package com.bonbon.backend.marketplace.merchant.services.impl;
 
-import com.bonbon.backend.marketplace.merchant.*;
 import com.bonbon.backend.marketplace.merchant.services.*;
 
 import java.util.Optional;

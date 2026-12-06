@@ -1,7 +1,7 @@
 package com.bonbon.backend.engagement.notification.services;
 
 import java.util.Optional;
-import com.bonbon.backend.identity.authentication.AccountLinks;
+import com.bonbon.backend.identity.authentication.services.AccountLinks;
 
 import java.util.List;
 import java.util.UUID;

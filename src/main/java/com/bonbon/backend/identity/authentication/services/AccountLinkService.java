@@ -3,7 +3,7 @@ package com.bonbon.backend.identity.authentication.services;
 import java.util.EnumSet;
 import java.util.Optional;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.AccountLinkDtos;
 import com.bonbon.backend.identity.authentication.entity.AuthProvider;
 import com.bonbon.backend.identity.authentication.entity.User;
