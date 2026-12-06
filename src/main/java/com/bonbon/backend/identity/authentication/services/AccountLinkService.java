@@ -112,9 +112,6 @@ public class AccountLinkService {
     }
 
     private User appAccount(CurrentPrincipal caller) {
-        if (caller.isTeam()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Phiên của tài khoản chính hoặc thành viên không liên kết được.");
-        }
         User me = users.findById(caller.id()).orElseThrow();
         if (me.getAccountType() != Role.CUSTOMER && me.getAccountType() != Role.SELLER) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ tài khoản khách hàng và tài khoản bán hàng liên kết được với nhau.");

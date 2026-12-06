@@ -85,7 +85,7 @@ class AdminOrdersServiceImpl implements AdminOrdersService {
 
     private static String actor(String type) {
         return switch (type) {
-            case "SHOP_ACCOUNT", "MAIN_ACCOUNT", "MEMBER" -> "SHOP";
+            case "SHOP_ACCOUNT" -> "SHOP";
             default -> type;
         };
     }

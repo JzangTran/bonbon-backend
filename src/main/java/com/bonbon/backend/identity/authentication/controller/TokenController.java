@@ -1,6 +1,5 @@
 package com.bonbon.backend.identity.authentication.controller;
 
-import com.bonbon.backend.identity.sellerteam.services.TeamSessions;
 
 import com.bonbon.backend.identity.authentication.dto.RefreshRequest;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
@@ -23,14 +22,12 @@ class TokenController {
 
     private final TokenService tokens;
     private final RefreshCookies cookies;
-    private final TeamSessions teamSessions;
     private final AccountLinkService links;
 
-    TokenController(TokenService tokens, RefreshCookies cookies, TeamSessions teamSessions, AccountLinkService links) {
+    TokenController(TokenService tokens, RefreshCookies cookies, AccountLinkService links) {
         this.links = links;
         this.tokens = tokens;
         this.cookies = cookies;
-        this.teamSessions = teamSessions;
     }
 
     /** Exchanges a refresh token for a new pair; the presented token is revoked (rotation). */
@@ -39,10 +36,6 @@ class TokenController {
     @PostMapping("/refresh")
     TokenResponse refresh(@RequestBody(required = false) RefreshRequest request, HttpServletRequest http) {
         String raw = cookies.pick(request == null ? null : request.refreshToken(), http);
-        // main accounts and members keep their own sessions (seller-team)
-        if (teamSessions.owns(raw)) {
-            return teamSessions.refresh(raw);
-        }
         TokenService.Refreshed r = tokens.refreshSession(raw);
         return TokenResponse.of(r.pair()).withUser(links.summary(r.user(), r.pair().role()));
     }
