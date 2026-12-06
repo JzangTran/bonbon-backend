@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.payment.dto.RefundRequests;
 import com.bonbon.backend.commerce.payment.dto.RefundViews;
-import com.bonbon.backend.commerce.payment.service.RefundDesk;
+import com.bonbon.backend.commerce.payment.services.RefundDesk;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

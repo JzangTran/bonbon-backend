@@ -206,13 +206,13 @@ class QrLoginTests {
 
     @Test
     void theDeviceDescriptionIsReadable() {
-        assertThat(com.bonbon.backend.identity.authentication.service.QrLoginService.describe(CHROME_WINDOWS)).isEqualTo("Chrome trên Windows");
-        assertThat(com.bonbon.backend.identity.authentication.service.QrLoginService.describe(
+        assertThat(com.bonbon.backend.identity.authentication.services.QrLoginService.describe(CHROME_WINDOWS)).isEqualTo("Chrome trên Windows");
+        assertThat(com.bonbon.backend.identity.authentication.services.QrLoginService.describe(
                 "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15"))
                 .isEqualTo("Safari trên macOS");
-        assertThat(com.bonbon.backend.identity.authentication.service.QrLoginService.describe(
+        assertThat(com.bonbon.backend.identity.authentication.services.QrLoginService.describe(
                 "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0")).isEqualTo("Edge trên Windows");
-        assertThat(com.bonbon.backend.identity.authentication.service.QrLoginService.describe(null)).isEqualTo("Trình duyệt không rõ");
+        assertThat(com.bonbon.backend.identity.authentication.services.QrLoginService.describe(null)).isEqualTo("Trình duyệt không rõ");
     }
 
     private Session start() throws Exception {

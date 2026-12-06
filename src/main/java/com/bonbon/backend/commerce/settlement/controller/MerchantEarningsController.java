@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.settlement.dto.EarningsViews;
 import com.bonbon.backend.commerce.settlement.dto.SettlementViews;
-import com.bonbon.backend.commerce.settlement.service.EarningsService;
+import com.bonbon.backend.commerce.settlement.services.EarningsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;

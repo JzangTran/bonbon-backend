@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.identity.legal.dto.LegalAdminRequests;
 import com.bonbon.backend.identity.legal.dto.LegalAdminViews;
-import com.bonbon.backend.identity.legal.service.LegalAdminService;
+import com.bonbon.backend.identity.legal.services.LegalAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -8,7 +8,7 @@ import com.bonbon.backend.TestcontainersConfiguration;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.identity.authentication.service.TokenService;
+import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,7 +58,7 @@ class SellingDayTests {
     JdbcClient jdbc;
 
     @Autowired
-    com.bonbon.backend.marketplace.merchant.service.SellingDayJob job;
+    com.bonbon.backend.marketplace.merchant.services.SellingDayJob job;
 
     String seller;
     UUID vendorId;

@@ -7,8 +7,8 @@ import java.util.UUID;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.marketplace.merchant.ShopCatalog;
-import com.bonbon.backend.commerce.order.service.ShopPreferenceService;
+import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
+import com.bonbon.backend.commerce.order.services.ShopPreferenceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -30,16 +30,16 @@ import org.springframework.web.bind.annotation.RestController;
 class ShopPreferenceController {
 
     private final ShopPreferenceService preferences;
-    private final ShopCatalog shops;
+    private final ShopCatalogService shops;
 
-    ShopPreferenceController(ShopPreferenceService preferences, ShopCatalog shops) {
+    ShopPreferenceController(ShopPreferenceService preferences, ShopCatalogService shops) {
         this.preferences = preferences;
         this.shops = shops;
     }
 
     @Operation(operationId = "listFavoriteShops", summary = "Quán yêu thích", description = "Mới thêm trước, mỗi quán kèm tối đa 10 món đang bán như ở trang chủ. Gửi toạ độ để có khoảng cách. Quán đã đóng hoặc không còn được duyệt không có trong danh sách.")
     @GetMapping("/favorite-shops")
-    List<ShopCatalog.FeedCard> favorites(CurrentPrincipal principal, @RequestParam(required = false) Double lat,
+    List<ShopCatalogService.FeedCard> favorites(CurrentPrincipal principal, @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng) {
         return shops.feedCards(preferences.favoriteIds(principal.id()), lat, lng);
     }

@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.shopperformance.dto.PerformanceViews;
-import com.bonbon.backend.commerce.shopperformance.service.PerformanceService;
+import com.bonbon.backend.commerce.shopperformance.services.PerformanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;

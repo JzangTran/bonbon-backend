@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.order.ReviewViews;
 import com.bonbon.backend.commerce.order.dto.ReviewRequests;
-import com.bonbon.backend.commerce.order.service.ReviewModerationService;
+import com.bonbon.backend.commerce.order.services.ReviewModerationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

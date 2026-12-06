@@ -3,8 +3,8 @@ package com.bonbon.backend.marketplace.merchant.controller;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationView;
 import com.bonbon.backend.marketplace.merchant.dto.ShopProfileRequests;
-import com.bonbon.backend.marketplace.merchant.service.AutoReplyService;
-import com.bonbon.backend.marketplace.merchant.service.ShopProfileService;
+import com.bonbon.backend.marketplace.merchant.services.AutoReplyService;
+import com.bonbon.backend.marketplace.merchant.services.ShopProfileService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,10 +34,10 @@ class ShopProfileController {
 
     private final ShopProfileService profiles;
     private final AutoReplyService autoReplies;
-    private final com.bonbon.backend.marketplace.merchant.service.PayoutAccountService payoutAccounts;
+    private final com.bonbon.backend.marketplace.merchant.services.PayoutAccountService payoutAccounts;
 
     ShopProfileController(ShopProfileService profiles, AutoReplyService autoReplies,
-            com.bonbon.backend.marketplace.merchant.service.PayoutAccountService payoutAccounts) {
+            com.bonbon.backend.marketplace.merchant.services.PayoutAccountService payoutAccounts) {
         this.profiles = profiles;
         this.autoReplies = autoReplies;
         this.payoutAccounts = payoutAccounts;

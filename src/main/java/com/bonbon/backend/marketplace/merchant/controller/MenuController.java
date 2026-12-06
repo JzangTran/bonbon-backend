@@ -6,7 +6,7 @@ import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.dto.MenuRequests;
 import com.bonbon.backend.marketplace.merchant.dto.MenuView;
 import com.bonbon.backend.marketplace.merchant.dto.OptionRequests;
-import com.bonbon.backend.marketplace.merchant.service.MenuService;
+import com.bonbon.backend.marketplace.merchant.services.MenuService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

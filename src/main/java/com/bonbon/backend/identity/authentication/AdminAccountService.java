@@ -6,11 +6,11 @@ import java.util.UUID;
 
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.identity.authentication.service.LoginService;
-import com.bonbon.backend.identity.authentication.service.PasswordRecoveryService;
-import com.bonbon.backend.identity.authentication.service.SessionService;
-import com.bonbon.backend.identity.authentication.service.TokenService;
-import com.bonbon.backend.identity.authentication.service.TokenService.TokenPair;
+import com.bonbon.backend.identity.authentication.services.LoginService;
+import com.bonbon.backend.identity.authentication.services.PasswordRecoveryService;
+import com.bonbon.backend.identity.authentication.services.SessionService;
+import com.bonbon.backend.identity.authentication.services.TokenService;
+import com.bonbon.backend.identity.authentication.services.TokenService.TokenPair;
 import com.bonbon.backend.shared.exception.BusinessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;

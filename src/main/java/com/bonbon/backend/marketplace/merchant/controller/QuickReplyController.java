@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.dto.QuickReplyDtos;
-import com.bonbon.backend.marketplace.merchant.service.QuickReplyService;
+import com.bonbon.backend.marketplace.merchant.services.QuickReplyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

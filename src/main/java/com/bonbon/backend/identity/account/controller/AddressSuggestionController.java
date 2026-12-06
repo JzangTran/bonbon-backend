@@ -3,8 +3,8 @@ package com.bonbon.backend.identity.account.controller;
 import java.util.List;
 
 import com.bonbon.backend.identity.account.dto.GeoViews;
-import com.bonbon.backend.identity.account.service.AddressSuggestionService;
-import com.bonbon.backend.identity.account.service.AddressSuggestionService.GeoCaller;
+import com.bonbon.backend.identity.account.services.AddressSuggestionService;
+import com.bonbon.backend.identity.account.services.AddressSuggestionService.GeoCaller;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

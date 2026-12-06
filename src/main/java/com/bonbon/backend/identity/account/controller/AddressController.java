@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.bonbon.backend.identity.account.dto.AddressDtos;
-import com.bonbon.backend.identity.account.service.AddressService;
+import com.bonbon.backend.identity.account.services.AddressService;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

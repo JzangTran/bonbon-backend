@@ -9,11 +9,11 @@ import com.bonbon.backend.TestcontainersConfiguration;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.identity.authentication.service.TokenService;
-import com.bonbon.backend.marketplace.category.CategoryCatalog;
+import com.bonbon.backend.identity.authentication.services.TokenService;
+import com.bonbon.backend.marketplace.category.services.CategoryService;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
-import com.bonbon.backend.commerce.settlement.service.CommissionRateService;
+import com.bonbon.backend.commerce.settlement.services.CommissionRateService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class CommissionRateTests {
     JdbcClient jdbc;
 
     @Autowired
-    CategoryCatalog catalog;
+    CategoryService catalog;
 
     @Autowired
     CommissionRateService rates;
@@ -76,8 +76,8 @@ class CommissionRateTests {
     void setUp() {
         admin = token(Role.ADMIN);
         // A level-2 node that has a level-3 child, and nothing set on either of them.
-        List<CategoryCatalog.RateNode> nodes = catalog.rateNodes();
-        CategoryCatalog.RateNode child = nodes.stream().filter(n -> n.level() == 3).findFirst().orElseThrow();
+        List<CategoryService.RateNode> nodes = catalog.rateNodes();
+        CategoryService.RateNode child = nodes.stream().filter(n -> n.level() == 3).findFirst().orElseThrow();
         leaf = child.id();
         branch = child.parentId();
         jdbc.sql("update categories set commission_rate = null where id in (:ids)").param("ids", List.of(leaf, branch)).update();

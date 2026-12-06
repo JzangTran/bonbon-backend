@@ -3,11 +3,11 @@ package com.bonbon.backend.identity.account;
 import java.time.Instant;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.account.service.AddressSuggestionService;
+import com.bonbon.backend.identity.account.services.AddressSuggestionService;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
-import com.bonbon.backend.identity.authentication.service.TokenService;
+import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.shared.geo.Geocoder;
 import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.shared.geo.PlaceSuggestion;

@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.settlement.dto.CommissionRequests;
 import com.bonbon.backend.commerce.settlement.dto.CommissionViews;
-import com.bonbon.backend.commerce.settlement.service.CommissionRateService;
+import com.bonbon.backend.commerce.settlement.services.CommissionRateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

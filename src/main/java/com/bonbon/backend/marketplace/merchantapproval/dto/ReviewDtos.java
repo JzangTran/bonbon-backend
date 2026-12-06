@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchant.ShopApplications;
+import com.bonbon.backend.marketplace.merchant.services.ShopApplicationsService;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -24,7 +24,7 @@ public final class ReviewDtos {
 
     /** One queue row; {@code resubmitted} marks a shop that was rejected before. */
     @Schema(name = "ShopReviewQueueRow")
-    public record QueueRow(ShopApplications.Summary shop, boolean resubmitted) {
+    public record QueueRow(ShopApplicationsService.Summary shop, boolean resubmitted) {
     }
 
     /** The optional filters of the review queue, applied after the status and the search. */
@@ -47,13 +47,13 @@ public final class ReviewDtos {
 
     /** The application plus its earlier decisions, newest first. */
     @Schema(name = "ShopReviewApplication")
-    public record Application(ShopApplications.Detail shop, List<Decision> history) {
+    public record Application(ShopApplicationsService.Detail shop, List<Decision> history) {
     }
 
     /** A shop after the review: the application, its decisions, every suspension and the shops that look like it. */
     @Schema(name = "AdminMerchantDetail")
-    public record MerchantDetail(ShopApplications.Detail shop, List<Decision> decisions, List<SuspensionDtos.Suspension> suspensions,
-            List<ShopApplications.Duplicate> duplicates) {
+    public record MerchantDetail(ShopApplicationsService.Detail shop, List<Decision> decisions, List<SuspensionDtos.Suspension> suspensions,
+            List<ShopApplicationsService.Duplicate> duplicates) {
     }
 
     @Schema(name = "ShopRejectRequest")

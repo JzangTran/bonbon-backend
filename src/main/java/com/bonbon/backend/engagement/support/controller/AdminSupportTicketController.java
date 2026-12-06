@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.support.dto.TicketRequests;
 import com.bonbon.backend.engagement.support.dto.TicketViews;
-import com.bonbon.backend.engagement.support.service.SupportTicketService;
+import com.bonbon.backend.engagement.support.services.SupportTicketService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

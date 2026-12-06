@@ -3,13 +3,13 @@ package com.bonbon.backend.identity.authentication.controller;
 import com.bonbon.backend.identity.authentication.dto.EmailRequest;
 import com.bonbon.backend.identity.authentication.dto.PasswordRequests;
 import com.bonbon.backend.identity.authentication.dto.StatusResponse;
-import com.bonbon.backend.identity.authentication.service.PasswordRecoveryService;
-import com.bonbon.backend.identity.authentication.service.SessionService;
+import com.bonbon.backend.identity.authentication.services.PasswordRecoveryService;
+import com.bonbon.backend.identity.authentication.services.SessionService;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.web.ClientContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import com.bonbon.backend.identity.authentication.service.TokenService;
+import com.bonbon.backend.identity.authentication.services.TokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,10 +34,10 @@ class SessionController {
 
     private final RefreshCookies cookies;
     private final TokenService tokens;
-    private final com.bonbon.backend.identity.sellerteam.service.TeamSessions teamSessions;
+    private final com.bonbon.backend.identity.sellerteam.services.TeamSessions teamSessions;
 
     SessionController(SessionService sessions, PasswordRecoveryService recovery, RefreshCookies cookies, TokenService tokens,
-            com.bonbon.backend.identity.sellerteam.service.TeamSessions teamSessions) {
+            com.bonbon.backend.identity.sellerteam.services.TeamSessions teamSessions) {
         this.teamSessions = teamSessions;
         this.sessions = sessions;
         this.recovery = recovery;

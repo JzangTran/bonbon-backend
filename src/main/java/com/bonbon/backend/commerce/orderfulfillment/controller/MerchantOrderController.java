@@ -6,9 +6,9 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.ShopOrders;
+import com.bonbon.backend.commerce.order.services.ShopOrdersService;
 import com.bonbon.backend.commerce.orderfulfillment.dto.MerchantOrderRequests;
-import com.bonbon.backend.commerce.orderfulfillment.service.MerchantOrderService;
+import com.bonbon.backend.commerce.orderfulfillment.services.MerchantOrderService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,7 +45,7 @@ class MerchantOrderController {
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping
     @PreAuthorize("hasAuthority('order:read')")
-    ShopOrders.ShopOrderPage list(CurrentPrincipal principal, @RequestParam(required = false) List<OrderStatus> status,
+    ShopOrdersService.ShopOrderPage list(CurrentPrincipal principal, @RequestParam(required = false) List<OrderStatus> status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "newest") String sort, @RequestParam(defaultValue = "0") int page,
@@ -58,7 +58,7 @@ class MerchantOrderController {
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('order:read')")
-    ShopOrders.ShopOrderDetail get(CurrentPrincipal principal, @PathVariable UUID id) {
+    ShopOrdersService.ShopOrderDetail get(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.get(principal, id);
     }
 
@@ -69,7 +69,7 @@ class MerchantOrderController {
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
     @PostMapping("/{id}/confirm")
     @PreAuthorize("hasAuthority('order:write')")
-    ShopOrders.ShopOrderDetail confirm(CurrentPrincipal principal, @PathVariable UUID id) {
+    ShopOrdersService.ShopOrderDetail confirm(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.move(principal, id, OrderStatus.CONFIRMED, null);
     }
 
@@ -80,7 +80,7 @@ class MerchantOrderController {
     @ApiError(status = 409, code = "ALREADY_PAID", when = "Đơn đã được ghi nhận thanh toán.")
     @PostMapping("/{id}/transfer-received")
     @PreAuthorize("hasAuthority('order:write')")
-    ShopOrders.ShopOrderDetail transferReceived(CurrentPrincipal principal, @PathVariable UUID id) {
+    ShopOrdersService.ShopOrderDetail transferReceived(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.markTransferReceived(principal, id);
     }
 
@@ -92,7 +92,7 @@ class MerchantOrderController {
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasAuthority('order:write')")
-    ShopOrders.ShopOrderDetail reject(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Reason request) {
+    ShopOrdersService.ShopOrderDetail reject(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Reason request) {
         return orders.move(principal, id, OrderStatus.REJECTED, request.reason());
     }
 
@@ -104,7 +104,7 @@ class MerchantOrderController {
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
     @PostMapping("/{id}/status")
     @PreAuthorize("hasAuthority('order:write')")
-    ShopOrders.ShopOrderDetail status(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Step request) {
+    ShopOrdersService.ShopOrderDetail status(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Step request) {
         return orders.move(principal, id, request.to(), null);
     }
 
@@ -117,7 +117,7 @@ class MerchantOrderController {
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasAuthority('order:write')")
-    ShopOrders.ShopOrderDetail cancel(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Reason request) {
+    ShopOrdersService.ShopOrderDetail cancel(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Reason request) {
         return orders.move(principal, id, OrderStatus.CANCELLED, request.reason());
     }
 }

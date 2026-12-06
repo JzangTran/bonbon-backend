@@ -1,11 +1,11 @@
 package com.bonbon.backend.identity.authentication.controller;
 
-import com.bonbon.backend.identity.sellerteam.service.TeamSessions;
+import com.bonbon.backend.identity.sellerteam.services.TeamSessions;
 
 import com.bonbon.backend.identity.authentication.dto.RefreshRequest;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
-import com.bonbon.backend.identity.authentication.service.AccountLinkService;
-import com.bonbon.backend.identity.authentication.service.TokenService;
+import com.bonbon.backend.identity.authentication.services.AccountLinkService;
+import com.bonbon.backend.identity.authentication.services.TokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

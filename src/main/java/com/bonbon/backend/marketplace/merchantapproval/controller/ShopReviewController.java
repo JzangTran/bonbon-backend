@@ -5,9 +5,9 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.web.ClientContext;
-import com.bonbon.backend.marketplace.merchant.ShopApplications;
+import com.bonbon.backend.marketplace.merchant.services.ShopApplicationsService;
 import com.bonbon.backend.marketplace.merchantapproval.dto.ReviewDtos;
-import com.bonbon.backend.marketplace.merchantapproval.service.ShopReviewService;
+import com.bonbon.backend.marketplace.merchantapproval.services.ShopReviewService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
@@ -61,7 +61,7 @@ class ShopReviewController {
     @ApiError(status = 404, code = "SHOP_APPLICATION_NOT_FOUND", when = "Không có hồ sơ đã gửi với id này.")
     @GetMapping("/merchant-approval/requests/{vendorId}/identity")
     @PreAuthorize("hasAuthority('merchant-approval:read-identity')")
-    ShopApplications.IdentityDocuments identity(CurrentPrincipal principal, @PathVariable UUID vendorId, HttpServletRequest http) {
+    ShopApplicationsService.IdentityDocuments identity(CurrentPrincipal principal, @PathVariable UUID vendorId, HttpServletRequest http) {
         return reviews.identity(principal, vendorId, ClientContext.from(http).ip());
     }
 
@@ -70,7 +70,7 @@ class ShopReviewController {
     @ApiError(status = 409, code = "SHOP_NOT_PENDING", when = "Hồ sơ không ở trạng thái chờ duyệt.")
     @PostMapping("/merchant-approval/requests/{vendorId}/approve")
     @PreAuthorize("hasAuthority('merchant-approval:decide')")
-    ShopApplications.Decided approve(CurrentPrincipal principal, @PathVariable UUID vendorId) {
+    ShopApplicationsService.Decided approve(CurrentPrincipal principal, @PathVariable UUID vendorId) {
         return reviews.approve(principal, vendorId);
     }
 
@@ -79,7 +79,7 @@ class ShopReviewController {
     @ApiError(status = 409, code = "SHOP_NOT_PENDING", when = "Hồ sơ không ở trạng thái chờ duyệt.")
     @PostMapping("/merchant-approval/requests/{vendorId}/reject")
     @PreAuthorize("hasAuthority('merchant-approval:decide')")
-    ShopApplications.Decided reject(CurrentPrincipal principal, @PathVariable UUID vendorId,
+    ShopApplicationsService.Decided reject(CurrentPrincipal principal, @PathVariable UUID vendorId,
             @Valid @RequestBody ReviewDtos.RejectRequest request) {
         return reviews.reject(principal, vendorId, request.reason());
     }

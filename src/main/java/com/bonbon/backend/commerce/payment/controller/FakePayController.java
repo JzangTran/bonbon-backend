@@ -8,7 +8,7 @@ import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.commerce.payment.dto.MomoIpn;
 import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
 import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.service.PaymentIpnService;
+import com.bonbon.backend.commerce.payment.services.PaymentIpnService;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.annotation.Value;

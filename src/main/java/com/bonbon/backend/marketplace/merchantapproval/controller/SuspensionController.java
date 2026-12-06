@@ -6,7 +6,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchantapproval.dto.SuspensionDtos;
-import com.bonbon.backend.marketplace.merchantapproval.service.SuspensionService;
+import com.bonbon.backend.marketplace.merchantapproval.services.SuspensionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

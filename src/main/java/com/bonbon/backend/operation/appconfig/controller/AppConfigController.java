@@ -1,7 +1,7 @@
 package com.bonbon.backend.operation.appconfig.controller;
 
 import com.bonbon.backend.operation.appconfig.dto.AppConfigViews;
-import com.bonbon.backend.operation.appconfig.service.AppConfigService;
+import com.bonbon.backend.operation.appconfig.services.AppConfigService;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

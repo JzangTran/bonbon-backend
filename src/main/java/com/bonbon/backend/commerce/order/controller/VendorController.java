@@ -3,12 +3,12 @@ package com.bonbon.backend.commerce.order.controller;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.marketplace.merchant.ShopCatalog;
-import com.bonbon.backend.marketplace.merchant.ShopVouchers;
+import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
+import com.bonbon.backend.marketplace.merchant.services.VoucherService;
 import com.bonbon.backend.commerce.order.dto.VendorPage;
 import com.bonbon.backend.commerce.order.ReviewViews;
-import com.bonbon.backend.commerce.order.service.ReviewService;
-import com.bonbon.backend.commerce.order.service.VendorBrowseService;
+import com.bonbon.backend.commerce.order.services.ReviewService;
+import com.bonbon.backend.commerce.order.services.VendorBrowseService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,9 +27,9 @@ class VendorController {
 
     private final VendorBrowseService browse;
     private final ReviewService reviews;
-    private final ShopVouchers vouchers;
+    private final VoucherService vouchers;
 
-    VendorController(VendorBrowseService browse, ReviewService reviews, ShopVouchers vouchers) {
+    VendorController(VendorBrowseService browse, ReviewService reviews, VoucherService vouchers) {
         this.vouchers = vouchers;
         this.browse = browse;
         this.reviews = reviews;
@@ -53,7 +53,7 @@ class VendorController {
     @ApiError(status = 404, code = "VENDOR_NOT_FOUND", when = "Quán không tồn tại hoặc chưa được duyệt.")
     @ApiError(status = 400, code = "INVALID_POSITION", when = "Chỉ gửi một trong hai toạ độ, hoặc toạ độ ngoài phạm vi.")
     @GetMapping("/{id}/menu")
-    ShopCatalog.ShopMenu menu(@PathVariable UUID id, @RequestParam(required = false) Double lat,
+    ShopCatalogService.ShopMenu menu(@PathVariable UUID id, @RequestParam(required = false) Double lat,
             @RequestParam(required = false) Double lng) {
         return browse.menu(id, lat, lng);
     }
@@ -67,7 +67,7 @@ class VendorController {
 
     @Operation(operationId = "listShopVouchers", summary = "Ưu đãi của quán", description = "Voucher khách dùng được lúc này, sắp hết hạn trước. Không gồm voucher đã tắt, chưa đến ngày, đã hết hạn hoặc hết lượt. Không cần đăng nhập.")
     @GetMapping("/{id}/vouchers")
-    List<ShopVouchers.Offer> vouchers(@PathVariable UUID id) {
+    List<VoucherService.Offer> vouchers(@PathVariable UUID id) {
         return vouchers.offers(id);
     }
 

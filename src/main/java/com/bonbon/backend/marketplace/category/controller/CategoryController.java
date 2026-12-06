@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.util.List;
 
 import com.bonbon.backend.marketplace.category.dto.CategoryNode;
-import com.bonbon.backend.marketplace.category.service.CategoryService;
+import com.bonbon.backend.marketplace.category.services.CategoryService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

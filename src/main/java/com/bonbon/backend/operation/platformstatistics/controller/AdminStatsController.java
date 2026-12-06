@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.operation.platformstatistics.dto.PlatformStatsViews;
-import com.bonbon.backend.operation.platformstatistics.service.PlatformStatisticsService;
+import com.bonbon.backend.operation.platformstatistics.services.PlatformStatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;

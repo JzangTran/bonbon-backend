@@ -8,7 +8,7 @@ import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.commerce.order.OrderStatus;
 import com.bonbon.backend.commerce.order.dto.OrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderViews;
-import com.bonbon.backend.commerce.order.service.OrderService;
+import com.bonbon.backend.commerce.order.services.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
