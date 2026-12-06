@@ -13,6 +13,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.persistence.SqlFilter;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
+import com.bonbon.backend.shared.storage.ObjectStorage;
 import com.bonbon.backend.operation.platformstatistics.dto.MerchantViews;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -33,8 +34,10 @@ public class MerchantDirectoryService {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final SystemSettingsService settings;
+    private final ObjectStorage storage;
 
-    MerchantDirectoryService(JdbcClient jdbc, Clock clock, SystemSettingsService settings) {
+    MerchantDirectoryService(JdbcClient jdbc, Clock clock, SystemSettingsService settings, ObjectStorage storage) {
+        this.storage = storage;
         this.jdbc = jdbc;
         this.clock = clock;
         this.settings = settings;
@@ -89,14 +92,15 @@ public class MerchantDirectoryService {
                            (select coalesce(sum(p.points), 0) from shop_penalties p where p.vendor_id = v.id and p.status = 'ACTIVE' and p.expires_at > :now) as points) t""";
         long total = jdbc.sql("select count(*)" + from + where.sql()).params(where.params()).param("now", now).query(Long.class).single();
         List<MerchantViews.Row> items = jdbc.sql("""
-                select v.id, v.name, v.ward, v.province, v.status, v.delivery_radius_km, v.rating_sum, v.rating_count, v.performance_restricted, v.commission_stage, v.created_at,
+                select v.id, v.name, v.logo_key, v.ward, v.province, v.status, v.delivery_radius_km, v.rating_sum, v.rating_count, v.performance_restricted, v.commission_stage, v.created_at,
                        t.delivered, t.points,
                        (select m.status from merchant_suspensions m where m.vendor_id = v.id and m.status in ('SCHEDULED', 'APPLIED') limit 1) as suspension""" + from
                 + where.sql() + " order by " + order + " limit :limit offset :offset")
                 .params(where.params()).param("now", now).param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> {
                     int ratings = rs.getInt("rating_count");
-                    return new MerchantViews.Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("ward"), rs.getString("province"), rs.getString("status"),
+                    String logo = rs.getString("logo_key");
+                    return new MerchantViews.Row(rs.getObject("id", UUID.class), rs.getString("name"), logo == null ? null : storage.publicUrl(logo), rs.getString("ward"), rs.getString("province"), rs.getString("status"),
                             rs.getBigDecimal("delivery_radius_km"), ratings == 0 ? null : Math.round(rs.getInt("rating_sum") * 10.0 / ratings) / 10.0, ratings,
                             rs.getLong("delivered"), rs.getInt("points"), rs.getBoolean("performance_restricted"), rs.getString("commission_stage"), rs.getString("suspension"),
                             rs.getTimestamp("created_at").toInstant(), List.of());
