@@ -29,7 +29,6 @@ class FaultServiceTests {
         assertThat(type(OrderStatus.PLACED, OrderStatus.REJECTED, ActorType.SHOP_ACCOUNT)).isEqualTo("SHOP_REJECTED");
         assertThat(type(OrderStatus.PLACED, OrderStatus.REJECTED, ActorType.SYSTEM)).isEqualTo("NO_RESPONSE");
         assertThat(type(OrderStatus.CONFIRMED, OrderStatus.CANCELLED, ActorType.SYSTEM)).isEqualTo("HANDOVER_TIMEOUT");
-        assertThat(type(OrderStatus.PREPARING, OrderStatus.CANCELLED, ActorType.MEMBER)).isEqualTo("SHOP_CANCELLED");
         assertThat(type(OrderStatus.PLACED, OrderStatus.CANCELLED, ActorType.CUSTOMER)).isNull();
         assertThat(type(OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELLED, ActorType.SYSTEM)).isNull();
         assertThat(type(OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED, ActorType.CUSTOMER)).isNull();

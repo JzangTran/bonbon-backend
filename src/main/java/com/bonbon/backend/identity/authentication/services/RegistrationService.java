@@ -117,9 +117,6 @@ public class RegistrationService {
      * gets a password of its own; the tokens returned are the new account's, for switching to it.
      */
     private RegisterResponse createLinkedAccount(CurrentPrincipal caller, RegisterRequest req, ClientContext client) {
-        if (caller.isTeam()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Phiên của tài khoản chính hoặc thành viên không tạo được tài khoản.");
-        }
         User me = users.findById(caller.id()).orElseThrow(RegistrationService::emailTaken);
         if (me.getAccountType() == req.role()) {
             throw new BusinessException(HttpStatus.CONFLICT, "ROLE_ALREADY_HELD", "Bạn đã có vai trò này.");

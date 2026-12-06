@@ -419,7 +419,7 @@ public class OrderService {
     private static String actor(ActorType type) {
         return switch (type) {
             case CUSTOMER -> "CUSTOMER";
-            case SHOP_ACCOUNT, MAIN_ACCOUNT, MEMBER -> "SHOP";
+            case SHOP_ACCOUNT -> "SHOP";
             case ADMIN -> "ADMIN";
             case SYSTEM, DEVELOPER -> "SYSTEM";
         };

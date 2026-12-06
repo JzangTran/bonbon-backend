@@ -56,11 +56,8 @@ class SecurityConfig {
             "/api/legal/documents/**",
             "/api/app/config",
             "/api/admin/auth/**",
-            // seller-team sign-in and password recovery for main accounts (flows/seller-team)
-            "/api/seller-team/login",
             // the developer portal's sign-in (an approved request is the only way in)
-            "/api/developer/auth/**",
-            "/api/seller-team/recover/**"
+            "/api/developer/auth/**"
     };
 
     /** JSON responses never load anything; the dev-only HTML pages (API reference, fake MoMo checkout) are left alone. */
@@ -119,7 +116,6 @@ class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) ->
                         writeProblem(res, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHENTICATED",
                                 "Vui lòng đăng nhập để tiếp tục.")));
-        http.addFilterAfter(new TeamScopeFilter(), org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

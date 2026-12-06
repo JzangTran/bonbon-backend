@@ -164,7 +164,7 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
         List<Step> timeline = history.findByOrderIdOrderByCreatedAtAsc(o.getId()).stream().map(h -> new Step(h.getFromStatus(), h.getToStatus(),
                 switch (h.getActedByType()) {
                     case CUSTOMER -> "CUSTOMER";
-                    case SHOP_ACCOUNT, MAIN_ACCOUNT, MEMBER -> "SHOP";
+                    case SHOP_ACCOUNT -> "SHOP";
                     case ADMIN -> "ADMIN";
                     case SYSTEM, DEVELOPER -> "SYSTEM";
                 }, h.getReason(), h.getCreatedAt())).toList();

@@ -6,8 +6,6 @@ package com.bonbon.backend.shared.persistence;
 public enum ActorType {
     CUSTOMER,
     SHOP_ACCOUNT,
-    MAIN_ACCOUNT,
-    MEMBER,
     ADMIN,
     DEVELOPER,
     SYSTEM
