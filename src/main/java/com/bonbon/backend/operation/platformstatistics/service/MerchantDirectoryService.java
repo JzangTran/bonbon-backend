@@ -3,7 +3,10 @@ package com.bonbon.backend.operation.platformstatistics.service;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -96,9 +99,41 @@ public class MerchantDirectoryService {
                     return new MerchantViews.Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("ward"), rs.getString("province"), rs.getString("status"),
                             rs.getBigDecimal("delivery_radius_km"), ratings == 0 ? null : Math.round(rs.getInt("rating_sum") * 10.0 / ratings) / 10.0, ratings,
                             rs.getLong("delivered"), rs.getInt("points"), rs.getBoolean("performance_restricted"), rs.getString("commission_stage"), rs.getString("suspension"),
-                            rs.getTimestamp("created_at").toInstant());
+                            rs.getTimestamp("created_at").toInstant(), List.of());
                 }).list();
-        return new MerchantViews.Page(items, page, size, total);
+        return new MerchantViews.Page(withWeeklyDelivered(items, now), page, size, total);
+    }
+
+    /** How many weeks the trend of a row covers. */
+    static final int TREND_WEEKS = 8;
+
+    /**
+     * The delivered orders of each shop on the page, week by week over the last {@link #TREND_WEEKS} weeks (oldest first), in one
+     * query for the whole page. A week is seven days counted back from now, by when the order was finished.
+     */
+    private List<MerchantViews.Row> withWeeklyDelivered(List<MerchantViews.Row> rows, Timestamp now) {
+        if (rows.isEmpty()) {
+            return rows;
+        }
+        List<UUID> ids = rows.stream().map(MerchantViews.Row::vendorId).toList();
+        Map<UUID, int[]> weeks = new HashMap<>();
+        jdbc.sql("""
+                select o.vendor_id, floor(extract(epoch from (cast(:now as timestamptz) - o.finished_at)) / 604800)::int as ago, count(*) as n
+                  from orders o
+                 where o.vendor_id in (:ids) and o.status = 'DELIVERED'
+                   and o.finished_at > cast(:now as timestamptz) - make_interval(days => :days) and o.finished_at <= cast(:now as timestamptz)
+                 group by 1, 2""")
+                .param("now", now).param("ids", ids).param("days", TREND_WEEKS * 7)
+                .query(rs -> {
+                    int ago = rs.getInt("ago");
+                    if (ago >= 0 && ago < TREND_WEEKS) {
+                        weeks.computeIfAbsent(rs.getObject("vendor_id", UUID.class), k -> new int[TREND_WEEKS])[TREND_WEEKS - 1 - ago] = rs.getInt("n");
+                    }
+                });
+        return rows.stream().map(r -> {
+            int[] w = weeks.getOrDefault(r.vendorId(), new int[TREND_WEEKS]);
+            return r.withWeekly(Arrays.stream(w).boxed().toList());
+        }).toList();
     }
 
     /** Counts for the strip above the list, one query. */
