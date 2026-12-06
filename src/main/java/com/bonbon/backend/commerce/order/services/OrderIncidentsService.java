@@ -11,7 +11,7 @@ import com.bonbon.backend.shared.persistence.ActorType;
 
 /**
  * What the order cases need from an order: its snapshot (lines, money) and who moved it to delivered, and the flag that
- * keeps the order's data visible to the shop while a case is open. Order cases live in {@code merchantperformance}.
+ * keeps the order's data visible to the shop while a case is open. Order cases live in {@code compliance}.
  */
 public interface OrderIncidentsService {
 

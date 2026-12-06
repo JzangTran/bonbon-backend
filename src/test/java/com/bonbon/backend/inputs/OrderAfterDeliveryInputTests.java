@@ -4,7 +4,7 @@ import java.util.Collections;
 import java.util.UUID;
 
 import com.bonbon.backend.commerce.order.dto.ReviewRequests;
-import com.bonbon.backend.commerce.merchantperformance.dto.CaseRequests;
+import com.bonbon.backend.commerce.compliance.dto.CaseRequests;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 

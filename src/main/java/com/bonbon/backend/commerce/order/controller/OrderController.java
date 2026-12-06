@@ -6,9 +6,13 @@ import java.util.UUID;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.dto.MerchantOrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderViews;
+import com.bonbon.backend.commerce.order.services.MerchantOrderService;
 import com.bonbon.backend.commerce.order.services.OrderService;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -34,17 +38,24 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /** A customer's own orders; another customer's order id is simply not found. */
-@Tag(name = ApiTags.CUSTOMER_ORDERS, description = "Đơn hàng của chính khách: đặt, xem, huỷ, xác nhận đã nhận. Đơn của người khác luôn là không tìm thấy.")
+@Tag(name = ApiTags.CUSTOMER_ORDERS, description = "Đơn hàng: một tài nguyên cho mọi người dùng, phạm vi theo người gọi. Khách thấy đơn của mình (đặt, xem, huỷ, xác nhận đã nhận); quán thấy đơn của quán (xem, nhận, từ chối, chuyển bước, huỷ). Đơn của người khác là không tìm thấy.")
 @RestController
 @RequestMapping("/api/orders")
-@PreAuthorize("hasAuthority('order:create')")
 @Validated
 class OrderController {
 
     private final OrderService orders;
 
-    OrderController(OrderService orders) {
+    private final MerchantOrderService shopOrders;
+
+    OrderController(OrderService orders, MerchantOrderService shopOrders) {
         this.orders = orders;
+        this.shopOrders = shopOrders;
+    }
+
+    /** The caller works a shop (the seller role); everyone else is a customer. Both see the same resource, scoped by who they are. */
+    private static boolean seller(CurrentPrincipal principal) {
+        return "SELLER".equals(principal.activeRole());
     }
 
     /**
@@ -73,6 +84,7 @@ class OrderController {
     @ApiError(status = 400, code = "ONLINE_AMOUNT_OUT_OF_RANGE", when = "Đơn `ONLINE` có tổng ngoài khoảng 1.000 ₫ đến 50.000.000 ₫.")
     @ApiResponse(responseCode = "201", description = "Đã tạo đơn mới.", content = @Content(schema = @Schema(implementation = OrderViews.Detail.class)))
     @ApiResponse(responseCode = "200", description = "Khoá `Idempotency-Key` đã dùng: trả về đúng đơn đã tạo trước đó.", content = @Content(schema = @Schema(implementation = OrderViews.Detail.class)))
+    @PreAuthorize("hasAuthority('order:create')")
     @PostMapping
     ResponseEntity<OrderViews.Detail> place(CurrentPrincipal principal,
             @RequestHeader("Idempotency-Key") @NotBlank @Size(min = 8, max = 100) String idempotencyKey,
@@ -86,15 +98,26 @@ class OrderController {
     @Operation(operationId = "listMyOrders", summary = "Danh sách đơn của tôi", description = "Mới nhất trước; `status` lặp lại được, bỏ trống là mọi trạng thái. Mỗi đơn có tóm tắt món.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('order:create', 'order:read')")
     OrderViews.Page list(CurrentPrincipal principal, @RequestParam(required = false) List<OrderStatus> status,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "newest") String sort, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (seller(principal)) {
+            return OrderViewMapper.of(shopOrders.list(principal, status, from, to, "oldest".equals(sort), page, size));
+        }
         return orders.list(principal.id(), status, page, size);
     }
 
     @Operation(operationId = "getMyOrder", summary = "Chi tiết đơn", description = "Bản chụp lúc đặt (tên, giá, lựa chọn, địa chỉ) và tiến trình; người thực hiện phía quán chỉ hiện là `SHOP`.")
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('order:create', 'order:read')")
     OrderViews.Detail get(CurrentPrincipal principal, @PathVariable UUID id) {
+        if (seller(principal)) {
+            return OrderViewMapper.of(shopOrders.get(principal, id));
+        }
         return orders.get(principal.id(), id);
     }
 
@@ -104,9 +127,14 @@ class OrderController {
     @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAuthority('order:cancel')")
+    @PreAuthorize("hasAnyAuthority('order:cancel', 'order:write')")
     OrderViews.Detail cancel(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody(required = false) OrderRequests.Cancel request) {
-        return orders.cancel(principal.id(), id, request == null ? null : request.reason());
+        String reason = request == null ? null : request.reason();
+        if (seller(principal)) {
+            // after confirming a shop may still cancel; the reason is required and it counts against the shop
+            return OrderViewMapper.of(shopOrders.move(principal, id, OrderStatus.CANCELLED, reason));
+        }
+        return orders.cancel(principal.id(), id, reason);
     }
 
     /** A fresh MoMo attempt while the order is still unpaid. */
@@ -115,6 +143,7 @@ class OrderController {
     @ApiError(status = 409, code = "PAYMENT_NOT_PENDING", when = "Đơn không phải đơn `ONLINE` đang chờ thanh toán.")
     @ApiError(status = 409, code = "PAYMENT_EXPIRED", when = "Đã quá thời hạn thanh toán (15 phút); đơn sắp tự huỷ.")
     @ApiError(status = 409, code = "ALREADY_PAID", when = "Đơn đã được thanh toán.")
+    @PreAuthorize("hasAuthority('order:create')")
     @PostMapping("/{id}/pay")
     OrderViews.Detail pay(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.pay(principal.id(), id);
@@ -125,6 +154,7 @@ class OrderController {
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
     @ApiError(status = 409, code = "NOT_A_BANK_TRANSFER", when = "Đơn không thanh toán bằng chuyển khoản.")
     @ApiError(status = 409, code = "BANK_TRANSFER_UNAVAILABLE", when = "Quán không còn tài khoản nhận chuyển khoản.")
+    @PreAuthorize("hasAuthority('order:create')")
     @GetMapping("/{id}/bank-transfer")
     OrderViews.BankTransfer bankTransfer(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.bankTransfer(principal.id(), id);
@@ -135,8 +165,44 @@ class OrderController {
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
     @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
+    @PreAuthorize("hasAuthority('order:create')")
     @PostMapping("/{id}/received")
     OrderViews.Detail received(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.received(principal.id(), id);
+    }
+
+    @Operation(operationId = "confirmOrder", summary = "Quán nhận đơn", description = "Dành cho quán. Đơn mới phải được trả lời trong 10 phút, nếu không hệ thống tự từ chối.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")
+    @PostMapping("/{id}/confirm")
+    @PreAuthorize("hasAuthority('order:write')")
+    OrderViews.Detail confirm(CurrentPrincipal principal, @PathVariable UUID id) {
+        return OrderViewMapper.of(shopOrders.move(principal, id, OrderStatus.CONFIRMED, null));
+    }
+
+    @Operation(operationId = "rejectOrder", summary = "Quán từ chối đơn", description = "Dành cho quán. Bắt buộc có lý do.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasAuthority('order:write')")
+    OrderViews.Detail reject(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Reason request) {
+        return OrderViewMapper.of(shopOrders.move(principal, id, OrderStatus.REJECTED, request.reason()));
+    }
+
+    @Operation(operationId = "moveOrder", summary = "Quán chuyển đơn sang bước tiếp theo", description = "Dành cho quán. Từng bước một: `CONFIRMED` sang `PREPARING`, rồi `OUT_FOR_DELIVERY`, rồi `DELIVERED`.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")
+    @PostMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('order:write')")
+    OrderViews.Detail move(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Step request) {
+        return OrderViewMapper.of(shopOrders.move(principal, id, request.to(), null));
+    }
+
+    @Operation(operationId = "markTransferReceived", summary = "Quán xác nhận đã nhận chuyển khoản", description = "Dành cho quán. Chỉ với đơn `BANK_TRANSFER` chưa thanh toán.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @PostMapping("/{id}/transfer-received")
+    @PreAuthorize("hasAuthority('order:write')")
+    OrderViews.Detail transferReceived(CurrentPrincipal principal, @PathVariable UUID id) {
+        return OrderViewMapper.of(shopOrders.markTransferReceived(principal, id));
     }
 }

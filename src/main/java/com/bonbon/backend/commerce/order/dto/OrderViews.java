@@ -30,7 +30,10 @@ public final class OrderViews {
             List<Step> timeline,
             @Schema(description = "Thanh toán MoMo đang chờ của đơn `PENDING_PAYMENT`; vắng mặt ở các đơn khác.") Payment payment,
             @Schema(description = "Hoàn tiền của đơn online đã thanh toán rồi bị huỷ hoặc từ chối; vắng mặt ở các đơn khác.") Refund refund,
-            @Schema(description = "Đánh giá của khách cho đơn này; vắng mặt khi chưa đánh giá.") Reviewed review) {
+            @Schema(description = "Đánh giá của khách cho đơn này; vắng mặt khi chưa đánh giá.") Reviewed review,
+            @Schema(description = "Chỉ khi người xem là quán: hạn quán phải trả lời đơn mới; đếm ngược khi đơn còn mới.") Instant responseDeadline,
+            @Schema(description = "Chỉ khi người xem là quán: hạn giao đơn cho khách, từ lúc nhận đơn đến lúc rời bếp.") Instant handoverDeadline,
+            @Schema(description = "Chỉ khi người xem là quán: điện thoại và địa chỉ của khách đã bị che vì đơn đã xong và hết thời hạn khiếu nại.") Boolean contactMasked) {
     }
 
     /**
@@ -104,10 +107,19 @@ public final class OrderViews {
     public record Step(OrderStatus from, OrderStatus to, String by, String reason, Instant at) {
     }
 
+    /**
+     * One row of an order list, the same for every caller; what is filled depends on who asks. A customer gets {@code shopName} and the
+     * payment fields; a shop gets {@code customerName} and the deadlines. {@code paymentMethod}: COD or ONLINE (MoMo);
+     * {@code paymentStatus}: PENDING or PAID.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     @Schema(name = "OrderSummary")
-    /** {@code paymentMethod}: COD or ONLINE (MoMo); {@code paymentStatus}: PENDING or PAID - the customer's payment history. */
-    public record Summary(UUID id, long number, OrderStatus status, String shopName, int grandTotal, int itemCount,
-            String itemsPreview, Instant placedAt, String paymentMethod, String paymentStatus) {
+    public record Summary(UUID id, long number, OrderStatus status,
+            @Schema(description = "Tên quán; có khi người xem là khách.") String shopName,
+            int grandTotal, int itemCount, String itemsPreview, Instant placedAt, String paymentMethod, String paymentStatus,
+            @Schema(description = "Tên khách; có khi người xem là quán.") String customerName,
+            @Schema(description = "Chỉ khi người xem là quán: hạn quán phải trả lời đơn mới.") Instant responseDeadline,
+            @Schema(description = "Chỉ khi người xem là quán: hạn giao đơn cho khách.") Instant handoverDeadline) {
     }
 
     @Schema(name = "OrderPage")
