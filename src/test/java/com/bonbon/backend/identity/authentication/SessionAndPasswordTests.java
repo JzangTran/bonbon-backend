@@ -148,7 +148,7 @@ class SessionAndPasswordTests {
         verify(emailSender, timeout(5000).atLeastOnce()).send(captor.capture());
         EmailMessage message = captor.getValue();
         assertThat(message.to()).isEqualTo(user.getEmail());
-        assertThat(message.textBody()).contains("/reset-password?token=");
+        assertThat(message.textBody()).contains("/reset-password?token=").contains("&for=customer");
         Matcher m = TOKEN.matcher(message.textBody());
         assertThat(m.find()).isTrue();
         return m.group(1);
