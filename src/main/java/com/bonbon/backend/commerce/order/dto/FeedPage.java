@@ -2,7 +2,7 @@ package com.bonbon.backend.commerce.order.dto;
 
 import java.util.List;
 
-import com.bonbon.backend.marketplace.merchant.ShopCatalog;
+import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -11,5 +11,5 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * shops to look at; none of them can take an order there.
  */
 @Schema(name = "HomeFeedPage")
-public record FeedPage(List<ShopCatalog.FeedCard> items, int page, int size, boolean hasMore, int total, int dealMaxPercent, boolean outOfArea) {
+public record FeedPage(List<ShopCatalogService.FeedCard> items, int page, int size, boolean hasMore, int total, int dealMaxPercent, boolean outOfArea) {
 }

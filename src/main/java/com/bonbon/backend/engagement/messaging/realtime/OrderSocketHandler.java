@@ -12,7 +12,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.marketplace.merchant.ShopOrdering;
+import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,7 +42,7 @@ class OrderSocketHandler extends TextWebSocketHandler {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final JwtDecoder jwtDecoder;
-    private final ShopOrdering shops;
+    private final ShopOrderingService shops;
     private final OrderSocketRegistry registry;
     private final Duration authTimeout;
     private final ScheduledExecutorService timers = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -51,7 +51,7 @@ class OrderSocketHandler extends TextWebSocketHandler {
         return t;
     });
 
-    OrderSocketHandler(JwtDecoder jwtDecoder, ShopOrdering shops, OrderSocketRegistry registry,
+    OrderSocketHandler(JwtDecoder jwtDecoder, ShopOrderingService shops, OrderSocketRegistry registry,
             @Value("${bonbon.realtime.auth-timeout:PT10S}") Duration authTimeout) {
         this.jwtDecoder = jwtDecoder;
         this.shops = shops;

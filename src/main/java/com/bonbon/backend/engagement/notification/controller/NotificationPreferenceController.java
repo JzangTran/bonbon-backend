@@ -5,7 +5,7 @@ import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.notification.dto.PreferenceRequests;
 import com.bonbon.backend.engagement.notification.dto.PreferenceViews;
-import com.bonbon.backend.engagement.notification.service.PreferenceService;
+import com.bonbon.backend.engagement.notification.services.PreferenceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

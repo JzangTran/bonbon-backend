@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.controller;
 
 import com.bonbon.backend.identity.authentication.dto.AccountLinkDtos;
-import com.bonbon.backend.identity.authentication.service.AccountLinkService;
+import com.bonbon.backend.identity.authentication.services.AccountLinkService;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;

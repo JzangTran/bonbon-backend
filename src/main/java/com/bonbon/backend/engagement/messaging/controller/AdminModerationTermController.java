@@ -7,7 +7,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.engagement.messaging.dto.ChatViews;
-import com.bonbon.backend.engagement.messaging.service.MessageModerationService;
+import com.bonbon.backend.engagement.messaging.services.MessageModerationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;

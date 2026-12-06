@@ -8,7 +8,7 @@ import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.developer.dto.DeveloperDtos;
-import com.bonbon.backend.identity.developer.service.DeveloperAccessService;
+import com.bonbon.backend.identity.developer.services.DeveloperAccessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

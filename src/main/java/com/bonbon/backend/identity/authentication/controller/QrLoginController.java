@@ -14,7 +14,7 @@ import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Poll;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Scan;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Started;
 import com.bonbon.backend.identity.authentication.dto.QrLoginDtos.Status;
-import com.bonbon.backend.identity.authentication.service.QrLoginService;
+import com.bonbon.backend.identity.authentication.services.QrLoginService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;

@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.marketplace.category.dto.ModerationRequests;
 import com.bonbon.backend.marketplace.category.dto.ModerationViews;
-import com.bonbon.backend.marketplace.category.service.DishCategoryModerationService;
+import com.bonbon.backend.marketplace.category.services.DishCategoryModerationService;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;

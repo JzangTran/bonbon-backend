@@ -1,5 +1,9 @@
 package com.bonbon.backend.marketplace.merchant.entity;
 
+import com.bonbon.backend.marketplace.merchant.services.ShopRatingService;
+
+import com.bonbon.backend.marketplace.merchant.services.ShopPerformanceStandingService;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -7,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.persistence.ActorType;
-import com.bonbon.backend.marketplace.merchant.ShopCommissionStanding;
+import com.bonbon.backend.marketplace.merchant.services.ShopCommissionStandingService;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -94,18 +98,18 @@ public class Vendor {
     @Column(name = "min_order_value")
     private Integer minOrderValue;
 
-    /** Kept in step with the reviews by {@code ShopRatings}; never written through the entity. */
+    /** Kept in step with the reviews by {@code ShopRatingService}; never written through the entity. */
     @Column(name = "rating_sum", nullable = false, insertable = false, updatable = false)
     private int ratingSum;
 
     @Column(name = "rating_count", nullable = false, insertable = false, updatable = false)
     private int ratingCount;
 
-    /** Set by settlement through {@code ShopCommissionStanding}; never written through the entity. */
+    /** Set by settlement through {@code ShopCommissionStandingService}; never written through the entity. */
     @Column(name = "commission_stage", nullable = false, insertable = false, updatable = false, columnDefinition = "text")
     private String commissionStage = "NONE";
 
-    /** Set by shop performance through {@code ShopPerformanceStanding}; never written through the entity. */
+    /** Set by shop performance through {@code ShopPerformanceStandingService}; never written through the entity. */
     @Column(name = "performance_restricted", nullable = false, insertable = false, updatable = false)
     private boolean performanceRestricted;
 
@@ -337,8 +341,8 @@ public class Vendor {
         return performanceRestricted;
     }
 
-    public ShopCommissionStanding.Stage getCommissionStage() {
-        return ShopCommissionStanding.Stage.valueOf(commissionStage);
+    public ShopCommissionStandingService.Stage getCommissionStage() {
+        return ShopCommissionStandingService.Stage.valueOf(commissionStage);
     }
 
     public boolean isAcceptingOrders() {

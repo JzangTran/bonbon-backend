@@ -6,7 +6,7 @@ import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.commerce.payment.dto.SepayViews;
-import com.bonbon.backend.commerce.payment.service.SepayService;
+import com.bonbon.backend.commerce.payment.services.SepayService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.tags.Tag;

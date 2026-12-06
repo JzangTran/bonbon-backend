@@ -4,7 +4,7 @@ import java.time.Instant;
 
 import com.bonbon.backend.operation.appconfig.dto.AppConfigRequests;
 import com.bonbon.backend.operation.appconfig.dto.AppConfigViews;
-import com.bonbon.backend.operation.appconfig.service.AppConfigService;
+import com.bonbon.backend.operation.appconfig.services.AppConfigService;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;

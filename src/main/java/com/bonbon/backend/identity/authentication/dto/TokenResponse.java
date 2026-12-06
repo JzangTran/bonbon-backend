@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.dto;
 
 import com.bonbon.backend.identity.authentication.Role;
-import com.bonbon.backend.identity.authentication.service.TokenService.TokenPair;
+import com.bonbon.backend.identity.authentication.services.TokenService.TokenPair;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**

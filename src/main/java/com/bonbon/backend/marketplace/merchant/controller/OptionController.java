@@ -5,7 +5,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.dto.OptionGroupsView;
 import com.bonbon.backend.marketplace.merchant.dto.OptionRequests;
-import com.bonbon.backend.marketplace.merchant.service.OptionService;
+import com.bonbon.backend.marketplace.merchant.services.OptionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
