@@ -23,16 +23,16 @@ import com.bonbon.backend.commerce.settlement.events.CommissionStageChanged;
 import com.bonbon.backend.commerce.settlement.events.CommissionStatementIssued;
 import com.bonbon.backend.commerce.settlement.events.CommissionStatementReminder;
 import com.bonbon.backend.commerce.settlement.events.PayoutRecorded;
-import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseDecided;
-import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseEscalated;
+import com.bonbon.backend.commerce.compliance.events.OrderCaseDecided;
+import com.bonbon.backend.commerce.compliance.events.OrderCaseEscalated;
 import com.bonbon.backend.marketplace.merchant.events.ShopClosureChanged;
-import com.bonbon.backend.marketplace.merchantapproval.events.ShopSuspensionChanged;
-import com.bonbon.backend.commerce.merchantperformance.events.NoShowReported;
-import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseOpened;
-import com.bonbon.backend.commerce.merchantperformance.events.OrderCaseReopened;
-import com.bonbon.backend.commerce.merchantperformance.events.MerchantPenaltyDecided;
-import com.bonbon.backend.commerce.merchantperformance.events.MerchantPenaltyIssued;
-import com.bonbon.backend.commerce.merchantperformance.events.MerchantRestrictionChanged;
+import com.bonbon.backend.marketplace.merchant.events.ShopSuspensionChanged;
+import com.bonbon.backend.commerce.compliance.events.NoShowReported;
+import com.bonbon.backend.commerce.compliance.events.OrderCaseOpened;
+import com.bonbon.backend.commerce.compliance.events.OrderCaseReopened;
+import com.bonbon.backend.commerce.compliance.events.MerchantPenaltyDecided;
+import com.bonbon.backend.commerce.compliance.events.MerchantPenaltyIssued;
+import com.bonbon.backend.commerce.compliance.events.MerchantRestrictionChanged;
 import com.bonbon.backend.commerce.payment.events.RefundNeedsDestination;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -321,10 +321,10 @@ public class NotificationService {
         return at == null ? "" : java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).format(at);
     }
 
-    /** The customer has their money back (through MoMo or by bank transfer). */
+    /** The customer has their money back (by bank transfer). */
     @EventListener
     void onRefundCompleted(RefundCompleted e) {
-        String how = "MANUAL".equals(e.mode()) ? "bằng chuyển khoản" : "về ví MoMo";
+        String how = "bằng chuyển khoản";
         raise(e.customerId(), "REFUND_DONE", e.orderId(), e.orderNumber(), "Đã hoàn tiền đơn #" + e.orderNumber(),
                 "Đã hoàn " + e.amount() + " ₫ " + how + ".");
     }

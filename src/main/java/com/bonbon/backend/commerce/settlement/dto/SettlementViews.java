@@ -52,7 +52,8 @@ public final class SettlementViews {
     }
 
     @Schema(name = "SettlementVendor")
-    public record Vendor(UUID vendorId, String name, long balance, long payable, long heldForCases, long owed) {
+    public record Vendor(UUID vendorId, String name, long balance, long payable, long heldForCases, long owed,
+            @Schema(description = "Tiền đơn online chưa hết hạn khiếu nại: Bonbon còn giữ, chưa chi trả được.") long pending) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

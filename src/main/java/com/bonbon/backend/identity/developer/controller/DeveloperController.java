@@ -58,7 +58,7 @@ class DeveloperController {
     @Operation(operationId = "listDeveloperAccessRequests", summary = "Yêu cầu truy cập API", description = "Mặc định các yêu cầu đang chờ, mới nhất trước. `q` tìm theo tên, email hoặc công ty, không phân biệt dấu; `createdFrom` và `createdTo` giữ các yêu cầu gửi trong khoảng ngày đó, theo giờ Việt Nam.")
     @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày bị ngược.")
     @ApiError(status = 400, code = "INVALID_STATUS", when = "`status` không phải PENDING, APPROVED, REJECTED, REVOKED hoặc ALL.")
-    @GetMapping("/api/admin/developer-access-requests")
+    @GetMapping("/api/developer-access-requests")
     @PreAuthorize("hasAuthority('developer-access:decide')")
     DeveloperDtos.Page queue(@RequestParam(required = false) String status, @RequestParam(required = false) String q,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate createdFrom,
@@ -73,7 +73,7 @@ class DeveloperController {
     @ApiError(status = 404, code = "ACCESS_REQUEST_NOT_FOUND", when = "Không có yêu cầu này.")
     @ApiError(status = 409, code = "ACCESS_REQUEST_DECIDED", when = "Yêu cầu đã được xử lý.")
     @ApiError(status = 409, code = "ADMIN_ACCOUNT", when = "Email là tài khoản quản trị.")
-    @PostMapping("/api/admin/developer-access-requests/{id}/approve")
+    @PostMapping("/api/developer-access-requests/{id}/approve")
     @PreAuthorize("hasAuthority('developer-access:decide')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void approve(CurrentPrincipal principal, @PathVariable UUID id) {
@@ -83,7 +83,7 @@ class DeveloperController {
     @Operation(operationId = "rejectDeveloperAccess", summary = "Từ chối yêu cầu truy cập API", description = "Người gửi nhận email kèm lý do.")
     @ApiError(status = 404, code = "ACCESS_REQUEST_NOT_FOUND", when = "Không có yêu cầu này.")
     @ApiError(status = 409, code = "ACCESS_REQUEST_DECIDED", when = "Yêu cầu đã được xử lý.")
-    @PostMapping("/api/admin/developer-access-requests/{id}/reject")
+    @PostMapping("/api/developer-access-requests/{id}/reject")
     @PreAuthorize("hasAuthority('developer-access:decide')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reject(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody DeveloperDtos.Reason request) {
@@ -94,7 +94,7 @@ class DeveloperController {
             description = "Bỏ vai trò lập trình viên và đăng xuất mọi phiên của tài khoản; vai trò khách hoặc người bán vẫn giữ.")
     @ApiError(status = 404, code = "ACCESS_REQUEST_NOT_FOUND", when = "Không có yêu cầu này.")
     @ApiError(status = 409, code = "NOT_APPROVED", when = "Yêu cầu chưa được duyệt.")
-    @PostMapping("/api/admin/developer-access-requests/{id}/revoke")
+    @PostMapping("/api/developer-access-requests/{id}/revoke")
     @PreAuthorize("hasAuthority('developer-access:decide')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void revoke(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody DeveloperDtos.Reason request) {

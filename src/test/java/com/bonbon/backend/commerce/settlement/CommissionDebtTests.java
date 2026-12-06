@@ -148,7 +148,7 @@ class CommissionDebtTests {
         debt.runDaily(clock.instant());
         debt.runDaily(clock.instant());              // a repeated run bills nothing twice
 
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/commission-statements"), null).andExpect(status().isOk())
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/commission-statements"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].kind").value("WEEKLY"))
                 .andExpect(jsonPath("$.items[0].amountDue").value(120_000)).andExpect(jsonPath("$.items[0].unpaid").value(120_000))
                 .andExpect(jsonPath("$.items[0].status").value("OPEN")).andExpect(jsonPath("$.items[0].periodStart").value("2031-03-03"))
@@ -171,7 +171,7 @@ class CommissionDebtTests {
         adjust(-30_000);                              // 70.000 owed at the next close
         clock.set(at("2031-03-18T00:10"));
         debt.runDaily(clock.instant());
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/commission-statements"), null).andExpect(jsonPath("$.items.length()").value(1))
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/commission-statements"), null).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].amountDue").value(70_000)).andExpect(jsonPath("$.items[0].periodStart").value("2031-03-10"));
     }
 
@@ -266,7 +266,7 @@ class CommissionDebtTests {
         clock.set(at("2031-04-16T00:10"));            // 30 days overdue
         debt.runDaily(clock.instant());
         stage("REVIEW");
-        call(admin, get("/api/admin/settlement/overview?status=OWED_BY_SHOP&size=100"), null).andExpect(status().isOk())
+        call(admin, get("/api/settlement/overview?status=OWED_BY_SHOP&size=100"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.shops.items[?(@.vendorId == '" + vendorId + "')].commissionStage").value("REVIEW"));
         assertThat(opensNow()).isFalse();             // never suspended on its own
         assertThat(jdbc.sql("select status from vendors where id = :v").param("v", vendorId).query(String.class).single()).isEqualTo("APPROVED");
@@ -335,18 +335,18 @@ class CommissionDebtTests {
         String id = JsonPath.read(call(seller, get("/api/merchant/settlement/statements"), null).andReturn().getResponse().getContentAsString(), "$.items[0].id");
         stage("OVERDUE");
 
-        call(seller, post("/api/admin/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", "Đợi"))
+        call(seller, post("/api/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", "Đợi"))
                 .andExpect(status().isForbidden());
-        call(admin, post("/api/admin/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-16T00:00").toString(), "reason", "Đợi"))
+        call(admin, post("/api/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-16T00:00").toString(), "reason", "Đợi"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DUE_DATE_INVALID"));
-        call(admin, post("/api/admin/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-05-30T00:00").toString(), "reason", "Đợi"))
+        call(admin, post("/api/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-05-30T00:00").toString(), "reason", "Đợi"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DUE_DATE_TOO_FAR"));
-        call(admin, post("/api/admin/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", " "))
+        call(admin, post("/api/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", " "))
                 .andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/settlement/statements/" + UUID.randomUUID() + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", "Đợi"))
+        call(admin, post("/api/settlement/statements/" + UUID.randomUUID() + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", "Đợi"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("STATEMENT_NOT_FOUND"));
 
-        call(admin, post("/api/admin/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", "Chủ quán nằm viện"))
+        call(admin, post("/api/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-03-30T00:00").toString(), "reason", "Chủ quán nằm viện"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.extended").value(true)).andExpect(jsonPath("$.extensionReason").value("Chủ quán nằm viện"))
                 .andExpect(jsonPath("$.dueAt").value(at("2031-03-30T00:00").toString())).andExpect(jsonPath("$.status").value("OPEN"));
         stage("NONE");                                 // not overdue any more, so the warning is lifted
@@ -355,7 +355,7 @@ class CommissionDebtTests {
         debt.runDaily(clock.instant());
         call(seller, get("/api/merchant/settlement/statements"), null).andExpect(jsonPath("$.standing.overdueSince").value(at("2031-03-30T00:00").toString()));
         collect(100_000);
-        call(admin, post("/api/admin/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-04-10T00:00").toString(), "reason", "Muộn"))
+        call(admin, post("/api/settlement/statements/" + id + "/extend"), Map.of("dueAt", at("2031-04-10T00:00").toString(), "reason", "Muộn"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STATEMENT_PAID"));
     }
 
@@ -366,18 +366,18 @@ class CommissionDebtTests {
         call(customer, get("/api/merchant/settlement/statements"), null).andExpect(status().isForbidden());
         call(admin, get("/api/merchant/settlement/statements"), null).andExpect(status().isForbidden());
         mvc.perform(get("/api/merchant/settlement/statements")).andExpect(status().isUnauthorized());
-        call(seller, get("/api/admin/settlement/vendors/" + vendorId + "/commission-statements"), null).andExpect(status().isForbidden());
+        call(seller, get("/api/settlement/vendors/" + vendorId + "/commission-statements"), null).andExpect(status().isForbidden());
     }
 
     // --- helpers
 
     private void adjust(long amount) throws Exception {
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "ADJUSTMENT", "amount", amount, "note", "Kiểm thử"),
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "ADJUSTMENT", "amount", amount, "note", "Kiểm thử"),
                 "debt-" + System.nanoTime() + keySeq++).andExpect(status().is2xxSuccessful());
     }
 
     private void collect(long amount) throws Exception {
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "COLLECTION", "amount", amount, "reference", "FT" + System.nanoTime()),
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "COLLECTION", "amount", amount, "reference", "FT" + System.nanoTime()),
                 "debt-" + System.nanoTime() + keySeq++).andExpect(status().is2xxSuccessful());
     }
 

@@ -7,8 +7,13 @@ spring:
 
 bonbon:
   payment:
-    # The fake provider is refused in production (PaymentConfig); MoMo credentials come from MOMO_* variables.
-    provider: ${BONBON_PAYMENT_PROVIDER:momo}
+    # Bonbon's receiving account and the SePay webhook key have no defaults in production.
+    bank:
+      name: ${BONBON_BANK_NAME}
+      account-number: ${BONBON_BANK_ACCOUNT_NUMBER}
+      holder-name: ${BONBON_BANK_HOLDER_NAME}
+    sepay:
+      api-key: ${SEPAY_API_KEY}
 
 springdoc:
   # The API reference is served to approved developers only (api-docs:read); see SecurityConfig.

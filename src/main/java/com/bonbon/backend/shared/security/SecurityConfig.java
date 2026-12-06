@@ -55,12 +55,11 @@ class SecurityConfig {
             "/api/auth/**",
             "/api/legal/documents/**",
             "/api/app/config",
-            "/api/admin/auth/**",
             // the developer portal's sign-in (an approved request is the only way in)
             "/api/developer/auth/**"
     };
 
-    /** JSON responses never load anything; the dev-only HTML pages (API reference, fake MoMo checkout) are left alone. */
+    /** JSON responses never load anything; the dev-only HTML pages (API reference, removed MoMo checkout) are left alone. */
     static final String API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
     private static final RequestMatcher JSON_API = request -> {
@@ -88,7 +87,7 @@ class SecurityConfig {
                                 ? (a, c) -> new org.springframework.security.authorization.AuthorizationDecision(true)
                                 : org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority("api-docs:read"))
                         .requestMatchers(HttpMethod.POST, "/api/developer/access-requests").permitAll()
-                        // Reading the category tree is public (browsing filters); writes live under /api/admin.
+                        // Reading the category tree is public (browsing filters); writes need the category permissions.
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/display-categories").permitAll()
                         // Guests browse shops and menus before logging in (browse-vendors-in-area.md).
                         .requestMatchers(HttpMethod.GET, "/api/vendors", "/api/vendors/*/menu", "/api/vendors/*/reviews", "/api/vendors/*/vouchers", "/api/vendors/*/place-info", "/api/feed").permitAll()
@@ -98,12 +97,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/help-articles", "/api/help-articles/*").permitAll()
                         // the help-center chatbot answers guests too (chat-with-chatbot.md); it is rate limited per person or address
                         .requestMatchers(HttpMethod.POST, "/api/help-articles/ask").permitAll()
-                        // MoMo calls this server to server; it carries no token, the signature is the trust (pay-online.md).
-                        // The fake-pay pages exist only outside production (FakePayController).
-                        .requestMatchers(HttpMethod.POST, "/api/payments/momo/ipn").permitAll()
-                        .requestMatchers("/api/payments/fake/**").permitAll()
-                        // SePay reports each shop's incoming transfers; the per-shop API key is the trust (SepayService).
-                        .requestMatchers(HttpMethod.POST, "/api/payments/sepay/*").permitAll()
+                        // SePay reports each transfer into Bonbon's account server to server; it carries no token, the API key is the trust (SepayService).
+                        .requestMatchers(HttpMethod.POST, "/api/payments/sepay").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(permissionsConverter()))

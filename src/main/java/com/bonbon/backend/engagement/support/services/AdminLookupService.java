@@ -14,7 +14,7 @@ import com.bonbon.backend.commerce.order.services.AdminOrdersService;
 import com.bonbon.backend.commerce.order.services.AdminOrdersService.AdminOrder;
 import com.bonbon.backend.commerce.order.services.AdminOrdersService.AdminOrderLine;
 import com.bonbon.backend.commerce.payment.services.PaymentLookupService;
-import com.bonbon.backend.commerce.merchantperformance.services.OrderCaseLookupService;
+import com.bonbon.backend.commerce.compliance.services.OrderCaseLookupService;
 import com.bonbon.backend.engagement.support.dto.LookupRequests;
 import com.bonbon.backend.engagement.support.dto.LookupViews;
 import org.springframework.http.HttpStatus;

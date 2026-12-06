@@ -1,0 +1,32 @@
+package com.bonbon.backend.commerce.order.controller;
+
+import java.util.List;
+
+import com.bonbon.backend.commerce.order.dto.OrderViews;
+import com.bonbon.backend.commerce.order.services.ShopOrdersService;
+
+/** A shop reads orders through the same shapes a customer does: the shop's own view, laid into {@link OrderViews}. */
+final class OrderViewMapper {
+
+    private OrderViewMapper() {
+    }
+
+    static OrderViews.Page of(ShopOrdersService.ShopOrderPage page) {
+        List<OrderViews.Summary> items = page.items().stream().map(s -> new OrderViews.Summary(s.id(), s.number(), s.status(), null,
+                s.grandTotal(), s.itemCount(), s.itemsPreview(), s.placedAt(), null, null, s.customerName(), s.responseDeadline(),
+                s.handoverDeadline())).toList();
+        return new OrderViews.Page(items, page.page(), page.size(), page.total());
+    }
+
+    static OrderViews.Detail of(ShopOrdersService.ShopOrderDetail d) {
+        List<OrderViews.Line> lines = d.items().stream().map(l -> new OrderViews.Line(null, l.menuItemId(), l.name(), l.quantity(),
+                l.unitPrice(), l.lineTotal(), l.note(),
+                l.options().stream().map(o -> new OrderViews.Option(o.group(), o.name(), o.priceDelta())).toList())).toList();
+        List<OrderViews.Step> timeline = d.timeline().stream().map(s -> new OrderViews.Step(s.from(), s.to(), s.by(), s.reason(), s.at())).toList();
+        ShopOrdersService.Totals t = d.totals();
+        return new OrderViews.Detail(d.id(), d.number(), d.status(), d.paymentMethod(), d.paymentStatus(), null,
+                new OrderViews.Delivery(d.customerName(), d.customerPhone(), d.deliveryAddress(), d.note()), lines,
+                new OrderViews.Totals(t.itemsTotal(), t.discount(), t.deliveryFee(), t.grandTotal()), d.placedAt(), timeline, null, null, null,
+                d.responseDeadline(), d.handoverDeadline(), d.contactMasked());
+    }
+}
