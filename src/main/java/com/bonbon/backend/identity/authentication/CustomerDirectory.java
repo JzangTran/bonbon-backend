@@ -9,8 +9,8 @@ import java.util.UUID;
 /** Finding accounts by an exact identifier, for the administrators' lookup. Never exposes secrets or tokens. */
 public interface CustomerDirectory {
 
-    /** Email compared case-insensitively. */
-    Optional<Account> byEmail(String email);
+    /** Email compared case-insensitively; one email may hold a customer, a seller and other accounts. */
+    List<Account> byEmail(String email);
 
     /** Phones are not unique (they are not verified), so this can return several; at most {@code limit}. */
     List<Account> byPhone(String phone, int limit);

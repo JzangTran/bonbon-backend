@@ -35,7 +35,7 @@ class RegisterInputTests {
             DK-16 | ''               | 1234         | 9             |          | email+name+password+role
             """)
     void register(String id, String email, String password, String name, Role role, String expected) {
-        var request = new RegisterRequest(expand(email), expand(password), expand(name), role, Set.of(UUID.randomUUID()), false, null, null);
+        var request = new RegisterRequest(expand(email), expand(password), expand(name), role, Set.of(UUID.randomUUID()), false, null);
         assertThat(verdict(request)).as(id).isEqualTo(expected);
     }
 }

@@ -81,7 +81,7 @@ public class DeveloperAccessService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "CAPTCHA_REQUIRED", "Vui lòng xác nhận bạn không phải robot.");
         }
         String email = r.email().strip().toLowerCase();
-        if (users.findByEmail(email).filter(u -> u.hasRole(Role.DEVELOPER)).isPresent()) {
+        if (users.findAllByEmail(email).stream().anyMatch(u -> u.hasRole(Role.DEVELOPER))) {
             throw BusinessException.conflict("ALREADY_DEVELOPER", "Email này đã được cấp quyền. Hãy đăng nhập trang dành cho lập trình viên.");
         }
         UUID id = UUID.randomUUID();
@@ -118,7 +118,7 @@ public class DeveloperAccessService {
         String where = s.equals("ALL") ? "" : " where r.status = '" + s + "'";
         long total = jdbc.sql("select count(*) from identity.developer_access_requests r" + where).query(Long.class).single();
         List<DeveloperDtos.AdminView> items = jdbc.sql("""
-                select r.*, r.status = 'PENDING' and exists (select 1 from identity.users u where lower(u.email) = r.email) as existing
+                select r.*, r.status = 'PENDING' and exists (select 1 from identity.users u where lower(u.email) = r.email and u.account_type = 'DEVELOPER') as existing
                 from identity.developer_access_requests r""" + where + " order by r.created_at desc limit :limit offset :offset")
                 .param("limit", size).param("offset", (long) page * size)
                 .query((rs, n) -> new DeveloperDtos.AdminView(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("email"),
@@ -132,13 +132,11 @@ public class DeveloperAccessService {
     @Transactional
     public void approve(UUID adminId, UUID id) {
         Row r = pending(id);
-        User user = users.findByEmail(r.email()).orElse(null);
+        // a developer account of its own, with its own password, beside any customer or seller account of the email
+        User user = users.findByEmailAndType(r.email(), Role.DEVELOPER).orElse(null);
         boolean created = user == null;
-        if (user != null && user.hasRole(Role.ADMIN)) {
-            throw BusinessException.conflict("ADMIN_ACCOUNT", "Tài khoản quản trị không nhận thêm vai trò khác. Hãy dùng email khác.");
-        }
         if (created) {
-            user = new User(r.email(), null, r.name());
+            user = new User(r.email(), null, r.name(), Role.DEVELOPER);
             user.markEmailVerified(); // the set-password link proves the address
         }
         user.addRole(Role.DEVELOPER);

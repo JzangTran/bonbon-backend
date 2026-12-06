@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 public interface UserAuthProviderRepository extends JpaRepository<UserAuthProvider, UserAuthProvider.Key> {
 
     @Query("select p from UserAuthProvider p where p.key.provider = :provider and p.providerId = :providerId")
-    Optional<UserAuthProvider> findByProviderIdentity(@Param("provider") AuthProvider provider,
+    java.util.List<UserAuthProvider> findByProviderIdentity(@Param("provider") AuthProvider provider,
             @Param("providerId") String providerId);
 
     @Query("select count(p) > 0 from UserAuthProvider p where p.key.userId = :userId and p.key.provider = :provider")

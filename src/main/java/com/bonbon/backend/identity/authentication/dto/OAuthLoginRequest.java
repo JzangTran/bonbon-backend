@@ -10,8 +10,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * {@code token} is the provider ID token. {@code role} with {@code acceptedDocumentIds} creates the
- * identity on first sign-in, or adds that role to an existing one. {@code password} (and
+ * {@code token} is the provider ID token. {@code role} names the customer or the seller account to sign in to; with
+ * {@code acceptedDocumentIds} it creates that account when the email has none of that role. {@code password} (and
  * {@code captchaToken} when asked) proves ownership of an existing email/password account to link to.
  */
 public record OAuthLoginRequest(

@@ -49,8 +49,10 @@ public class QrLoginService {
     private final RateLimiter rateLimiter;
     private final UserRepository users;
     private final LoginService login;
+    private final AccountLinkStore links;
 
-    QrLoginService(StringRedisTemplate redis, RateLimiter rateLimiter, UserRepository users, LoginService login) {
+    QrLoginService(StringRedisTemplate redis, RateLimiter rateLimiter, UserRepository users, LoginService login, AccountLinkStore links) {
+        this.links = links;
         this.redis = redis;
         this.rateLimiter = rateLimiter;
         this.users = users;
@@ -122,7 +124,7 @@ public class QrLoginService {
             throw expired();
         }
         User user = seller(UUID.fromString(s.get(F_USER)));
-        return login.complete(user, Role.SELLER, Instant.now());
+        return login.complete(user, Instant.now());
     }
 
     private void answer(UUID userId, String sessionId, State answer) {
@@ -131,11 +133,8 @@ public class QrLoginService {
         if (State.valueOf(s.get(F_STATE)) != State.SCANNED) {
             throw expired();
         }
-        if (!userId.toString().equals(s.get(F_USER))) {
+        if (!seller(userId).getId().toString().equals(s.get(F_USER))) {
             throw new BusinessException(HttpStatus.CONFLICT, "QR_ALREADY_SCANNED", "Mã này đã được quét bằng tài khoản khác.");
-        }
-        if (answer == State.CONFIRMED) {
-            seller(userId); // the role could have been removed between the scan and the answer
         }
         redis.opsForHash().put(key, F_STATE, answer.name());
     }
@@ -143,11 +142,13 @@ public class QrLoginService {
     private User seller(UUID userId) {
         User user = users.findById(userId).orElseThrow(() ->
                 new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Vui lòng đăng nhập."));
-        if (!user.hasRole(Role.SELLER)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "NO_SELLER_ACCESS",
-                    "Tài khoản này không có quyền bán hàng nên không đăng nhập được trang quản lý quán.");
+        if (user.getAccountType() == Role.SELLER) {
+            return user;
         }
-        return user;
+        // scanned from the customer account: the web signs in to the seller account linked to it
+        return links.linkedUser(userId).filter(u -> u.getAccountType() == Role.SELLER).orElseThrow(() ->
+                new BusinessException(HttpStatus.FORBIDDEN, "NO_SELLER_ACCESS",
+                        "Tài khoản này không có quyền bán hàng nên không đăng nhập được trang quản lý quán."));
     }
 
     private Optional<Map<String, String>> owned(String sessionId, String pollToken) {

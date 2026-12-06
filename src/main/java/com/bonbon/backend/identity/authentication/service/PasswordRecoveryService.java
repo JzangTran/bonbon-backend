@@ -46,7 +46,10 @@ public class PasswordRecoveryService {
         this.events = events;
     }
 
-    /** Same answer whether or not the email exists; sends only for an account that has a password. */
+    /**
+     * Same answer whether or not the email exists. Each account of the email that has a password gets its own link, named after
+     * the account, since the customer and the seller account keep passwords of their own.
+     */
     @Transactional
     public void requestReset(String email, String ip) {
         if (!rateLimiter.tryAcquire("forgot_count:ip:" + ip, 5, Duration.ofHours(1))) {
@@ -54,10 +57,10 @@ public class PasswordRecoveryService {
                     "Bạn thao tác quá nhanh, vui lòng thử lại sau.");
         }
         String normalized = email.trim().toLowerCase(Locale.ROOT);
-        users.findByEmail(normalized)
-                .filter(User::hasPassword)
-                .filter(u -> rateLimiter.tryAcquire("forgot:email:min:" + normalized, 1, Duration.ofSeconds(60)))
-                .ifPresent(u -> issueLink(u, Purpose.RESET, RESET_TTL));
+        java.util.List<User> accounts = users.findAllByEmail(normalized).stream().filter(User::hasPassword).toList();
+        if (!accounts.isEmpty() && rateLimiter.tryAcquire("forgot:email:min:" + normalized, 1, Duration.ofSeconds(60))) {
+            accounts.forEach(u -> issueLink(u, Purpose.RESET, RESET_TTL));
+        }
     }
 
     @Transactional
@@ -80,7 +83,8 @@ public class PasswordRecoveryService {
         resetTokens.deleteAllForUser(user.getId());
         String raw = SecureTokens.newRawToken();
         resetTokens.save(new PasswordResetToken(user.getId(), purpose, SecureTokens.hash(raw), Instant.now().plus(ttl)));
-        events.publishEvent(new PasswordLinkRequested(user.getEmail(), user.getName(), raw, purpose == Purpose.INITIAL_PASSWORD));
+        events.publishEvent(new PasswordLinkRequested(user.getEmail(), user.getName(), raw, purpose == Purpose.INITIAL_PASSWORD,
+                AuthEmails.accountName(user)));
     }
 
     private void setPasswordFromLink(String rawToken, String newPassword, Purpose purpose) {

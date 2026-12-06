@@ -79,7 +79,7 @@ class PushDispatcher {
         tx.executeWithoutResult(status -> {
             notifications.markDelivered(reached, Instant.now());
             for (String token : dead) {
-                devices.findByKindAndToken("EXPO", token).ifPresent(d -> d.mark(PushDevice.Status.INVALID));
+                devices.findByKindAndToken("EXPO", token).forEach(d -> d.mark(PushDevice.Status.INVALID));
             }
         });
     }
@@ -92,7 +92,7 @@ class PushDispatcher {
         }
         List<String> dead = gateway.send(active.stream().map(d -> new PushGateway.PushMessage(d.getToken(), title, body, data)).toList());
         if (!dead.isEmpty()) {
-            tx.executeWithoutResult(status -> dead.forEach(token -> devices.findByKindAndToken("EXPO", token).ifPresent(d -> d.mark(PushDevice.Status.INVALID))));
+            tx.executeWithoutResult(status -> dead.forEach(token -> devices.findByKindAndToken("EXPO", token).forEach(d -> d.mark(PushDevice.Status.INVALID))));
         }
     }
 }

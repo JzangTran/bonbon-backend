@@ -155,9 +155,10 @@ class PlatformStatisticsTests {
         newUser("customer", Role.CUSTOMER);
         newUser("customer", Role.CUSTOMER);
         newUser("seller", Role.SELLER);
+        // one person with a customer and a seller account counts once on each side
         UUID both = newUser("both", Role.CUSTOMER);
-        User u = users.findById(both).orElseThrow();
-        u.addRole(Role.SELLER);
+        User u = new User(users.findById(both).orElseThrow().getEmail(), null, "both", Role.SELLER);
+        u.markEmailVerified();
         users.saveAndFlush(u);
         long[] after = growth();
         assertThat(after[0] - before[0]).isEqualTo(3);

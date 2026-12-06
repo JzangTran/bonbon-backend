@@ -27,6 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -70,7 +72,6 @@ class LoginTests {
         String email = user("an", true, Role.CUSTOMER);
         login(email, PASSWORD, null)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.needsRoleSelection").value(false))
                 .andExpect(jsonPath("$.tokens.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.tokens.refreshToken").isNotEmpty())
                 .andExpect(jsonPath("$.user.activeRole").value("CUSTOMER"))
@@ -110,53 +111,90 @@ class LoginTests {
     }
 
     @Test
-    void dualRoleIdentityChoosesARoleWithASingleUseToken() throws Exception {
-        String email = user("em", true, Role.CUSTOMER, Role.SELLER);
-        String body = login(email, PASSWORD, null)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.needsRoleSelection").value(true))
-                .andExpect(jsonPath("$.tokens").doesNotExist())
-                .andReturn().getResponse().getContentAsString();
-        String roleToken = JsonPath.read(body, "$.roleToken");
+    void oneEmailSignsInToTheAccountOfTheRoleAskedWithThatAccountsPassword() throws Exception {
+        String email = "em-" + System.nanoTime() + "@example.com";
+        account(email, Role.CUSTOMER, PASSWORD);
+        account(email, Role.SELLER, "Quan-Em-2027");
 
-        mvc.perform(json(post("/api/auth/select-role"), "{\"role\":\"SELLER\",\"roleToken\":\"" + roleToken + "\"}"))
-                .andExpect(status().isOk())
+        login(email, "Quan-Em-2027", null, "SELLER").andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.activeRole").value("SELLER"))
-                .andExpect(jsonPath("$.user.availableRoles.length()").value(2));
-
-        mvc.perform(json(post("/api/auth/select-role"), "{\"role\":\"SELLER\",\"roleToken\":\"" + roleToken + "\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_ROLE_TOKEN"));
+                .andExpect(jsonPath("$.user.availableRoles.length()").value(1));
+        login(email, PASSWORD, null, "SELLER").andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        // without a role the password decides which account opens
+        login(email, PASSWORD, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.activeRole").value("CUSTOMER"));
+        login(email, "Quan-Em-2027", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.activeRole").value("SELLER"));
+        login(email, PASSWORD, null, "ADMIN").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ROLE"));
     }
 
     @Test
-    void switchRoleIssuesTokensForTheOtherRoleKeepingAuthTime() throws Exception {
-        String email = user("giang", true, Role.CUSTOMER, Role.SELLER);
-        String roleToken = JsonPath.read(login(email, PASSWORD, null).andReturn().getResponse().getContentAsString(), "$.roleToken");
-        String customerAccess = JsonPath.read(mvc.perform(json(post("/api/auth/select-role"),
-                "{\"role\":\"CUSTOMER\",\"roleToken\":\"" + roleToken + "\"}")).andReturn().getResponse().getContentAsString(),
+    void aPasswordOpeningBothAccountsNeedsTheRole() throws Exception {
+        String email = "phuong-" + System.nanoTime() + "@example.com";
+        account(email, Role.CUSTOMER, PASSWORD);
+        account(email, Role.SELLER, PASSWORD);
+        login(email, PASSWORD, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROLE_REQUIRED"))
+                .andExpect(jsonPath("$.roles.length()").value(2));
+        login(email, PASSWORD, null, "CUSTOMER").andExpect(status().isOk());
+    }
+
+    @Test
+    void linkedAccountsSwitchWithoutSigningInAgainKeepingAuthTime() throws Exception {
+        String email = "giang-" + System.nanoTime() + "@example.com";
+        account(email, Role.CUSTOMER, PASSWORD);
+        account(email, Role.SELLER, "Quan-Giang-2027");
+        String customerAccess = JsonPath.read(login(email, PASSWORD, null, "CUSTOMER").andReturn().getResponse().getContentAsString(),
                 "$.tokens.accessToken");
+
+        mvc.perform(json(post("/api/auth/switch-role"), "{\"role\":\"SELLER\"}").header("Authorization", "Bearer " + customerAccess))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_LINKED"));
+        mvc.perform(json(get("/api/auth/link"), "").header("Authorization", "Bearer " + customerAccess))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.linked").value(false))
+                .andExpect(jsonPath("$.otherRole").value("SELLER"))
+                .andExpect(jsonPath("$.otherAccountExists").value(true));
+        // the other account's own password proves it; the customer password does not
+        mvc.perform(json(post("/api/auth/link"), "{\"password\":\"" + PASSWORD + "\"}").header("Authorization", "Bearer " + customerAccess))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(json(post("/api/auth/link"), "{\"password\":\"Quan-Giang-2027\"}").header("Authorization", "Bearer " + customerAccess))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.linked").value(true));
 
         String body = mvc.perform(json(post("/api/auth/switch-role"), "{\"role\":\"SELLER\"}")
                         .header("Authorization", "Bearer " + customerAccess))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.activeRole").value("SELLER"))
+                .andExpect(jsonPath("$.user.availableRoles.length()").value(2))
                 .andReturn().getResponse().getContentAsString();
         String sellerAccess = JsonPath.read(body, "$.tokens.accessToken");
+        assertThat(decoder.decode(sellerAccess).getSubject()).isNotEqualTo(decoder.decode(customerAccess).getSubject());
 
         Object before = decoder.decode(customerAccess).getClaims().get(CurrentPrincipal.CLAIM_AUTH_TIME);
         Object after = decoder.decode(sellerAccess).getClaims().get(CurrentPrincipal.CLAIM_AUTH_TIME);
         assertThat(after).isEqualTo(before);
-        assertThat(decoder.decode(sellerAccess).getClaimAsStringList(CurrentPrincipal.CLAIM_PERMISSIONS)).contains("order:write");
+
+        // either side may unlink; switching then needs a sign-in again
+        mvc.perform(json(delete("/api/auth/link"), "").header("Authorization", "Bearer " + sellerAccess))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.linked").value(false));
+        mvc.perform(json(post("/api/auth/switch-role"), "{\"role\":\"CUSTOMER\"}").header("Authorization", "Bearer " + sellerAccess))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void switchingToARoleNotHeldIsRefused() throws Exception {
+    void switchingWithoutAnAccountIsRefused() throws Exception {
         String email = user("hoa", true, Role.CUSTOMER);
         String access = JsonPath.read(login(email, PASSWORD, null).andReturn().getResponse().getContentAsString(), "$.tokens.accessToken");
         mvc.perform(json(post("/api/auth/switch-role"), "{\"role\":\"SELLER\"}").header("Authorization", "Bearer " + access))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("ROLE_NOT_HELD"));
+                .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_LINKED"));
+        mvc.perform(json(post("/api/auth/link"), "{\"password\":\"x\"}").header("Authorization", "Bearer " + access))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("OTHER_ACCOUNT_NOT_FOUND"));
         mvc.perform(json(post("/api/auth/switch-role"), "{\"role\":\"SELLER\"}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -169,9 +207,20 @@ class LoginTests {
     }
 
     private ResultActions login(String email, String password, String captchaToken) throws Exception {
+        return login(email, password, captchaToken, null);
+    }
+
+    private ResultActions login(String email, String password, String captchaToken, String role) throws Exception {
         String captchaJson = captchaToken == null ? "" : ",\"captchaToken\":\"" + captchaToken + "\"";
+        String roleJson = role == null ? "" : ",\"role\":\"" + role + "\"";
         return mvc.perform(json(post("/api/auth/login"),
-                "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"" + captchaJson + "}"));
+                "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"" + captchaJson + roleJson + "}"));
+    }
+
+    private void account(String email, Role role, String password) {
+        User user = new User(email, passwords.encode(password), "Giang", role);
+        user.markEmailVerified();
+        users.saveAndFlush(user);
     }
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder builder, String body) {

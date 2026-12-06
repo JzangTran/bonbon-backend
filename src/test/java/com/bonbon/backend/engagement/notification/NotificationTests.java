@@ -187,8 +187,8 @@ class NotificationTests {
     @Test
     void aTokenMovesToTheLatestUserAndOthersCannotRevokeIt() throws Exception {
         registerDevice(customer, customerToken);
-        registerDevice(seller, customerToken); // same phone, another account logs in
-        assertThat(jdbc.sql("select user_id from push_devices where token = :t").param("t", customerToken).query(UUID.class).single()).isEqualTo(sellerId);
+        registerDevice(seller, customerToken); // same phone, another (unlinked) account logs in
+        assertThat(jdbc.sql("select user_id from push_devices where token = :t and status = 'ACTIVE'").param("t", customerToken).query(UUID.class).single()).isEqualTo(sellerId);
         call(customer, post("/api/push-devices/revoke"), Map.of("token", customerToken)).andExpect(status().isNoContent());
         assertThat(deviceStatus(customerToken)).isEqualTo("ACTIVE"); // not the previous owner's to revoke
         call(customer, post("/api/push-devices"), Map.of("token", "not-a-token", "platform", "ANDROID")).andExpect(status().isBadRequest());
@@ -219,7 +219,7 @@ class NotificationTests {
     // --- helpers
 
     private String deviceStatus(String token) {
-        return jdbc.sql("select status from push_devices where token = :t").param("t", token).query(String.class).single();
+        return jdbc.sql("select status from push_devices where token = :t order by last_seen_at desc limit 1").param("t", token).query(String.class).single();
     }
 
     private List<PushGateway.PushMessage> sentTo(String token) {
