@@ -16,7 +16,8 @@ class AuthEmails {
     record VerificationEmailRequested(String email, String name, String rawToken, String account) {
     }
 
-    record PasswordLinkRequested(String email, String name, String rawToken, boolean initialPassword, String account) {
+    /** {@code role}: the account the link is for (CUSTOMER, SELLER, ADMIN, DEVELOPER), so the page sends the person to the right sign-in. */
+    record PasswordLinkRequested(String email, String name, String rawToken, boolean initialPassword, String account, String role) {
     }
 
     private final EmailSender sender;
@@ -41,7 +42,7 @@ class AuthEmails {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onPasswordLinkRequested(PasswordLinkRequested event) {
         String path = event.initialPassword() ? "/set-password" : "/reset-password";
-        String link = link(path, event.rawToken());
+        String link = UriComponentsBuilder.fromUriString(link(path, event.rawToken())).queryParam("for", event.role().toLowerCase(java.util.Locale.ROOT)).toUriString();
         String subject = (event.initialPassword() ? "Đặt mật khẩu " : "Đặt lại mật khẩu ") + event.account() + " bonbon";
         String validity = event.initialPassword() ? "24 giờ" : "1 giờ";
         sender.send(new EmailMessage(event.email(), subject,

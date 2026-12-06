@@ -84,7 +84,7 @@ public class PasswordRecoveryService {
         String raw = SecureTokens.newRawToken();
         resetTokens.save(new PasswordResetToken(user.getId(), purpose, SecureTokens.hash(raw), Instant.now().plus(ttl)));
         events.publishEvent(new PasswordLinkRequested(user.getEmail(), user.getName(), raw, purpose == Purpose.INITIAL_PASSWORD,
-                AuthEmails.accountName(user)));
+                AuthEmails.accountName(user), user.getAccountType().name()));
     }
 
     private void setPasswordFromLink(String rawToken, String newPassword, Purpose purpose) {
