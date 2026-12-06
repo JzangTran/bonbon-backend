@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = ApiTags.ADMIN_SHOP_REVIEW, description = "Duyệt hồ sơ mở cửa hàng và đặt bán kính giao tối đa của nền tảng.")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api")
 class ShopReviewController {
 
     private final ShopReviewService reviews;
@@ -41,7 +41,7 @@ class ShopReviewController {
     @ApiError(status = 400, code = "INVALID_FILTER", when = "`businessType` hoặc `sort` không thuộc các giá trị cho phép.")
     @ApiError(status = 400, code = "INVALID_RANGE", when = "Khoảng ngày bị ngược.")
     @ApiError(status = 400, code = "STATUS_FILTER_INVALID", when = "`status` không thuộc các giá trị cho phép.")
-    @GetMapping("/merchant-approval/requests")
+    @GetMapping("/merchant-approvals")
     @PreAuthorize("hasAuthority('merchant-approval:read')")
     List<ReviewDtos.QueueRow> queue(@RequestParam(required = false) String status, @RequestParam(required = false) String q, @ParameterObject ReviewDtos.QueueFilter filter) {
         return reviews.queue(status, q, filter);
@@ -50,7 +50,7 @@ class ShopReviewController {
     /** Shop, shipping, tax and the masked payout account, with earlier decisions; no identity documents. */
     @Operation(operationId = "getShopApplication", summary = "Xem hồ sơ", description = "Thông tin quán, giao hàng, thuế, tài khoản nhận tiền (dạng che) và các quyết định trước. Không gồm giấy tờ định danh.")
     @ApiError(status = 404, code = "SHOP_APPLICATION_NOT_FOUND", when = "Không có hồ sơ đã gửi với id này.")
-    @GetMapping("/merchant-approval/requests/{vendorId}")
+    @GetMapping("/merchant-approvals/{vendorId}")
     @PreAuthorize("hasAuthority('merchant-approval:read')")
     ReviewDtos.Application application(@PathVariable UUID vendorId) {
         return reviews.application(vendorId);
@@ -59,7 +59,7 @@ class ShopReviewController {
     /** Separate permission, and every call is audit-logged. Photo URLs expire after 5 minutes. */
     @Operation(operationId = "getShopIdentityDocuments", summary = "Xem giấy tờ định danh", description = "Quyền riêng, mỗi lần xem đều được ghi nhật ký. Liên kết ảnh hết hạn sau 5 phút.")
     @ApiError(status = 404, code = "SHOP_APPLICATION_NOT_FOUND", when = "Không có hồ sơ đã gửi với id này.")
-    @GetMapping("/merchant-approval/requests/{vendorId}/identity")
+    @GetMapping("/merchant-approvals/{vendorId}/identity")
     @PreAuthorize("hasAuthority('merchant-approval:read-identity')")
     ShopApplicationsService.IdentityDocuments identity(CurrentPrincipal principal, @PathVariable UUID vendorId, HttpServletRequest http) {
         return reviews.identity(principal, vendorId, ClientContext.from(http).ip());
@@ -68,7 +68,7 @@ class ShopReviewController {
     @Operation(operationId = "approveShop", summary = "Duyệt cửa hàng", description = "Quán được mở bán; chủ quán nhận email.")
     @ApiError(status = 404, code = "SHOP_NOT_FOUND", when = "Không có quán với id này.")
     @ApiError(status = 409, code = "SHOP_NOT_PENDING", when = "Hồ sơ không ở trạng thái chờ duyệt.")
-    @PostMapping("/merchant-approval/requests/{vendorId}/approve")
+    @PostMapping("/merchant-approvals/{vendorId}/approve")
     @PreAuthorize("hasAuthority('merchant-approval:decide')")
     ShopApplicationsService.Decided approve(CurrentPrincipal principal, @PathVariable UUID vendorId) {
         return reviews.approve(principal, vendorId);
@@ -77,7 +77,7 @@ class ShopReviewController {
     @Operation(operationId = "rejectShop", summary = "Từ chối hồ sơ", description = "Cần lý do; chủ quán nhận email, sửa và gửi lại được.")
     @ApiError(status = 404, code = "SHOP_NOT_FOUND", when = "Không có quán với id này.")
     @ApiError(status = 409, code = "SHOP_NOT_PENDING", when = "Hồ sơ không ở trạng thái chờ duyệt.")
-    @PostMapping("/merchant-approval/requests/{vendorId}/reject")
+    @PostMapping("/merchant-approvals/{vendorId}/reject")
     @PreAuthorize("hasAuthority('merchant-approval:decide')")
     ShopApplicationsService.Decided reject(CurrentPrincipal principal, @PathVariable UUID vendorId,
             @Valid @RequestBody ReviewDtos.RejectRequest request) {

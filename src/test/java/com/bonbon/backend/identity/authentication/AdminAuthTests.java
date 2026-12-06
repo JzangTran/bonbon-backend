@@ -81,9 +81,9 @@ class AdminAuthTests {
     @Test
     void adminSignsInWithTheAdminPermissionBundle() throws Exception {
         String body = adminLogin(adminEmail, PASSWORD).andExpect(status().isOk())
-                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.user.activeRole").value("ADMIN"))
                 .andReturn().getResponse().getContentAsString();
-        String access = JsonPath.read(body, "$.accessToken");
+        String access = JsonPath.read(body, "$.tokens.accessToken");
         assertThat(decoder.decode(access).getClaimAsStringList(CurrentPrincipal.CLAIM_PERMISSIONS))
                 .contains("admin:write", "merchant-approval:decide", "refund:process");
     }
@@ -140,9 +140,9 @@ class AdminAuthTests {
     @Test
     void adminLogoutRevokesTheSession() throws Exception {
         String body = adminLogin(adminEmail, PASSWORD).andReturn().getResponse().getContentAsString();
-        String access = JsonPath.read(body, "$.accessToken");
-        String refresh = JsonPath.read(body, "$.refreshToken");
-        mvc.perform(json(post("/api/admin/auth/logout"), "{\"refreshToken\":\"" + refresh + "\"}").header("Authorization", "Bearer " + access))
+        String access = JsonPath.read(body, "$.tokens.accessToken");
+        String refresh = JsonPath.read(body, "$.tokens.refreshToken");
+        mvc.perform(json(post("/api/auth/logout"), "{\"refreshToken\":\"" + refresh + "\"}").header("Authorization", "Bearer " + access))
                 .andExpect(status().isNoContent());
         createAdmin(access, "sau-dang-xuat-" + System.nanoTime() + "@example.com").andExpect(status().isUnauthorized());
     }
@@ -155,15 +155,15 @@ class AdminAuthTests {
     }
 
     private String adminAccess() throws Exception {
-        return JsonPath.read(adminLogin(adminEmail, PASSWORD).andReturn().getResponse().getContentAsString(), "$.accessToken");
+        return JsonPath.read(adminLogin(adminEmail, PASSWORD).andReturn().getResponse().getContentAsString(), "$.tokens.accessToken");
     }
 
     private ResultActions adminLogin(String email, String password) throws Exception {
-        return mvc.perform(json(post("/api/admin/auth/login"), "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"));
+        return mvc.perform(json(post("/api/auth/login"), "{\"email\":\"" + email + "\",\"password\":\"" + password + "\",\"role\":\"ADMIN\"}"));
     }
 
     private ResultActions createAdmin(String access, String email) throws Exception {
-        MockHttpServletRequestBuilder req = json(post("/api/admin/manage/admins"), "{\"email\":\"" + email + "\",\"name\":\"Quản trị Hai\"}");
+        MockHttpServletRequestBuilder req = json(post("/api/accounts"), "{\"email\":\"" + email + "\",\"name\":\"Quản trị Hai\",\"role\":\"ADMIN\"}");
         if (access != null) {
             req = req.header("Authorization", "Bearer " + access);
         }

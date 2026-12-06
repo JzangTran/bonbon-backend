@@ -123,12 +123,12 @@ class ShopClosureTests {
         call(customer, get("/api/merchant/closure"), null).andExpect(status().isForbidden());
 
         // The administrators see what stands in the way, and closing by hand is refused until it is clear.
-        String listed = call(admin, get("/api/admin/merchants/closing"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String listed = call(admin, get("/api/merchants/closing"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         List<Map<String, Object>> mine = JsonPath.read(listed, "$.items[?(@.vendorId=='" + vendorId + "')]");
         assertThat(mine).hasSize(1);
         assertThat(mine.get(0)).containsEntry("reason", "RELOCATING");
         assertThat(((Map<?, ?>) mine.get(0).get("blockers")).get("ordersInProgress")).isEqualTo(1);
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLOSURE_BLOCKED"))
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLOSURE_BLOCKED"))
                 .andExpect(jsonPath("$.blockers.ordersInProgress").value(1)).andExpect(jsonPath("$.blockers.ready").value(false));
         closures.finishReady();
         assertThat(jdbc.sql("select status from vendors where id = :v").param("v", vendorId).query(String.class).single()).isEqualTo("CLOSING");
@@ -137,21 +137,21 @@ class ShopClosureTests {
         for (String to : List.of("PREPARING", "OUT_FOR_DELIVERY", "DELIVERED")) {
             call(seller, post("/api/merchant/orders/" + inProgress + "/status"), Map.of("to", to)).andExpect(status().isOk());
         }
-        long balance = ((Number) JsonPath.read(call(admin, get("/api/admin/settlement/vendors/" + vendorId), null).andReturn().getResponse().getContentAsString(), "$.balance")).longValue();
+        long balance = ((Number) JsonPath.read(call(admin, get("/api/settlement/vendors/" + vendorId), null).andReturn().getResponse().getContentAsString(), "$.balance")).longValue();
         assertThat(balance).isNotZero();
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.blockers.ordersInProgress").value(0))
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.blockers.ordersInProgress").value(0))
                 .andExpect(jsonPath("$.blockers.balance").value(balance));
 
         // An administrator clears the ledger: the platform's decision, with a reason.
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "ADJUSTMENT", "amount", -balance, "note", "Xoá khoản còn lại khi quán đóng cửa"), "close-" + System.nanoTime()).andExpect(status().isCreated());
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "ADJUSTMENT", "amount", -balance, "note", "Xoá khoản còn lại khi quán đóng cửa"), "close-" + System.nanoTime()).andExpect(status().isCreated());
         assertThat(closures.finishReady()).isGreaterThanOrEqualTo(1);
         assertThat(jdbc.sql("select status from vendors where id = :v").param("v", vendorId).query(String.class).single()).isEqualTo("CLOSED");
         assertThat(jdbc.sql("select closed_at is not null from vendors where id = :v").param("v", vendorId).query(Boolean.class).single()).isTrue();
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict());
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict());
 
         // The seller was told twice, and history stays readable.
         Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> count("SHOP_CLOSING") == 1 && count("SHOP_CLOSED") == 1);
-        call(admin, get("/api/admin/merchants/" + vendorId), null).andExpect(status().isOk()).andExpect(jsonPath("$.shop.status").value("CLOSED"));
+        call(admin, get("/api/merchants/" + vendorId), null).andExpect(status().isOk()).andExpect(jsonPath("$.shop.status").value("CLOSED"));
         assertThat(delivered).isNotBlank();
     }
 
@@ -162,14 +162,14 @@ class ShopClosureTests {
         jdbc.sql("""
                 insert into shop_penalties (id, vendor_id, points, source, reason, status, issued_at, expires_at, appeal_status, appeal_reason, appealed_at)
                 values (:id, :v, 1, 'MANUAL', 'thử', 'ACTIVE', now(), now() + interval '30 days', 'PENDING', 'không đúng', now())""").param("id", penalty).param("v", vendorId).update();
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.blockers.pendingAppeals").value(1));
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.blockers.pendingAppeals").value(1));
 
         jdbc.sql("update shop_penalties set appeal_status = 'REJECTED' where id = :id").param("id", penalty).update();
         jdbc.sql("insert into settlement_case_holds (case_id, vendor_id, amount, created_at) values (gen_random_uuid(), :v, 5000, now())").param("v", vendorId).update();
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.blockers.heldForCases").value(5000));
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.blockers.heldForCases").value(5000));
 
         jdbc.sql("update settlement_case_holds set released_at = now() where vendor_id = :v").param("v", vendorId).update();
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isOk()).andExpect(jsonPath("$.ready").value(true));
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isOk()).andExpect(jsonPath("$.ready").value(true));
     }
 
     @Test
@@ -186,11 +186,11 @@ class ShopClosureTests {
         call(tokenOf(noShop, Role.SELLER, Instant.now()), post("/api/merchant/shop/close"), Map.of("reason", "STOP_SELLING")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SHOP_NOT_APPROVED"));
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/merchants/closing"), null).andExpect(status().isForbidden());
-            call(token, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isForbidden());
+            call(token, get("/api/merchants/closing"), null).andExpect(status().isForbidden());
+            call(token, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isForbidden());
         }
-        call(admin, post("/api/admin/merchants/" + UUID.randomUUID() + "/finish-closing"), null).andExpect(status().isNotFound());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_CLOSING"));
+        call(admin, post("/api/merchants/" + UUID.randomUUID() + "/finish-closing"), null).andExpect(status().isNotFound());
+        call(admin, post("/api/merchants/" + vendorId + "/finish-closing"), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_CLOSING"));
     }
 
     // --- helpers

@@ -26,9 +26,6 @@ import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.marketplace.merchant.services.SuspensionService;
 import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
-import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
-import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,12 +77,6 @@ class SuspensionTests {
 
     @Autowired
     JdbcClient jdbc;
-
-    @Autowired
-    MomoSigner signer;
-
-    @Autowired
-    MomoSettings settings;
 
     @Autowired
     OrderTimers timers;
@@ -143,12 +134,12 @@ class SuspensionTests {
 
     @Test
     void aSuspensionNeedsAtLeastFiveDaysNoticeAndTheShopKeepsWorkingUntilThen() throws Exception {
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Bán hàng quá hạn sử dụng", "effectiveAt", Instant.now().plus(Duration.ofDays(3)).toString()))
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Bán hàng quá hạn sử dụng", "effectiveAt", Instant.now().plus(Duration.ofDays(3)).toString()))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NOTICE_TOO_SHORT")).andExpect(jsonPath("$.earliest").exists());
         assertThat(openSuspensions()).isZero();
 
-        String body = call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Bán hàng quá hạn sử dụng")).andExpect(status().isCreated())
+        String body = call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Bán hàng quá hạn sử dụng")).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.kind").value("SCHEDULED")).andExpect(jsonPath("$.status").value("SCHEDULED")).andReturn().getResponse().getContentAsString();
         Instant effective = Instant.parse(JsonPath.read(body, "$.effectiveAt"));
         assertThat(Duration.between(Instant.now(), effective)).isBetween(Duration.ofDays(5).minusSeconds(30), Duration.ofDays(5).plusSeconds(5));
@@ -159,10 +150,10 @@ class SuspensionTests {
         call(seller, get("/api/merchant/suspension"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SCHEDULED")).andExpect(jsonPath("$.reason").value("Bán hàng quá hạn sử dụng"))
                 .andExpect(jsonPath("$.effectiveAt").exists());
 
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Lần hai")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SUSPENSION_ALREADY_OPEN"));
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Lần hai")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SUSPENSION_ALREADY_OPEN"));
         // a later date is fine too
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "Đổi ngày")).andExpect(status().isOk());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Bán hàng quá hạn sử dụng", "effectiveAt", Instant.now().plus(Duration.ofDays(9)).toString()))
+        call(admin, post("/api/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "Đổi ngày")).andExpect(status().isOk());
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Bán hàng quá hạn sử dụng", "effectiveAt", Instant.now().plus(Duration.ofDays(9)).toString()))
                 .andExpect(status().isCreated());
     }
 
@@ -170,7 +161,7 @@ class SuspensionTests {
     void whenTheNoticeRunsOutTheShopIsSuspendedButCanFinishItsOrdersAndReadItsMoney() throws Exception {
         String inProgress = placeCod(1);
         call(seller, post("/api/merchant/orders/" + inProgress + "/confirm"), null).andExpect(status().isOk());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Vi phạm chính sách")).andExpect(status().isCreated());
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Vi phạm chính sách")).andExpect(status().isCreated());
 
         assertThat(suspensions.applyDue(Instant.now().plus(Duration.ofDays(4)))).isGreaterThanOrEqualTo(0);
         assertThat(vendorStatus()).isEqualTo("APPROVED");                       // still inside the notice
@@ -201,26 +192,26 @@ class SuspensionTests {
 
     @Test
     void anAdministratorCanCallOffASuspensionDuringTheNotice() throws Exception {
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Đang tranh chấp")).andExpect(status().isCreated());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "Tranh chấp đã xong")).andExpect(status().isOk())
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Đang tranh chấp")).andExpect(status().isCreated());
+        call(admin, post("/api/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "Tranh chấp đã xong")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED")).andExpect(jsonPath("$.endReason").value("Tranh chấp đã xong"));
         assertThat(notificationsTo(sellerUserId(), "SHOP", "SHOP_SUSPENSION_CANCELLED")).isEqualTo(1);
         suspensions.applyDue(Instant.now().plus(Duration.ofDays(6)));
         assertThat(vendorStatus()).isEqualTo("APPROVED");
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "Lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_SCHEDULED_SUSPENSION"));
+        call(admin, post("/api/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "Lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_SCHEDULED_SUSPENSION"));
         call(seller, get("/api/merchant/suspension"), null).andExpect(jsonPath("$.status").value("NONE"));
     }
 
     @Test
     void onlyACompetentAuthoritysRequestSuspendsAtOnceAndItsReferenceIsKept() throws Exception {
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Yêu cầu cơ quan", "immediate", true)).andExpect(status().isBadRequest())
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Yêu cầu cơ quan", "immediate", true)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("AUTHORITY_REFERENCE_REQUIRED"));
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Yêu cầu cơ quan", "immediate", true, "authorityReference", "CV 123/QLTT ngày 08/10/2026",
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Yêu cầu cơ quan", "immediate", true, "authorityReference", "CV 123/QLTT ngày 08/10/2026",
                 "effectiveAt", Instant.now().plus(Duration.ofDays(6)).toString())).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EFFECTIVE_AT_NOT_ALLOWED"));
         assertThat(vendorStatus()).isEqualTo("APPROVED");
 
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Yêu cầu cơ quan", "immediate", true, "authorityReference", "CV 123/QLTT ngày 08/10/2026"))
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Yêu cầu cơ quan", "immediate", true, "authorityReference", "CV 123/QLTT ngày 08/10/2026"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.kind").value("IMMEDIATE")).andExpect(jsonPath("$.status").value("APPLIED"))
                 .andExpect(jsonPath("$.authorityReference").value("CV 123/QLTT ngày 08/10/2026"));
         assertThat(vendorStatus()).isEqualTo("SUSPENDED");
@@ -229,22 +220,22 @@ class SuspensionTests {
 
     @Test
     void aSuspendedShopCanBeReinstatedAndSuspendedAgainWithTheWholeHistoryKept() throws Exception {
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Cơ quan yêu cầu", "immediate", true, "authorityReference", "CV 1")).andExpect(status().isCreated());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/reinstate"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/merchants/" + vendorId + "/reinstate"), Map.of("reason", "Đã khắc phục")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("LIFTED"));
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Cơ quan yêu cầu", "immediate", true, "authorityReference", "CV 1")).andExpect(status().isCreated());
+        call(admin, post("/api/merchants/" + vendorId + "/reinstate"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/merchants/" + vendorId + "/reinstate"), Map.of("reason", "Đã khắc phục")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("LIFTED"));
         assertThat(vendorStatus()).isEqualTo("APPROVED");
         assertThat(searchFinds()).isTrue();
         assertThat(notificationsTo(sellerUserId(), "SHOP", "SHOP_REINSTATED")).isEqualTo(1);
-        call(admin, post("/api/admin/merchants/" + vendorId + "/reinstate"), Map.of("reason", "Lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_SUSPENDED"));
+        call(admin, post("/api/merchants/" + vendorId + "/reinstate"), Map.of("reason", "Lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_SUSPENDED"));
 
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Vi phạm lần hai")).andExpect(status().isCreated());
-        call(admin, get("/api/admin/merchants/" + vendorId + "/suspensions"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Vi phạm lần hai")).andExpect(status().isCreated());
+        call(admin, get("/api/merchants/" + vendorId + "/suspensions"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].status").value("SCHEDULED")).andExpect(jsonPath("$.items[1].status").value("LIFTED"));
     }
 
     @Test
     void aShopThatClosedDuringTheNoticeIsLeftAloneWhenTheDateComes() throws Exception {
-        call(admin, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "Vi phạm")).andExpect(status().isCreated());
+        call(admin, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "Vi phạm")).andExpect(status().isCreated());
         jdbc.sql("update vendors set status = 'CLOSED' where id = :v").param("v", vendorId).update();
         suspensions.applyDue(Instant.now().plus(Duration.ofDays(6)));
         assertThat(vendorStatus()).isEqualTo("CLOSED");
@@ -256,17 +247,17 @@ class SuspensionTests {
         String fresh = tokenOf(newUser("seller3", Role.SELLER), Role.SELLER);
         call(fresh, put("/api/merchant/shop/steps/1"), com.bonbon.backend.ShopAddress.step1("Quán Chưa Duyệt", "0912345678", "c@example.com"));
         UUID draft = jdbc.sql("select id from vendors where name = 'Quán Chưa Duyệt' order by created_at desc limit 1").query(UUID.class).single();
-        call(admin, post("/api/admin/merchants/" + draft + "/suspend"), Map.of("reason", "x")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_APPROVED")).andExpect(jsonPath("$.status").value("DRAFT"));
-        call(admin, post("/api/admin/merchants/" + UUID.randomUUID() + "/suspend"), Map.of("reason", "x")).andExpect(status().isNotFound());
+        call(admin, post("/api/merchants/" + draft + "/suspend"), Map.of("reason", "x")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_APPROVED")).andExpect(jsonPath("$.status").value("DRAFT"));
+        call(admin, post("/api/merchants/" + UUID.randomUUID() + "/suspend"), Map.of("reason", "x")).andExpect(status().isNotFound());
 
         for (String token : List.of(seller, customer)) {
-            call(token, post("/api/admin/merchants/" + vendorId + "/suspend"), Map.of("reason", "x")).andExpect(status().isForbidden());
-            call(token, post("/api/admin/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "x")).andExpect(status().isForbidden());
-            call(token, post("/api/admin/merchants/" + vendorId + "/reinstate"), Map.of("reason", "x")).andExpect(status().isForbidden());
-            call(token, get("/api/admin/merchants/" + vendorId + "/suspensions"), null).andExpect(status().isForbidden());
+            call(token, post("/api/merchants/" + vendorId + "/suspend"), Map.of("reason", "x")).andExpect(status().isForbidden());
+            call(token, post("/api/merchants/" + vendorId + "/suspension/cancel"), Map.of("reason", "x")).andExpect(status().isForbidden());
+            call(token, post("/api/merchants/" + vendorId + "/reinstate"), Map.of("reason", "x")).andExpect(status().isForbidden());
+            call(token, get("/api/merchants/" + vendorId + "/suspensions"), null).andExpect(status().isForbidden());
         }
         call(customer, get("/api/merchant/suspension"), null).andExpect(status().isForbidden());
-        mvc.perform(post("/api/admin/merchants/" + vendorId + "/suspend")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/merchants/" + vendorId + "/suspend")).andExpect(status().isUnauthorized());
         assertThat(vendorStatus()).isEqualTo("APPROVED");
     }
 
@@ -323,7 +314,7 @@ class SuspensionTests {
 
     private String paidOrder(int quantity) throws Exception {
         String id = placeOnline(quantity);
-        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isOk());
         return id;
     }
 
@@ -357,11 +348,6 @@ class SuspensionTests {
         return jdbc.sql("select owner_user_id from vendors where id = :v").param("v", vendorId).query(UUID.class).single();
     }
 
-    private String providerOrderId(String orderId) {
-        return jdbc.sql("""
-                select a.provider_order_id from payment_attempts a join payments p on p.id = a.payment_id
-                where p.order_id = :o::uuid order by a.attempt_no desc limit 1""").param("o", orderId).query(String.class).single();
-    }
 
     private String placeOnline(int quantity) throws Exception {
         keySeq++;
@@ -371,38 +357,9 @@ class SuspensionTests {
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode) {
-        return signedIpn(providerOrderId, amount, resultCode, settings.partnerCode());
-    }
 
-    /** What MoMo would post, signed with the configured keys. */
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode, String partnerCode) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("amount", amount);
-        fields.put("extraData", "");
-        fields.put("message", resultCode == 0 ? "Successful." : "Declined");
-        fields.put("orderId", providerOrderId);
-        fields.put("orderInfo", "Thanh toan don");
-        fields.put("orderType", "momo_wallet");
-        fields.put("partnerCode", partnerCode);
-        fields.put("payType", "qr");
-        fields.put("requestId", UUID.randomUUID().toString());
-        fields.put("responseTime", 1_700_000_000_000L);
-        fields.put("resultCode", resultCode);
-        fields.put("transId", 4_000_000_001L);
-        Map<String, Object> body = new LinkedHashMap<>(fields);
-        body.put("signature", signer.sign(fields));
-        return body;
-    }
 
-    private ResultActions ipn(String providerOrderId, long amount, int resultCode) throws Exception {
-        return postIpn(signedIpn(providerOrderId, amount, resultCode));
-    }
 
-    private ResultActions postIpn(Map<String, Object> body) throws Exception {
-        return mvc.perform(post("/api/payments/momo/ipn")
-                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
-    }
 
     private UUID newUser(String kind, Role role) {
         User u = new User(kind + "-" + System.nanoTime() + "@example.com", null, kind);
@@ -437,5 +394,22 @@ class SuspensionTests {
             request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
         }
         return mvc.perform(request);
+    }
+
+    /** The order number a bank transfer must carry. */
+    private String providerOrderId(String orderId) {
+        return jdbc.sql("select number::text from orders where id = :o::uuid").param("o", orderId).query(String.class).single();
+    }
+
+    /** What SePay posts when the customer's transfer reaches Bonbon's account. */
+    private ResultActions ipn(String orderNumber, long amount, int resultCode) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", System.nanoTime());
+        body.put("transferType", "in");
+        body.put("transferAmount", amount);
+        body.put("content", "BONBON" + orderNumber);
+        body.put("accountNumber", "0000000000");
+        return mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key")
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
     }
 }

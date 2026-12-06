@@ -70,17 +70,17 @@ class MerchantDirectoryTests {
                 .param("v", id).param("a", jdbc.sql("select id from users limit 1").query(UUID.class).single()).update();
         UUID pending = shop("Quán Chờ Duyệt " + tag, "PENDING", "Phường A", new BigDecimal("1.0"));
 
-        call(admin, get("/api/admin/merchants").param("q", "danh ba " + tag)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+        call(admin, get("/api/merchants").param("q", "danh ba " + tag)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].vendorId").value(id.toString())).andExpect(jsonPath("$.items[0].status").value("APPROVED"))
                 .andExpect(jsonPath("$.items[0].ratingAverage").value(4.5)).andExpect(jsonPath("$.items[0].ratingCount").value(2))
                 .andExpect(jsonPath("$.items[0].activePoints").value(2)).andExpect(jsonPath("$.items[0].commissionStage").value("OVERDUE"))
                 .andExpect(jsonPath("$.items[0].suspension").value("SCHEDULED")).andExpect(jsonPath("$.items[0].deliveredOrders").value(0));
-        call(admin, get("/api/admin/merchants").param("q", "cho duyet " + tag)).andExpect(jsonPath("$.total").value(0));
-        call(admin, get("/api/admin/merchants").param("status", "PENDING").param("q", "cho duyet " + tag)).andExpect(jsonPath("$.items[0].vendorId").value(pending.toString()));
-        call(admin, get("/api/admin/merchants").param("status", "ALL").param("q", tag)).andExpect(jsonPath("$.total").value(2));
-        call(admin, get("/api/admin/merchants").param("q", "phuong a").param("status", "ALL").param("size", "1")).andExpect(jsonPath("$.items.length()").value(1));
-        call(admin, get("/api/admin/merchants").param("status", "NOPE")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("STATUS_FILTER_INVALID"));
-        call(admin, get("/api/admin/merchants").param("size", "500")).andExpect(status().isBadRequest());
+        call(admin, get("/api/merchants").param("q", "cho duyet " + tag)).andExpect(jsonPath("$.total").value(0));
+        call(admin, get("/api/merchants").param("status", "PENDING").param("q", "cho duyet " + tag)).andExpect(jsonPath("$.items[0].vendorId").value(pending.toString()));
+        call(admin, get("/api/merchants").param("status", "ALL").param("q", tag)).andExpect(jsonPath("$.total").value(2));
+        call(admin, get("/api/merchants").param("q", "phuong a").param("status", "ALL").param("size", "1")).andExpect(jsonPath("$.items.length()").value(1));
+        call(admin, get("/api/merchants").param("status", "NOPE")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("STATUS_FILTER_INVALID"));
+        call(admin, get("/api/merchants").param("size", "500")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -96,7 +96,7 @@ class MerchantDirectoryTests {
                     values (:c, :v, 'thử', :s, 'COD', 'Khách', '0900000000', 'Địa chỉ', 10.7, 106.6, 50000, 15000, 65000, :k, now() - cast(:ago as interval))""")
                     .param("c", customer).param("v", id).param("s", orders[i][0]).param("k", "trend-" + tag + "-" + i).param("ago", orders[i][1]).update();
         }
-        call(admin, get("/api/admin/merchants").param("q", "xu huong " + tag)).andExpect(status().isOk())
+        call(admin, get("/api/merchants").param("q", "xu huong " + tag)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].deliveredOrders").value(4))
                 .andExpect(jsonPath("$.items[0].weeklyDelivered.length()").value(8))
                 .andExpect(jsonPath("$.items[0].weeklyDelivered[7]").value(2))
@@ -113,14 +113,14 @@ class MerchantDirectoryTests {
         UUID wide = shop("Quán Rộng " + tag, "APPROVED", "Phường B", new BigDecimal("5.0"));
         shop("Quán Đã Đóng " + tag, "SUSPENDED", "Phường B", new BigDecimal("9.0"));
 
-        String all = call(admin, get("/api/admin/merchants/coverage").param("province", province.toUpperCase())).andExpect(status().isOk())
+        String all = call(admin, get("/api/merchants/coverage").param("province", province.toUpperCase())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.outlierFactor").value(2.0)).andExpect(jsonPath("$.items.length()").value(4))
                 .andExpect(jsonPath("$.items[?(@.outlier == true)].vendorId").value(wide.toString()))
                 .andExpect(jsonPath("$.items[?(@.vendorId=='" + wide + "')].provinceMedianRadiusKm").value(1.1)).andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(all).doesNotContain("Đã Đóng");
-        call(admin, get("/api/admin/merchants/coverage").param("province", province).param("ward", "phuong a")).andExpect(jsonPath("$.items.length()").value(2))
+        call(admin, get("/api/merchants/coverage").param("province", province).param("ward", "phuong a")).andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[?(@.outlier == true)]").isEmpty());
-        call(admin, get("/api/admin/merchants/coverage").param("province", "Không có tỉnh này")).andExpect(jsonPath("$.items.length()").value(0));
+        call(admin, get("/api/merchants/coverage").param("province", "Không có tỉnh này")).andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
@@ -142,17 +142,17 @@ class MerchantDirectoryTests {
                 values (:v, 'SCHEDULED', 'LIFTED', 'lần trước', now() - interval '20 days', now() - interval '15 days', :a, now() - interval '20 days', now() - interval '10 days', 'đã khắc phục')""")
                 .param("v", one).param("a", jdbc.sql("select id from users limit 1").query(UUID.class).single()).update();
 
-        call(admin, get("/api/admin/merchants/" + one)).andExpect(status().isOk()).andExpect(jsonPath("$.shop.name").value("Quán Gốc " + tag))
+        call(admin, get("/api/merchants/" + one)).andExpect(status().isOk()).andExpect(jsonPath("$.shop.name").value("Quán Gốc " + tag))
                 .andExpect(jsonPath("$.shop.status").value("APPROVED")).andExpect(jsonPath("$.suspensions.length()").value(1)).andExpect(jsonPath("$.suspensions[0].endReason").value("đã khắc phục"))
                 .andExpect(jsonPath("$.duplicates.length()").value(2))
                 .andExpect(jsonPath("$.duplicates[?(@.vendorId=='" + same + "')].reason").value("TAX_CODE"))
                 .andExpect(jsonPath("$.duplicates[?(@.vendorId=='" + person + "')].reason").value("POSSIBLE_SAME_PERSON"));
         // The documents themselves are not part of this view.
-        call(admin, get("/api/admin/merchants/" + other)).andExpect(jsonPath("$.duplicates.length()").value(0));
+        call(admin, get("/api/merchants/" + other)).andExpect(jsonPath("$.duplicates.length()").value(0));
 
         UUID draft = shop("Quán Nháp " + tag, "DRAFT", "Phường A", new BigDecimal("1.0"));
-        call(admin, get("/api/admin/merchants/" + draft)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOP_APPLICATION_NOT_FOUND"));
-        call(admin, get("/api/admin/merchants/" + UUID.randomUUID())).andExpect(status().isNotFound());
+        call(admin, get("/api/merchants/" + draft)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOP_APPLICATION_NOT_FOUND"));
+        call(admin, get("/api/merchants/" + UUID.randomUUID())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -160,9 +160,9 @@ class MerchantDirectoryTests {
         String customer = tokenOf(newUser("customer", Role.CUSTOMER), Role.CUSTOMER);
         String seller = tokenOf(newUser("seller", Role.SELLER), Role.SELLER);
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/merchants")).andExpect(status().isForbidden());
-            call(token, get("/api/admin/merchants/coverage")).andExpect(status().isForbidden());
-            call(token, get("/api/admin/merchants/" + UUID.randomUUID())).andExpect(status().isForbidden());
+            call(token, get("/api/merchants")).andExpect(status().isForbidden());
+            call(token, get("/api/merchants/coverage")).andExpect(status().isForbidden());
+            call(token, get("/api/merchants/" + UUID.randomUUID())).andExpect(status().isForbidden());
         }
     }
 

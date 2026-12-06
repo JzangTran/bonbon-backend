@@ -50,7 +50,7 @@ public class EarningsService {
         SettlementViews.Vendor v = settlement.vendor(vendor);
         var last = jdbc.sql("select -amount as amount, created_at from ledger_entries where vendor_id = :v and type = 'PAYOUT' order by created_at desc, id limit 1")
                 .param("v", vendor).query((rs, n) -> Map.entry(rs.getLong("amount"), rs.getTimestamp("created_at").toInstant())).optional();
-        return new EarningsViews.Summary(v.balance(), v.payable(), v.heldForCases(), v.owed(), last.map(Map.Entry::getKey).orElse(null),
+        return new EarningsViews.Summary(v.balance(), v.payable(), v.heldForCases(), v.owed(), v.pending(), last.map(Map.Entry::getKey).orElse(null),
                 last.map(Map.Entry::getValue).orElse(null));
     }
 

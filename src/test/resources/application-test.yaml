@@ -7,11 +7,14 @@ bonbon:
       # Tests call OrderTimers.runOnce themselves, with a time they choose.
       enabled: false
   payment:
-    reconcile:
-      # Tests call PaymentReconciliation.runOnce and PaymentRefunds themselves.
+    sepay:
+      api-key: test-sepay-key
+  settlement:
+    # Existing tests treat a delivered order as payable at once; the payout tests use their own hold.
+    hold-hours: 0
+    payout-schedule:
+      # Tests call PayoutService.runScheduled themselves.
       enabled: false
-    refund:
-      immediate: false
   account:
     deletions:
       # Tests call AccountDeletionService.executeDue with a time they choose.

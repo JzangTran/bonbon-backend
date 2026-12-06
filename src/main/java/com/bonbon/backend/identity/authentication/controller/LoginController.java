@@ -1,5 +1,11 @@
 package com.bonbon.backend.identity.authentication.controller;
 
+import com.bonbon.backend.identity.authentication.services.AdminAccountService;
+import com.bonbon.backend.identity.authentication.models.Role;
+import com.bonbon.backend.identity.authentication.models.IssuedSession;
+import com.bonbon.backend.identity.authentication.dto.UserSummary;
+import com.bonbon.backend.identity.authentication.dto.TokenResponse;
+import java.util.Set;
 import com.bonbon.backend.identity.authentication.dto.LoginRequest;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.OAuthLoginRequest;
@@ -29,21 +35,30 @@ class LoginController {
 
     private final LoginService login;
     private final OAuthLoginService oauth;
+    private final AdminAccountService admins;
 
-    LoginController(LoginService login, OAuthLoginService oauth) {
+    LoginController(LoginService login, OAuthLoginService oauth, AdminAccountService admins) {
         this.login = login;
         this.oauth = oauth;
+        this.admins = admins;
     }
 
-    @Operation(operationId = "login", summary = "Đăng nhập bằng email", description = "Gửi `role` để chọn tài khoản khách hàng (CUSTOMER) hay tài khoản bán hàng (SELLER) của email. Không gửi `role` thì mật khẩu quyết định tài khoản; nếu mật khẩu mở được cả hai thì trả ROLE_REQUIRED. Sai mật khẩu nhiều lần thì phải kèm `captchaToken`.")
+    @Operation(operationId = "login", summary = "Đăng nhập bằng email", description = "Gửi `role` để chọn tài khoản khách hàng (CUSTOMER), tài khoản bán hàng (SELLER) hay tài khoản quản trị (ADMIN, tách riêng, không dùng chung email với hai loại kia) của email. Không gửi `role` thì mật khẩu quyết định tài khoản; nếu mật khẩu mở được cả hai thì trả ROLE_REQUIRED. Sai mật khẩu nhiều lần thì phải kèm `captchaToken`.")
     @ApiError(status = 401, code = "INVALID_CREDENTIALS", when = "Email hoặc mật khẩu không đúng.")
     @ApiError(status = 400, code = "CAPTCHA_REQUIRED", when = "Sai nhiều lần liên tiếp: gửi lại kèm `captchaToken` (reCAPTCHA).")
     @ApiError(status = 403, code = "EMAIL_NOT_VERIFIED", when = "Email chưa được xác thực; có thể gửi lại thư xác thực.")
     @ApiError(status = 409, code = "ROLE_REQUIRED", when = "Không gửi `role` và mật khẩu mở được cả hai tài khoản của email; gửi lại kèm `role`. Có `roles`.")
-    @ApiError(status = 400, code = "INVALID_ROLE", when = "`role` không phải CUSTOMER hay SELLER.")
+    @ApiError(status = 400, code = "INVALID_ROLE", when = "`role` không phải CUSTOMER, SELLER hay ADMIN.")
     @PostMapping("/login")
     LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        return login.login(request.email(), request.password(), request.captchaToken(), ClientContext.from(http).ip(), request.role());
+        String ip = ClientContext.from(http).ip();
+        if (request.role() == Role.ADMIN) {
+            IssuedSession s = admins.signIn(request.email(), request.password(), request.captchaToken(), ip);
+            UserSummary user = new UserSummary(s.userId(), s.email(), s.name(), Role.ADMIN, Set.of(Role.ADMIN));
+            TokenResponse tokens = new TokenResponse(s.accessToken(), s.refreshToken(), "Bearer", s.expiresIn(), Role.ADMIN, null);
+            return LoginResponse.signedIn(tokens, user);
+        }
+        return login.login(request.email(), request.password(), request.captchaToken(), ip, request.role());
     }
 
     /**

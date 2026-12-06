@@ -110,7 +110,7 @@ class DishCategoryModerationTests {
     @Test
     void onlyAdministratorsWithDishModerateFlagAndEachDishHasOneOpenCase() throws Exception {
         Shop shop = shop("Quán A");
-        mvc.perform(post("/api/admin/dishes/" + shop.dish + "/flag").header("Authorization", "Bearer " + shop.token).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/dishes/" + shop.dish + "/flag").header("Authorization", "Bearer " + shop.token).contentType(MediaType.APPLICATION_JSON)
                 .content(JSON.writeValueAsString(Map.of("reason", "x", "suggestedCategoryId", pricey)))).andExpect(status().isForbidden());
         flag(shop.dish, cheap, "trùng", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SAME_CATEGORY"));
         flag(shop.dish, UUID.randomUUID().toString(), "lạ", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CATEGORY_NOT_ASSIGNABLE"));
@@ -149,7 +149,7 @@ class DishCategoryModerationTests {
 
         send(patch("/api/merchant/menu-items/" + shop.dish), shop.token, Map.of("categoryId", pricey)).andExpect(status().isOk());
 
-        mvc.perform(auth(get("/api/admin/category-cases/" + id), admin)).andExpect(jsonPath("$.status").value("RESOLVED"));
+        mvc.perform(auth(get("/api/category-cases/" + id), admin)).andExpect(jsonPath("$.status").value("RESOLVED"));
         browse("q", word).andExpect(jsonPath("$.total").value(1));
     }
 
@@ -180,7 +180,7 @@ class DishCategoryModerationTests {
         send(post("/api/merchant/category-cases/" + id + "/appeal"), shop.token, Map.of("categoryId", cheap, "note", "muộn")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CASE_NOT_OPEN"));
         moderation.runDue(Instant.now());
-        mvc.perform(auth(get("/api/admin/category-cases/" + id), admin)).andExpect(jsonPath("$.status").value("EXPIRED"));
+        mvc.perform(auth(get("/api/category-cases/" + id), admin)).andExpect(jsonPath("$.status").value("EXPIRED"));
         assertThat(categoryOf(shop.dish)).isEqualTo(pricey);
     }
 
@@ -194,18 +194,18 @@ class DishCategoryModerationTests {
                 .andExpect(jsonPath("$.status").value("APPEALED")).andExpect(jsonPath("$.requestedCategory.id").value(other));
         // waiting does not change the category the system set
         assertThat(categoryOf(shop.dish)).isEqualTo(pricey);
-        mvc.perform(auth(get("/api/admin/category-cases?status=APPEALED&vendorId=" + shop.id), admin)).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(auth(get("/api/category-cases?status=APPEALED&vendorId=" + shop.id), admin)).andExpect(jsonPath("$.total").value(1));
         // a second appeal on the same case is refused
         send(post("/api/merchant/category-cases/" + id + "/appeal"), shop.token, Map.of("categoryId", other, "note", "lại")).andExpect(status().isConflict());
         // the administrator cannot reclassify while the appeal waits
-        send(post("/api/admin/dishes/" + shop.dish + "/reclassify"), admin, Map.of("categoryId", cheap, "reason", "vội")).andExpect(status().isConflict())
+        send(post("/api/dishes/" + shop.dish + "/reclassify"), admin, Map.of("categoryId", cheap, "reason", "vội")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("APPEAL_PENDING"));
 
-        send(post("/api/admin/category-cases/" + id + "/decide"), admin, Map.of("decision", "ACCEPT", "reason", "Hợp lý")).andExpect(status().isOk())
+        send(post("/api/category-cases/" + id + "/decide"), admin, Map.of("decision", "ACCEPT", "reason", "Hợp lý")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPEAL_ACCEPTED")).andExpect(jsonPath("$.finalCategory.id").value(other));
         assertThat(categoryOf(shop.dish)).isEqualTo(other);
         assertThat(notifications(shop.owner, "SHOP_DISH_APPEAL_ACCEPTED")).isEqualTo(1);
-        send(post("/api/admin/category-cases/" + id + "/decide"), admin, Map.of("decision", "REJECT", "reason", "đổi ý")).andExpect(status().isConflict())
+        send(post("/api/category-cases/" + id + "/decide"), admin, Map.of("decision", "REJECT", "reason", "đổi ý")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CASE_NOT_APPEALED"));
     }
 
@@ -216,7 +216,7 @@ class DishCategoryModerationTests {
         moderation.runDue(Instant.now().plus(2, ChronoUnit.DAYS));
         send(post("/api/merchant/category-cases/" + id + "/appeal"), shop.token, Map.of("categoryId", cheap, "note", "Xin giữ")).andExpect(status().isOk());
 
-        send(post("/api/admin/category-cases/" + id + "/decide"), admin, Map.of("decision", "REJECT", "reason", "Không đúng")).andExpect(status().isOk())
+        send(post("/api/category-cases/" + id + "/decide"), admin, Map.of("decision", "REJECT", "reason", "Không đúng")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPEAL_REJECTED")).andExpect(jsonPath("$.decisionReason").value("Không đúng"));
         assertThat(categoryOf(shop.dish)).isEqualTo(pricey);
         assertThat(notifications(shop.owner, "SHOP_DISH_APPEAL_REJECTED")).isEqualTo(1);
@@ -227,7 +227,7 @@ class DishCategoryModerationTests {
         Shop shop = shop("Quán A");
         String id = caseId(flag(shop.dish, pricey, "Sai ngành", null));
 
-        send(post("/api/admin/dishes/" + shop.dish + "/reclassify"), admin, Map.of("categoryId", other, "reason", "Rõ ràng")).andExpect(status().isOk())
+        send(post("/api/dishes/" + shop.dish + "/reclassify"), admin, Map.of("categoryId", other, "reason", "Rõ ràng")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.status").value("RESOLVED"));
         assertThat(categoryOf(shop.dish)).isEqualTo(other);
         browse("q", word).andExpect(jsonPath("$.total").value(1));
@@ -235,7 +235,7 @@ class DishCategoryModerationTests {
 
         // a dish with no case can be reclassified too
         Shop plain = shop("Quán C");
-        send(post("/api/admin/dishes/" + plain.dish + "/reclassify"), admin, Map.of("categoryId", pricey, "reason", "Sửa")).andExpect(status().isOk());
+        send(post("/api/dishes/" + plain.dish + "/reclassify"), admin, Map.of("categoryId", pricey, "reason", "Sửa")).andExpect(status().isOk());
         assertThat(categoryOf(plain.dish)).isEqualTo(pricey);
     }
 
@@ -243,27 +243,27 @@ class DishCategoryModerationTests {
     void theQueueListsOldestAppealsFirstAndFiltersByShop() throws Exception {
         Shop shop = shop("Quán A");
         flag(shop.dish, pricey, "Sai ngành", null).andExpect(status().isCreated());
-        mvc.perform(auth(get("/api/admin/category-cases?vendorId=" + shop.id), admin)).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].dishName").value(word + " Cơm"));
-        mvc.perform(auth(get("/api/admin/category-cases?status=NOPE"), admin)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
-        mvc.perform(auth(get("/api/admin/category-cases?size=500"), admin)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PAGE"));
-        mvc.perform(auth(get("/api/admin/category-cases"), shop.token)).andExpect(status().isForbidden());
+        mvc.perform(auth(get("/api/category-cases?vendorId=" + shop.id), admin)).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].dishName").value(word + " Cơm"));
+        mvc.perform(auth(get("/api/category-cases?status=NOPE"), admin)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+        mvc.perform(auth(get("/api/category-cases?size=500"), admin)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PAGE"));
+        mvc.perform(auth(get("/api/category-cases"), shop.token)).andExpect(status().isForbidden());
     }
 
     @Test
     void anAdministratorFindsADishWithItsCategoryPathAndOpenCase() throws Exception {
         Shop shop = shop("Quán A");
-        mvc.perform(auth(get("/api/admin/merchants/" + shop.id + "/dishes"), admin)).andExpect(status().isOk())
+        mvc.perform(auth(get("/api/merchants/" + shop.id + "/dishes"), admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.shopName").value("Quán A")).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].name").value(word + " Cơm")).andExpect(jsonPath("$.items[0].categoryId").value(cheap))
                 .andExpect(jsonPath("$.items[0].categoryPath").value(org.hamcrest.Matchers.containsString("›")))
                 .andExpect(jsonPath("$.items[0].restricted").value(false)).andExpect(jsonPath("$.items[0].openCase").doesNotExist());
 
         String id = caseId(flag(shop.dish, pricey, "Sai ngành", null));
-        mvc.perform(auth(get("/api/admin/merchants/" + shop.id + "/dishes"), admin)).andExpect(jsonPath("$.items[0].restricted").value(true))
+        mvc.perform(auth(get("/api/merchants/" + shop.id + "/dishes"), admin)).andExpect(jsonPath("$.items[0].restricted").value(true))
                 .andExpect(jsonPath("$.items[0].openCase.id").value(id)).andExpect(jsonPath("$.items[0].openCase.status").value("RESTRICTED"));
 
-        mvc.perform(auth(get("/api/admin/merchants/" + UUID.randomUUID() + "/dishes"), admin)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOP_NOT_FOUND"));
-        mvc.perform(auth(get("/api/admin/merchants/" + shop.id + "/dishes"), shop.token)).andExpect(status().isForbidden());
+        mvc.perform(auth(get("/api/merchants/" + UUID.randomUUID() + "/dishes"), admin)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHOP_NOT_FOUND"));
+        mvc.perform(auth(get("/api/merchants/" + shop.id + "/dishes"), shop.token)).andExpect(status().isForbidden());
     }
 
     // --- helpers
@@ -294,7 +294,7 @@ class DishCategoryModerationTests {
         if (deadline != null) {
             body.put("deadlineAt", deadline.toString());
         }
-        return send(post("/api/admin/dishes/" + dishId + "/flag"), admin, body);
+        return send(post("/api/dishes/" + dishId + "/flag"), admin, body);
     }
 
     private static String caseId(ResultActions result) throws Exception {

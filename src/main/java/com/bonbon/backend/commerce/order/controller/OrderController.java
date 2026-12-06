@@ -62,7 +62,7 @@ class OrderController {
      * Places a cash-on-delivery order. The same {@code Idempotency-Key} always returns the same order (200 on a
      * repeat, 201 the first time), so a retry after a timeout or a double tap never creates a second one.
      */
-    @Operation(operationId = "placeOrder", summary = "Đặt đơn", description = "Thanh toán khi nhận hàng (`COD`) hoặc trực tuyến bằng MoMo (`ONLINE`, đơn từ 1.000 ₫ đến 50.000.000 ₫). Đơn `ONLINE` được tạo ở trạng thái `PENDING_PAYMENT` kèm `payment` (`deeplink`, `payUrl`, `qrCodeUrl`, `expiresAt`): mở `deeplink` để vào ứng dụng MoMo, hoặc `payUrl` khi chưa cài MoMo; quán chỉ thấy đơn sau khi đã thanh toán. Không gửi giá: máy chủ tính lại toàn bộ (giá món, lựa chọn, phí giao, ngưỡng miễn phí) và chụp lại vào đơn. Header `Idempotency-Key` (8–100 ký tự) bắt buộc: cùng khoá luôn trả về cùng một đơn (201 lần đầu, 200 khi lặp lại), nên thử lại hay bấm hai lần không tạo đơn thứ hai. Lỗi theo từng món có thêm `menuItemId`.")
+    @Operation(operationId = "placeOrder", summary = "Đặt đơn", description = "Thanh toán khi nhận hàng (`COD`) hoặc chuyển khoản vào tài khoản của Bonbon (`ONLINE`, đơn từ 1.000 ₫ đến 50.000.000 ₫). Đơn `ONLINE` được tạo ở trạng thái `PENDING_PAYMENT` kèm `payment` (ngân hàng, số tài khoản, số tiền, nội dung chuyển khoản, `qrPayload` VietQR và `expiresAt`): khách chuyển đúng số tiền và nội dung trong thời hạn, hệ thống tự nhận tiền (SePay) rồi đơn chuyển sang `PLACED`; quá hạn đơn tự huỷ. Bonbon giữ tiền và chỉ chuyển cho quán sau khi đơn giao xong và hết thời hạn khiếu nại. Chỉ gửi lại cùng `Idempotency-Key` khi retry.")
     @ApiError(status = 404, code = "VENDOR_NOT_FOUND", when = "Quán không tồn tại hoặc chưa được duyệt.")
     @ApiError(status = 404, code = "ADDRESS_NOT_FOUND", when = "Địa chỉ không phải của khách.")
     @ApiError(status = 409, code = "SHOP_CLOSED", when = "Quán đang đóng cửa hoặc tạm ngưng nhận đơn.")
@@ -137,8 +137,8 @@ class OrderController {
         return orders.cancel(principal.id(), id, reason);
     }
 
-    /** A fresh MoMo attempt while the order is still unpaid. */
-    @Operation(operationId = "retryOrderPayment", summary = "Thanh toán lại", description = "Tạo lần thanh toán MoMo mới cho đơn `ONLINE` còn chờ thanh toán (lần trước thất bại, hết hạn hoặc khách bỏ dở). Trả về đơn kèm `payment` mới. Chỉ trạng thái đơn từ máy chủ mới cho biết đã thanh toán, không tin việc quay lại từ MoMo.")
+    /** The bank-transfer details again while the order is still unpaid. */
+    @Operation(operationId = "retryOrderPayment", summary = "Thanh toán lại", description = "Lấy lại thông tin chuyển khoản của đơn `ONLINE` còn chờ thanh toán (mở lần chuyển khoản mới nếu lần trước đã hết hạn). Trả về đơn kèm `payment`.")
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
     @ApiError(status = 409, code = "PAYMENT_NOT_PENDING", when = "Đơn không phải đơn `ONLINE` đang chờ thanh toán.")
     @ApiError(status = 409, code = "PAYMENT_EXPIRED", when = "Đã quá thời hạn thanh toán (15 phút); đơn sắp tự huỷ.")
@@ -147,17 +147,6 @@ class OrderController {
     @PostMapping("/{id}/pay")
     OrderViews.Detail pay(CurrentPrincipal principal, @PathVariable UUID id) {
         return orders.pay(principal.id(), id);
-    }
-
-    /** How to pay a bank transfer order. */
-    @Operation(operationId = "getOrderBankTransfer", summary = "Thông tin chuyển khoản", description = "Tài khoản ngân hàng của quán, số tiền, nội dung chuyển khoản và mã VietQR để khách quét bằng ứng dụng ngân hàng. Tiền đi thẳng vào tài khoản quán; `received` thành true khi quán xác nhận đã nhận tiền.")
-    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
-    @ApiError(status = 409, code = "NOT_A_BANK_TRANSFER", when = "Đơn không thanh toán bằng chuyển khoản.")
-    @ApiError(status = 409, code = "BANK_TRANSFER_UNAVAILABLE", when = "Quán không còn tài khoản nhận chuyển khoản.")
-    @PreAuthorize("hasAuthority('order:create')")
-    @GetMapping("/{id}/bank-transfer")
-    OrderViews.BankTransfer bankTransfer(CurrentPrincipal principal, @PathVariable UUID id) {
-        return orders.bankTransfer(principal.id(), id);
     }
 
     /** The customer has it in hand; the shop can also mark it delivered and the first one wins. */
@@ -196,13 +185,5 @@ class OrderController {
     @PreAuthorize("hasAuthority('order:write')")
     OrderViews.Detail move(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody MerchantOrderRequests.Step request) {
         return OrderViewMapper.of(shopOrders.move(principal, id, request.to(), null));
-    }
-
-    @Operation(operationId = "markTransferReceived", summary = "Quán xác nhận đã nhận chuyển khoản", description = "Dành cho quán. Chỉ với đơn `BANK_TRANSFER` chưa thanh toán.")
-    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
-    @PostMapping("/{id}/transfer-received")
-    @PreAuthorize("hasAuthority('order:write')")
-    OrderViews.Detail transferReceived(CurrentPrincipal principal, @PathVariable UUID id) {
-        return OrderViewMapper.of(shopOrders.markTransferReceived(principal, id));
     }
 }

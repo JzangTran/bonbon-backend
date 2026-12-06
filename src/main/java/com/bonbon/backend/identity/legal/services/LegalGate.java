@@ -49,6 +49,6 @@ class LegalGate implements WebMvcConfigurer {
                 }
                 return true;
             }
-        }).addPathPatterns("/api/**").excludePathPatterns("/api/legal/**", "/api/auth/**", "/api/admin/**", "/api/public/**", "/api/payments/**");
+        }).addPathPatterns("/api/**").excludePathPatterns("/api/legal/**", "/api/auth/**", "/api/public/**", "/api/payments/**");
     }
 }

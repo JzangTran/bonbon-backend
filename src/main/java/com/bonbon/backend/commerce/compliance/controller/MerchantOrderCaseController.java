@@ -53,7 +53,7 @@ class MerchantOrderCaseController {
         return cases.get(principal, id);
     }
 
-    @Operation(operationId = "acceptOrderCase", summary = "Chấp nhận khiếu nại", description = "Khách được hoàn tiền ngay (qua MoMo cho đơn online, chuyển khoản cho đơn tiền mặt) và quán chịu khoản đó trong sổ cái: tiền hoàn ghi nợ, phần hoa hồng của số tiền này được hoàn lại cho quán. Phần tiền đang giữ được nhả. Không hoàn tác được.")
+    @Operation(operationId = "acceptOrderCase", summary = "Chấp nhận khiếu nại", description = "Khách được hoàn tiền ngay (chuyển khoản) và quán chịu khoản đó trong sổ cái: tiền hoàn ghi nợ, phần hoa hồng của số tiền này được hoàn lại cho quán. Phần tiền đang giữ được nhả. Không hoàn tác được.")
     @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
     @ApiError(status = 404, code = "CASE_NOT_FOUND", when = "Không có khiếu nại này ở cửa hàng của người gọi.")
     @ApiError(status = 409, code = "CASE_ALREADY_ANSWERED", when = "Khiếu nại không còn chờ quán trả lời (đã trả lời, quá hạn hoặc đã được quyết).")

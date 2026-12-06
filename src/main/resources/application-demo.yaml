@@ -1,5 +1,5 @@
 # The demo server (deploy/compose.demo.yaml in the bonbon repo): built like production, every value from the environment,
-# but payments go through the fake MoMo page, and email lands in the server's Mailpit unless SPRING_MAIL_* name a real SMTP provider.
+# but bank transfers are confirmed by posting to the SePay webhook, and email lands in the server's Mailpit unless SPRING_MAIL_* name a real SMTP provider.
 # Never point real customers at it.
 spring:
   datasource:
@@ -9,10 +9,9 @@ spring:
 
 bonbon:
   payment:
-    provider: fake
-    fake:
-      # the "MoMo" page customers are sent to, on the demo's own address
-      base-url: ${BONBON_PUBLIC_URL}
+    # The demo's own receiving account; the dev webhook key lets the demo post a transfer by hand.
+    sepay:
+      api-key: ${SEPAY_API_KEY:demo-sepay-key}
   geo:
     fake-when-unconfigured: false
   # no reCAPTCHA keys on the demo; turn it on with BONBON_CAPTCHA_ENABLED=true and BONBON_RECAPTCHA_SECRET

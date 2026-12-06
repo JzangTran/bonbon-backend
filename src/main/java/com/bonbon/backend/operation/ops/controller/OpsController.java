@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_OPS, description = "Tình trạng hạ tầng cho quản trị viên vận hành (quyền `ops:read`). Chỉ đọc.")
 @RestController
-@RequestMapping("/api/admin/ops")
+@RequestMapping("/api/ops")
 @PreAuthorize("hasAuthority('ops:read')")
 class OpsController {
 
