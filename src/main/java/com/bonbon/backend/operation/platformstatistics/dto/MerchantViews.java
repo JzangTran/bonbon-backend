@@ -20,6 +20,7 @@ public final class MerchantViews {
     public record Row(
             UUID vendorId,
             String name,
+            @Schema(description = "Đường dẫn logo của quán, rỗng khi quán chưa có logo.") String logoUrl,
             String ward,
             String province,
             @Schema(description = "PENDING, APPROVED, REJECTED, SUSPENDED hoặc CLOSED.") String status,
@@ -36,7 +37,7 @@ public final class MerchantViews {
             List<Integer> weeklyDelivered) {
 
         public Row withWeekly(List<Integer> weeks) {
-            return new Row(vendorId, name, ward, province, status, deliveryRadiusKm, ratingAverage, ratingCount, deliveredOrders, activePoints,
+            return new Row(vendorId, name, logoUrl, ward, province, status, deliveryRadiusKm, ratingAverage, ratingCount, deliveredOrders, activePoints,
                     performanceRestricted, commissionStage, suspension, createdAt, weeks);
         }
     }
