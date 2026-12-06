@@ -45,7 +45,7 @@ public class FaultService {
 
     /** What the status change says about whose fault it was; null when the shop is not to blame. */
     static String typeOf(OrderStatusChanged e) {
-        boolean shop = e.by() == ActorType.SHOP_ACCOUNT || e.by() == ActorType.MAIN_ACCOUNT || e.by() == ActorType.MEMBER;
+        boolean shop = e.by() == ActorType.SHOP_ACCOUNT;
         if (e.to() == OrderStatus.REJECTED) {
             return e.by() == ActorType.SYSTEM ? "NO_RESPONSE" : "SHOP_REJECTED";
         }
