@@ -6,9 +6,9 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.commerce.order.services.OrderIncidentsService;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseDecided;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseDecided;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;

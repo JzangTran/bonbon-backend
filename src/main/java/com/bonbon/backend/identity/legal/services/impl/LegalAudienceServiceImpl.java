@@ -1,11 +1,10 @@
 package com.bonbon.backend.identity.legal.services.impl;
 
-import com.bonbon.backend.identity.legal.*;
 import com.bonbon.backend.identity.legal.services.*;
 
 import java.util.List;
 
-import com.bonbon.backend.identity.legal.DocumentType;
+import com.bonbon.backend.identity.legal.models.DocumentType;
 import com.bonbon.backend.identity.legal.services.LegalAudienceService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;

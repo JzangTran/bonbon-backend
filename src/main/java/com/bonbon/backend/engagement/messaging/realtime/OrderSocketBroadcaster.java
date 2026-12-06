@@ -4,9 +4,9 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import com.bonbon.backend.engagement.messaging.MessageSent;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
+import com.bonbon.backend.engagement.messaging.events.MessageSent;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;

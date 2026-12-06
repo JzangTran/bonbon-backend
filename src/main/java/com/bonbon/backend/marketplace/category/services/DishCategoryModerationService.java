@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import com.bonbon.backend.marketplace.category.services.CategoryService;
-import com.bonbon.backend.marketplace.category.DishCategoryCaseChanged;
+import com.bonbon.backend.marketplace.category.events.DishCategoryCaseChanged;
 import com.bonbon.backend.marketplace.category.services.DishCategoryModerationService;
-import com.bonbon.backend.marketplace.category.DishCategoryGateway;
+import com.bonbon.backend.marketplace.category.services.DishCategoryGateway;
 import com.bonbon.backend.marketplace.category.dto.ModerationRequests;
 import com.bonbon.backend.marketplace.category.dto.ModerationViews;
 import com.bonbon.backend.marketplace.category.entity.Category;
@@ -20,7 +20,6 @@ import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 
-import com.bonbon.backend.marketplace.category.*;
 
 import java.util.UUID;
 

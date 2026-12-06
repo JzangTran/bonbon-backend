@@ -1,5 +1,8 @@
 package com.bonbon.backend.identity.authentication;
 
+import com.bonbon.backend.identity.authentication.models.Permission;
+import com.bonbon.backend.identity.authentication.models.Role;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;

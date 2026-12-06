@@ -8,11 +8,11 @@ import java.util.Optional;
 
 import com.bonbon.backend.identity.authentication.services.CustomerDirectoryService;
 import com.bonbon.backend.shared.mail.EmailSender;
-import com.bonbon.backend.identity.legal.DocumentType;
+import com.bonbon.backend.identity.legal.models.DocumentType;
 import com.bonbon.backend.identity.legal.services.LegalAudienceService;
-import com.bonbon.backend.identity.legal.LegalDocumentCancelled;
-import com.bonbon.backend.identity.legal.LegalDocumentPublished;
-import com.bonbon.backend.identity.legal.LegalDocumentReminder;
+import com.bonbon.backend.identity.legal.events.LegalDocumentCancelled;
+import com.bonbon.backend.identity.legal.events.LegalDocumentPublished;
+import com.bonbon.backend.identity.legal.events.LegalDocumentReminder;
 import com.bonbon.backend.engagement.notification.entity.Notification;
 import com.bonbon.backend.engagement.notification.repository.NotificationRepository;
 import org.slf4j.Logger;

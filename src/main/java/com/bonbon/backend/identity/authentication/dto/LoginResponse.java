@@ -2,7 +2,7 @@ package com.bonbon.backend.identity.authentication.dto;
 
 import java.util.Set;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /** Tokens of the account signed in, with who it is and the roles the session can switch to. */

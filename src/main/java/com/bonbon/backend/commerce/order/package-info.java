@@ -5,7 +5,4 @@
  * moderation (review-order.md, respond-to-review.md, moderate-review.md) also live here; the shop's average rating
  * is kept on the shop through {@link com.bonbon.backend.marketplace.merchant.services.ShopRatingService}.
  */
-@NamedInterface("order")
 package com.bonbon.backend.commerce.order;
-
-import org.springframework.modulith.NamedInterface;

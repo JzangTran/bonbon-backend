@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
-import com.bonbon.backend.commerce.order.OnlinePayments;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
 import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

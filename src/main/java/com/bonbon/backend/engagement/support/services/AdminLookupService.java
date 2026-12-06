@@ -9,7 +9,7 @@ import java.util.UUID;
 import com.bonbon.backend.identity.authentication.services.CustomerDirectoryService;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.engagement.support.ConversationLookup;
+import com.bonbon.backend.engagement.support.services.ConversationLookup;
 import com.bonbon.backend.commerce.order.services.AdminOrdersService;
 import com.bonbon.backend.commerce.order.services.AdminOrdersService.AdminOrder;
 import com.bonbon.backend.commerce.order.services.AdminOrdersService.AdminOrderLine;

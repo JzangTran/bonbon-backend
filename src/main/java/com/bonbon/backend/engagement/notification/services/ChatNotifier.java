@@ -9,8 +9,8 @@ import com.bonbon.backend.identity.authentication.services.CustomerDirectoryServ
 import com.bonbon.backend.shared.mail.EmailSender;
 import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
-import com.bonbon.backend.engagement.messaging.MessageSent;
-import com.bonbon.backend.engagement.messaging.Presence;
+import com.bonbon.backend.engagement.messaging.events.MessageSent;
+import com.bonbon.backend.engagement.messaging.services.Presence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;

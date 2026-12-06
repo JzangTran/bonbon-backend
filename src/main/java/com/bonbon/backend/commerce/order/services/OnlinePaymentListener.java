@@ -1,11 +1,11 @@
 package com.bonbon.backend.commerce.order.services;
 
 import com.bonbon.backend.shared.persistence.ActorType;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
-import com.bonbon.backend.commerce.order.OnlinePayments;
-import com.bonbon.backend.commerce.order.PaymentConfirmed;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
+import com.bonbon.backend.commerce.order.events.PaymentConfirmed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;

@@ -1,6 +1,7 @@
 package com.bonbon.backend.identity.legal.services;
 
-import com.bonbon.backend.identity.legal.*;
+import com.bonbon.backend.identity.legal.models.DocumentType;
+
 
 import java.util.List;
 import java.util.UUID;

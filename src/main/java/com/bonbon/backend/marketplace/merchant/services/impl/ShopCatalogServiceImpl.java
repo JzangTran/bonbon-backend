@@ -1,6 +1,7 @@
 package com.bonbon.backend.marketplace.merchant.services.impl;
 
-import com.bonbon.backend.marketplace.merchant.*;
+import com.bonbon.backend.marketplace.merchant.models.OptionStatus;
+
 import com.bonbon.backend.marketplace.merchant.services.*;
 
 import java.time.ZonedDateTime;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 import com.bonbon.backend.shared.geo.GeoDistance;
 import com.bonbon.backend.shared.storage.ObjectStorage;
 import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.entity.MenuItem;
 import com.bonbon.backend.marketplace.merchant.entity.Option;
 import com.bonbon.backend.marketplace.merchant.entity.OptionGroup;
@@ -261,7 +262,7 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
             List<MenuOptionGroup> groupViews = attached.stream().map(g -> new MenuOptionGroup(
                     g.getId(), g.getName(), g.getMinSelect(), g.getMaxSelect(),
                     optionsByGroup.getOrDefault(g.getId(), List.of()).stream().map(o -> new MenuOption(o.getId(),
-                            o.getName(), o.getPriceDelta(), o.getStatus() == com.bonbon.backend.marketplace.merchant.OptionStatus.AVAILABLE,
+                            o.getName(), o.getPriceDelta(), o.getStatus() == com.bonbon.backend.marketplace.merchant.models.OptionStatus.AVAILABLE,
                             o.isDefaultChoice())).toList())).toList();
             bySection.computeIfAbsent(d.getSectionId(), k -> new ArrayList<>()).add(new Item(d.getId(), d.getName(),
                     d.getDescription(), d.getPrice(), d.getOriginalPrice(), d.discountPercent(), d.getPhotoKey() == null ? null : storage.publicUrl(d.getPhotoKey()),

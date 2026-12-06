@@ -9,9 +9,9 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.commerce.order.services.OrderIncidentsService;
-import com.bonbon.backend.commerce.order.OnlinePayments;
-import com.bonbon.backend.commerce.shopperformance.CaseHolds;
-import com.bonbon.backend.commerce.shopperformance.OrderCaseDecided;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
+import com.bonbon.backend.commerce.shopperformance.services.CaseHolds;
+import com.bonbon.backend.commerce.shopperformance.events.OrderCaseDecided;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;

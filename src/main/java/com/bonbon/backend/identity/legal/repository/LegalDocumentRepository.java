@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.legal.DocumentType;
+import com.bonbon.backend.identity.legal.models.DocumentType;
 import com.bonbon.backend.identity.legal.entity.LegalDocument;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

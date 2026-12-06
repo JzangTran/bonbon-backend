@@ -12,15 +12,15 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.shared.geo.Geocoder;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
-import com.bonbon.backend.commerce.order.OrderStatus;
-import com.bonbon.backend.commerce.order.OrderStatusChanged;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
 import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
 import com.bonbon.backend.commerce.payment.gateway.MomoSigner;

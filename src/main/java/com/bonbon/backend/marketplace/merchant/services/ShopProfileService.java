@@ -14,8 +14,8 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.marketplace.merchant.ShopClosureChanged;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.events.ShopClosureChanged;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationView;
 import com.bonbon.backend.marketplace.merchant.dto.ShopProfileRequests;
 import com.bonbon.backend.marketplace.merchant.entity.OpeningWindow;

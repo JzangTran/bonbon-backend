@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.persistence.ActorType;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import org.slf4j.Logger;

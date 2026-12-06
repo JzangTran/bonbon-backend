@@ -1,6 +1,5 @@
 package com.bonbon.backend.marketplace.merchant.services.impl;
 
-import com.bonbon.backend.marketplace.merchant.*;
 import com.bonbon.backend.marketplace.merchant.services.*;
 
 import java.time.Instant;
@@ -12,7 +11,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.services.VoucherService;
-import com.bonbon.backend.marketplace.merchant.VendorStatus;
+import com.bonbon.backend.marketplace.merchant.models.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.dto.VoucherViews;
 import com.bonbon.backend.marketplace.merchant.entity.Vendor;
 import com.bonbon.backend.marketplace.merchant.entity.Voucher;

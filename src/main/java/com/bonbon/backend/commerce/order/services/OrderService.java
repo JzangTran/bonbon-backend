@@ -28,7 +28,7 @@ import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.Orde
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableGroup;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableOption;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService.OrderableShop;
-import com.bonbon.backend.commerce.order.OrderStatus;
+import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.dto.OrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderViews;
 import com.bonbon.backend.commerce.order.entity.Order;
@@ -37,7 +37,7 @@ import com.bonbon.backend.commerce.order.entity.OrderStatusHistory;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import com.bonbon.backend.commerce.order.repository.OrderStatusHistoryRepository;
 import com.bonbon.backend.commerce.order.repository.ReviewRepository;
-import com.bonbon.backend.commerce.order.OnlinePayments;
+import com.bonbon.backend.commerce.order.services.OnlinePayments;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -71,12 +71,12 @@ public class OrderService {
     private final OnlinePayments payments;
     private final OrderSettings orderSettings;
     private final TransactionTemplate tx;
-    private final com.bonbon.backend.identity.authentication.AccountLinks accounts;
+    private final com.bonbon.backend.identity.authentication.services.AccountLinks accounts;
 
     OrderService(OrderRepository orders, OrderStatusHistoryRepository history, ShopOrderingService shops, VoucherService vouchers, AddressService addresses,
             CategoryService categories, SystemSettingsService settings, OrderTransitions transitions,
             ReviewRepository reviews, OnlinePayments payments, OrderSettings orderSettings, PlatformTransactionManager transactions,
-            com.bonbon.backend.identity.authentication.AccountLinks accounts) {
+            com.bonbon.backend.identity.authentication.services.AccountLinks accounts) {
         this.accounts = accounts;
         this.orders = orders;
         this.history = history;

@@ -10,7 +10,7 @@ import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.mail.EmailSender;
 import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.shared.security.CaptchaVerifier;
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
 import com.bonbon.backend.identity.authentication.dto.UserSummary;

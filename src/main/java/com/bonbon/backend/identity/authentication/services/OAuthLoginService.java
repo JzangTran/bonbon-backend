@@ -6,7 +6,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import com.bonbon.backend.identity.authentication.Role;
+import com.bonbon.backend.identity.authentication.models.Role;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.OAuthLoginRequest;
 import com.bonbon.backend.identity.authentication.entity.AuthProvider;
@@ -18,8 +18,8 @@ import com.bonbon.backend.identity.authentication.repository.UserAuthProviderRep
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.web.ClientContext;
-import com.bonbon.backend.identity.legal.DocumentType;
-import com.bonbon.backend.identity.legal.LegalConsentService;
+import com.bonbon.backend.identity.legal.models.DocumentType;
+import com.bonbon.backend.identity.legal.services.LegalConsentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;

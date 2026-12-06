@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication.controller;
 
-import com.bonbon.backend.identity.authentication.IssuedSession;
+import com.bonbon.backend.identity.authentication.models.IssuedSession;
 import com.bonbon.backend.identity.authentication.dto.LoginResponse;
 import com.bonbon.backend.identity.authentication.dto.RegisterResponse;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;

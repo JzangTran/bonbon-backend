@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.web.ClientContext;
-import com.bonbon.backend.identity.legal.DocumentType;
+import com.bonbon.backend.identity.legal.models.DocumentType;
 import com.bonbon.backend.identity.legal.dto.LegalAdminViews;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;

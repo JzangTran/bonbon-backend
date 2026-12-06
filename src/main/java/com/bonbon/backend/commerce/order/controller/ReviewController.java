@@ -5,7 +5,7 @@ import java.util.UUID;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
-import com.bonbon.backend.commerce.order.ReviewViews;
+import com.bonbon.backend.commerce.order.models.ReviewViews;
 import com.bonbon.backend.commerce.order.dto.ReviewRequests;
 import com.bonbon.backend.commerce.order.services.ReviewService;
 import io.swagger.v3.oas.annotations.Operation;

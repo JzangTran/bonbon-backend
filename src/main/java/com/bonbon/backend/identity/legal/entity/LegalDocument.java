@@ -3,8 +3,8 @@ package com.bonbon.backend.identity.legal.entity;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.bonbon.backend.identity.legal.DocumentType;
-import com.bonbon.backend.identity.legal.LegalDocumentView;
+import com.bonbon.backend.identity.legal.models.DocumentType;
+import com.bonbon.backend.identity.legal.models.LegalDocumentView;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

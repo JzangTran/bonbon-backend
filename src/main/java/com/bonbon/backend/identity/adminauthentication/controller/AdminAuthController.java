@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.adminauthentication.controller;
 
-import com.bonbon.backend.identity.authentication.AdminAccountService;
-import com.bonbon.backend.identity.authentication.IssuedSession;
+import com.bonbon.backend.identity.authentication.services.AdminAccountService;
+import com.bonbon.backend.identity.authentication.models.IssuedSession;
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.web.ClientContext;
 import jakarta.servlet.http.HttpServletRequest;
