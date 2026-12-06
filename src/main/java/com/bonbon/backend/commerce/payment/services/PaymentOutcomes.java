@@ -1,6 +1,5 @@
 package com.bonbon.backend.commerce.payment.services;
 
-import java.util.Set;
 import java.util.UUID;
 
 import com.bonbon.backend.commerce.order.events.PaymentConfirmed;
@@ -13,15 +12,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What a MoMo result does to our records, the same whether it came from the signed IPN or from our own query: the
- * IPN handler and the reconciliation job both end here, and every step is idempotent (pay-online.md).
+ * What a confirmed bank transfer does to our records: the SePay webhook ends here, and every step is idempotent (pay-online.md).
  */
 @Component
 class PaymentOutcomes {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentOutcomes.class);
-    /** MoMo result codes that mean "not decided yet": initiated, waiting for the customer, being processed. */
-    private static final Set<Integer> PENDING = Set.of(1000, 7000, 7002, 9000);
 
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
@@ -49,23 +45,23 @@ class PaymentOutcomes {
                 .optional();
     }
 
-    /**
-     * Applies one result to an attempt found (and locked) by {@link #lock}; must run in the same transaction.
-     * Returns true when this call changed something.
-     */
+    /** The newest attempt of the order with this number, locked; empty when the order has no bank-transfer payment. */
     @Transactional
-    public boolean apply(Target target, int resultCode, long transId, String payType) {
-        if (resultCode == 0) {
-            return succeed(target, resultCode, transId, payType);
-        }
-        if (PENDING.contains(resultCode)) {
-            return false;
-        }
-        // Any other code is a final "no": insufficient funds, expired, denied by the customer...
+    public java.util.Optional<Target> lockByOrderNumber(long orderNumber) {
         return jdbc.sql("""
-                update payment_attempts set status = 'FAILED', result_code = :code, pay_type = :type, updated_at = now()
-                where id = :id and status = 'PENDING'""")
-                .param("code", resultCode).param("type", payType).param("id", target.attemptId()).update() > 0;
+                select a.id as attempt_id, p.id as payment_id, p.order_id, p.amount, a.status
+                from payment_attempts a join payments p on p.id = a.payment_id
+                where p.order_number = :n and p.method = 'ONLINE' order by a.attempt_no desc limit 1 for update of a""")
+                .param("n", orderNumber)
+                .query((rs, n) -> new Target(rs.getObject("attempt_id", UUID.class), rs.getObject("payment_id", UUID.class),
+                        rs.getObject("order_id", UUID.class), rs.getInt("amount"), rs.getString("status")))
+                .optional();
+    }
+
+    /** The money arrived: marks the attempt and its payment paid; true when this call changed something. Idempotent. */
+    @Transactional
+    public boolean apply(Target target, long bankTransactionId) {
+        return succeed(target, 0, bankTransactionId, "BANK_TRANSFER");
     }
 
     private boolean succeed(Target target, int resultCode, long transId, String payType) {

@@ -58,7 +58,7 @@ class OrderCaseDecisionController {
         return cases.detail(id);
     }
 
-    @Operation(operationId = "decideOrderCase", summary = "Quyết một khiếu nại", description = "`UPHELD`: khách được hoàn tiền (MoMo cho đơn online, chuyển khoản cho đơn tiền mặt), sổ cái của quán ghi tiền hoàn và hoàn lại hoa hồng phần đó; có thể chỉ chấp nhận một số dòng hoặc số phần (`lines`), tiền tính lại theo tỷ lệ từ số đã lưu. `DISMISSED`: tiền không đổi. Cả hai trường hợp nhả phần tiền đang giữ và cả hai bên được báo kèm lý do. Hai quản trị viên không quyết được cùng một khiếu nại.")
+    @Operation(operationId = "decideOrderCase", summary = "Quyết một khiếu nại", description = "`UPHELD`: khách được hoàn tiền (chuyển khoản), sổ cái của quán ghi tiền hoàn và hoàn lại hoa hồng phần đó; có thể chỉ chấp nhận một số dòng hoặc số phần (`lines`), tiền tính lại theo tỷ lệ từ số đã lưu. `DISMISSED`: tiền không đổi. Cả hai trường hợp nhả phần tiền đang giữ và cả hai bên được báo kèm lý do. Hai quản trị viên không quyết được cùng một khiếu nại.")
     @ApiError(status = 404, code = "CASE_NOT_FOUND", when = "Không có khiếu nại với id này.")
     @ApiError(status = 409, code = "CASE_NOT_OPEN", when = "Khiếu nại không ở hàng đợi quản trị (còn chờ quán, hoặc đã được quyết); kèm `status`.")
     @ApiError(status = 400, code = "LINES_NOT_ALLOWED", when = "`lines` chỉ dùng với UPHELD cho khiếu nại thiếu món, sai món hoặc chất lượng chưa từng mở lại.")

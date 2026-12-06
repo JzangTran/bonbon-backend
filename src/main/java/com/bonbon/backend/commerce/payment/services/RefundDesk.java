@@ -158,7 +158,7 @@ public class RefundDesk {
     private BusinessException notPayable(UUID refundId) {
         boolean exists = jdbc.sql("select count(*) from payment_refunds where id = :id").param("id", refundId).query(Long.class).single() > 0;
         return exists
-                ? BusinessException.conflict("REFUND_NOT_PAYABLE", "Khoản hoàn này không ở trạng thái chờ chuyển khoản (đã xử lý, chờ khách nhập tài khoản hoặc đang hoàn qua MoMo).")
+                ? BusinessException.conflict("REFUND_NOT_PAYABLE", "Khoản hoàn này không ở trạng thái chờ chuyển khoản (đã xử lý, chờ khách nhập tài khoản).")
                 : BusinessException.notFound("REFUND_NOT_FOUND", "Không tìm thấy khoản hoàn tiền.");
     }
 

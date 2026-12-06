@@ -14,10 +14,6 @@ import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.shared.geo.Geocoder;
 import com.bonbon.backend.commerce.order.services.OrderTimers;
-import com.bonbon.backend.commerce.payment.gateway.FakePaymentGateway;
-import com.bonbon.backend.commerce.payment.gateway.MomoSettings;
-import com.bonbon.backend.commerce.payment.gateway.MomoSigner;
-import com.bonbon.backend.commerce.payment.gateway.PaymentGateway;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.commerce.payment.services.PaymentRefunds;
@@ -68,22 +64,7 @@ class RefundTests {
     JdbcClient jdbc;
 
     @Autowired
-    MomoSigner signer;
-
-    @Autowired
-    MomoSettings settings;
-
-    @Autowired
-    PaymentGateway gateway;
-
-    @Autowired
     OrderTimers timers;
-
-    @Autowired
-    PaymentRefunds refunds;
-
-    @Autowired
-    SystemSettingsService systemSettings;
 
     String admin;
     String seller;
@@ -117,7 +98,6 @@ class RefundTests {
         addressId = JsonPath.read(call(customer, post("/api/account/addresses"), Map.of("label", "Nhà", "placeId", place, "recipientName", "Trần Văn An",
                 "recipientPhone", "0987654321", "makeDefault", true)).andReturn().getResponse().getContentAsString(), "$.id");
         admin = tokenOf(newUser("admin", Role.ADMIN), Role.ADMIN);
-        ((FakePaymentGateway) gateway).answerRefunds(null);
         jdbc.sql("update addresses set lat = :la, lng = :ln where id = :i::uuid").param("la", lat + 0.003).param("ln", lng).param("i", addressId).update();
     }
 
@@ -132,35 +112,19 @@ class RefundTests {
     }
 
     @Test
-    void aPaidOrderThatIsCancelledGetsItsMoneyBackThroughMomo() throws Exception {
+    void aPaidOrderThatIsCancelledAsksTheCustomerWhereToSendTheMoney() throws Exception {
         String id = paidOrder(1);
         call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"))
-                .andExpect(jsonPath("$.refund.status").value("REQUESTED")).andExpect(jsonPath("$.refund.mode").value("GATEWAY"))
-                .andExpect(jsonPath("$.refund.amount").value(50000));
-        UUID refund = refundOf(id);
-        int calls = fake().refundCalls().size();
-
-        refunds.execute(refund);
-
-        PaymentGateway.RefundRequest sent = fake().refundCalls().get(calls);
-        assertThat(sent.providerOrderId()).isEqualTo(refund.toString());
-        assertThat(sent.amount()).isEqualTo(50000);
-        assertThat(sent.purchaseTransId()).isEqualTo(4_000_000_001L);
-        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.refund.status").value("COMPLETED"));
-        assertThat(jdbc.sql("select status || ':' || refunded_amount from payments where order_id = :o::uuid").param("o", id).query(String.class).single())
-                .isEqualTo("REFUNDED:50000");
-        assertThat(notificationTypes(customerId)).contains("REFUND_DONE");
-        // Submitting again changes nothing and does not call MoMo again.
-        int after = fake().refundCalls().size();
-        refunds.execute(refund);
-        assertThat(fake().refundCalls()).hasSize(after);
+                .andExpect(jsonPath("$.refund.status").value("NEEDS_DESTINATION")).andExpect(jsonPath("$.refund.mode").value("MANUAL"))
+                .andExpect(jsonPath("$.refund.needsDestination").value(true)).andExpect(jsonPath("$.refund.amount").value(50000));
+        assertThat(notificationTypes(customerId)).contains("REFUND_NEEDS_ACCOUNT");
     }
 
     @Test
     void aShopRejectingAPaidOrderRefundsItToo() throws Exception {
         String id = paidOrder(1);
         call(seller, post("/api/merchant/orders/" + id + "/reject"), Map.of("reason", "Hết món")).andExpect(status().isOk());
-        assertThat(refundStatus(id)).isEqualTo("REQUESTED");
+        assertThat(refundStatus(id)).isEqualTo("NEEDS_DESTINATION");
     }
 
     @Test
@@ -177,78 +141,24 @@ class RefundTests {
     }
 
     @Test
-    void aLatePaymentIsRefundedOnceItsOrderIsClosed() throws Exception {
+    void aLatePaymentIsQueuedForRefundOnceItsOrderIsClosed() throws Exception {
         String id = placeOnline(1);
         String po = providerOrderId(id);
         timers.runOnce(Instant.now().plusSeconds(16 * 60));
-        ipn(po, 50000, 0).andExpect(status().isNoContent());
+        ipn(po, 50000, 0).andExpect(status().isOk());
         UUID refund = refundOf(id);
-        refunds.execute(refund);
-        assertThat(refundStatus(id)).isEqualTo("COMPLETED");
+        assertThat(refundStatus(id)).isEqualTo("NEEDS_DESTINATION");
         assertThat(jdbc.sql("select reason from payment_refunds where id = :r").param("r", refund).query(String.class).single()).isEqualTo("LATE_PAYMENT");
     }
 
     @Test
-    void momoAskingForALaterRetryKeepsTheRefundGoingUntilItWorksOrGivesUp() throws Exception {
+    void theAdminCompletesTheRefundOnceTheCustomerGivesAnAccount() throws Exception {
         String id = paidOrder(1);
         call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk());
         UUID refund = refundOf(id);
-
-        fake().answerRefunds(new PaymentGateway.RefundResult(1080, 0, "Retry in a short period"));
-        refunds.execute(refund);
-        assertThat(refundStatus(id)).isEqualTo("PROCESSING");
-        int calls = fake().refundCalls().size();
-        refunds.execute(refund);
-        assertThat(fake().refundCalls()).as("held for a minute").hasSize(calls);
-
-        // The hold passes and MoMo is ready: the same refund order id goes through.
-        release(refund);
-        fake().answerRefunds(null);
-        refunds.execute(refund);
-        assertThat(refundStatus(id)).isEqualTo("COMPLETED");
-        assertThat(fake().refundCalls().stream().map(PaymentGateway.RefundRequest::providerOrderId).filter(refund.toString()::equals).count()).isEqualTo(2);
-
-        // Another refund that never gets through ends up with a person after five tries.
-        String other = paidOrder(1);
-        call(customer, post("/api/orders/" + other + "/cancel"), null).andExpect(status().isOk());
-        UUID stuck = refundOf(other);
-        fake().answerRefunds(new PaymentGateway.RefundResult(1080, 0, "Retry in a short period"));
-        for (int i = 0; i < 5; i++) {
-            refunds.execute(stuck);
-            release(stuck);
-        }
-        assertThat(refundStatus(other)).isEqualTo("NEEDS_DESTINATION");
-        assertThat(jdbc.sql("select mode from payment_refunds where id = :r").param("r", stuck).query(String.class).single()).isEqualTo("MANUAL");
-    }
-
-    @Test
-    void aRepeatedRefundOrderIdIsResolvedFromMomosOwnList() throws Exception {
-        String id = paidOrder(1);
-        call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk());
-        UUID refund = refundOf(id);
-        // MoMo already holds this refund (code 41); the payment's refund list says it went through.
-        fake().answerRefund(refund.toString(), new PaymentGateway.RefundResult(41, 0, "duplicated orderId"));
-        fake().answer(providerOrderId(id), new PaymentGateway.QueryResult(0, 4_000_000_001L, 50000, "qr", "ok",
-                List.of(new PaymentGateway.RefundTrans(refund.toString(), 777L, 50000, 0))));
-
-        refunds.execute(refund);
-
-        assertThat(refundStatus(id)).isEqualTo("COMPLETED");
-        assertThat(jdbc.sql("select provider_trans_id from payment_refunds where id = :r").param("r", refund).query(Long.class).single()).isEqualTo(777L);
-    }
-
-    @Test
-    void aRefusedRefundBecomesABankTransferTheAdminCompletes() throws Exception {
-        String id = paidOrder(1);
-        call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk());
-        UUID refund = refundOf(id);
-        fake().answerRefunds(new PaymentGateway.RefundResult(1088, 0, "ineligible to be refunded"));
-
-        refunds.execute(refund);
 
         call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.refund.status").value("NEEDS_DESTINATION")).andExpect(jsonPath("$.refund.mode").value("MANUAL"))
                 .andExpect(jsonPath("$.refund.needsDestination").value(true));
-        assertThat(jdbc.sql("select gateway_result_code from payment_refunds where id = :r").param("r", refund).query(Integer.class).single()).isEqualTo(1088);
         assertThat(notificationTypes(customerId)).contains("REFUND_NEEDS_ACCOUNT");
 
         // It is in the admin queue, waiting for the customer; the account number is not there yet.
@@ -314,25 +224,9 @@ class RefundTests {
     }
 
     @Test
-    void switchingTheRefundApiOffSendsEveryRefundToTheDesk() throws Exception {
-        systemSettings.set("payment.refund_mode", "MANUAL", ActorType.SYSTEM, null);
-        try {
-            String id = paidOrder(1);
-            int calls = fake().refundCalls().size();
-            call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk()).andExpect(jsonPath("$.refund.status").value("NEEDS_DESTINATION"))
-                    .andExpect(jsonPath("$.refund.mode").value("MANUAL"));
-            assertThat(fake().refundCalls()).hasSize(calls);
-            assertThat(notificationTypes(customerId)).contains("REFUND_NEEDS_ACCOUNT");
-        } finally {
-            systemSettings.set("payment.refund_mode", "GATEWAY", ActorType.SYSTEM, null);
-        }
-    }
-
-    @Test
     void theQueueListsEveryRefundForTheMonthEndSheet() throws Exception {
         String id = paidOrder(1);
         call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk());
-        refunds.execute(refundOf(id));
         call(admin, get("/api/refunds?status=ALL&size=50"), null).andExpect(status().isOk()).andExpect(jsonPath("$.total").isNumber());
         call(admin, get("/api/refunds?status=COMPLETED"), null).andExpect(status().isOk());
         call(admin, get("/api/refunds?status=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
@@ -341,14 +235,10 @@ class RefundTests {
 
     // --- scenario helpers
 
-    private FakePaymentGateway fake() {
-        return (FakePaymentGateway) gateway;
-    }
-
-    /** An online order the customer has paid (a signed IPN), now waiting for the shop. */
+    /** An online order the customer has paid (a SePay webhook), now waiting for the shop. */
     private String paidOrder(int quantity) throws Exception {
         String id = placeOnline(quantity);
-        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isNoContent());
+        ipn(providerOrderId(id), 40000L * quantity + 10000, 0).andExpect(status().isOk());
         return id;
     }
 
@@ -357,9 +247,6 @@ class RefundTests {
         String id = paidOrder(1);
         call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk());
         UUID refund = refundOf(id);
-        fake().answerRefunds(new PaymentGateway.RefundResult(1081, 0, "might have been refunded"));
-        refunds.execute(refund);
-        fake().answerRefunds(null);
         call(customer, put("/api/orders/" + id + "/refund-destination"), Map.of("bankName", "Vietcombank", "accountNumber", "0123456789", "accountName", "NGUYEN VAN AN"))
                 .andExpect(status().isOk());
         return refund;
@@ -377,10 +264,6 @@ class RefundTests {
 
     private long refundCount(String orderId) {
         return jdbc.sql("select count(*) from payment_refunds r join payments p on p.id = r.payment_id where p.order_id = :o::uuid").param("o", orderId).query(Long.class).single();
-    }
-
-    private void release(UUID refund) {
-        jdbc.sql("update payment_refunds set claimed_until = now() - interval '1 second' where id = :r").param("r", refund).update();
     }
 
     private List<String> notificationTypes(UUID recipient) {
@@ -410,10 +293,22 @@ class RefundTests {
         return jdbc.sql("select owner_user_id from vendors where id = :v").param("v", vendorId).query(UUID.class).single();
     }
 
+
+    /** The order number a bank transfer must carry. */
     private String providerOrderId(String orderId) {
-        return jdbc.sql("""
-                select a.provider_order_id from payment_attempts a join payments p on p.id = a.payment_id
-                where p.order_id = :o::uuid order by a.attempt_no desc limit 1""").param("o", orderId).query(String.class).single();
+        return jdbc.sql("select number::text from orders where id = :o::uuid").param("o", orderId).query(String.class).single();
+    }
+
+    /** What SePay posts when a transfer reaches Bonbon's account. */
+    private ResultActions ipn(String orderNumber, long amount, int unused) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", System.nanoTime());
+        body.put("transferType", "in");
+        body.put("transferAmount", amount);
+        body.put("content", "BONBON" + orderNumber);
+        body.put("accountNumber", "0000000000");
+        return mvc.perform(post("/api/payments/sepay").header("Authorization", "Apikey test-sepay-key")
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
     }
 
     private String placeOnline(int quantity) throws Exception {
@@ -424,38 +319,9 @@ class RefundTests {
                 .andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode) {
-        return signedIpn(providerOrderId, amount, resultCode, settings.partnerCode());
-    }
 
-    /** What MoMo would post, signed with the configured keys. */
-    private Map<String, Object> signedIpn(String providerOrderId, long amount, int resultCode, String partnerCode) {
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("amount", amount);
-        fields.put("extraData", "");
-        fields.put("message", resultCode == 0 ? "Successful." : "Declined");
-        fields.put("orderId", providerOrderId);
-        fields.put("orderInfo", "Thanh toan don");
-        fields.put("orderType", "momo_wallet");
-        fields.put("partnerCode", partnerCode);
-        fields.put("payType", "qr");
-        fields.put("requestId", UUID.randomUUID().toString());
-        fields.put("responseTime", 1_700_000_000_000L);
-        fields.put("resultCode", resultCode);
-        fields.put("transId", 4_000_000_001L);
-        Map<String, Object> body = new LinkedHashMap<>(fields);
-        body.put("signature", signer.sign(fields));
-        return body;
-    }
 
-    private ResultActions ipn(String providerOrderId, long amount, int resultCode) throws Exception {
-        return postIpn(signedIpn(providerOrderId, amount, resultCode));
-    }
 
-    private ResultActions postIpn(Map<String, Object> body) throws Exception {
-        return mvc.perform(post("/api/payments/momo/ipn")
-                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
-    }
 
     private UUID newUser(String kind, Role role) {
         User u = new User(kind + "-" + System.nanoTime() + "@example.com", null, kind);
