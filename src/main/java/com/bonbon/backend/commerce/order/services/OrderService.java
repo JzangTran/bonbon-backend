@@ -378,7 +378,7 @@ public class OrderService {
         }
         List<OrderViews.Summary> items = result.getContent().stream().map(o -> new OrderViews.Summary(o.getId(), o.getNumber(),
                 o.getStatus(), o.getVendorName(), o.getGrandTotal(), counts.getOrDefault(o.getId(), 0),
-                String.join(", ", lines.getOrDefault(o.getId(), List.of())), o.getPlacedAt(), o.getPaymentMethod(), o.getPaymentStatus())).toList();
+                String.join(", ", lines.getOrDefault(o.getId(), List.of())), o.getPlacedAt(), o.getPaymentMethod(), o.getPaymentStatus(), null, null, null)).toList();
         return new OrderViews.Page(items, page, size, result.getTotalElements());
     }
 
@@ -393,7 +393,8 @@ public class OrderService {
                 new OrderViews.Shop(o.getVendorId(), o.getVendorName()),
                 new OrderViews.Delivery(o.getDeliveryName(), o.getDeliveryPhone(), o.getDeliveryAddress(), o.getNote()), lines,
                 new OrderViews.Totals(o.getItemsTotal(), o.getDiscount(), o.getDeliveryFee(), o.getGrandTotal()), o.getPlacedAt(),
-                timeline, paymentOf(o), refundOf(o), reviews.findByOrderId(o.getId()).map(r -> new OrderViews.Reviewed(r.getId(), r.getRating(), r.isHidden())).orElse(null));
+                timeline, paymentOf(o), refundOf(o), reviews.findByOrderId(o.getId()).map(r -> new OrderViews.Reviewed(r.getId(), r.getRating(), r.isHidden())).orElse(null),
+                null, null, null);
     }
 
     /** Money owed back or given back for a paid online order that did not go through. */

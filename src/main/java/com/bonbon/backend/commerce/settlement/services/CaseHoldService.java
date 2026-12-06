@@ -4,7 +4,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.UUID;
 
-import com.bonbon.backend.commerce.merchantperformance.services.CaseHolds;
+import com.bonbon.backend.commerce.compliance.services.CaseHolds;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
