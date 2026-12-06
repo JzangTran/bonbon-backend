@@ -26,14 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_LEGAL, description = "Đăng phiên bản mới của điều khoản và chính sách: soạn bản nháp, đăng với ngày hiệu lực, hoặc huỷ trước ngày hiệu lực. Văn bản đã đăng không bao giờ sửa (nội dung được băm); sửa lỗi là tạo phiên bản mới. Thay đổi quan trọng phải báo trước ít nhất 15 ngày; người dùng được báo lúc đăng và nhắc lại 3 ngày trước ngày hiệu lực, rồi phải đồng ý lại để tiếp tục dùng.")
 @RestController
-@RequestMapping("/api/admin/legal-documents")
+@RequestMapping("/api/legal-documents")
 @PreAuthorize("hasAuthority('legal-document:write')")
 @Validated
-class AdminLegalDocumentController {
+class LegalDocumentManagementController {
 
     private final LegalAdminService legal;
 
-    AdminLegalDocumentController(LegalAdminService legal) {
+    LegalDocumentManagementController(LegalAdminService legal) {
         this.legal = legal;
     }
 

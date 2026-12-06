@@ -25,13 +25,13 @@ import com.bonbon.backend.engagement.support.dto.ContactFilter;
 
 @Tag(name = ApiTags.ADMIN_CONTACT, description = "Yêu cầu từ biểu mẫu liên hệ công khai. Người gửi có thể chưa có tài khoản; mọi câu trả lời đi qua email họ điền. Yêu cầu chưa trả lời xếp cũ nhất trước.")
 @RestController
-@RequestMapping("/api/admin/support/contact-requests")
+@RequestMapping("/api/support/contact-requests")
 @Validated
-class AdminContactRequestController {
+class ContactRequestInboxController {
 
     private final ContactRequestService contacts;
 
-    AdminContactRequestController(ContactRequestService contacts) {
+    ContactRequestInboxController(ContactRequestService contacts) {
         this.contacts = contacts;
     }
 

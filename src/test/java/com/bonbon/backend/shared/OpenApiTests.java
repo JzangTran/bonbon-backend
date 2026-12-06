@@ -63,7 +63,7 @@ class OpenApiTests {
     @Test
     void sameNamedRequestsKeepTheirOwnSchemas() throws Exception {
         mvc.perform(get("/v3/api-docs"))
-                .andExpect(jsonPath("$.paths['/api/admin/categories/{id}'].patch.requestBody.content['application/json'].schema['$ref']")
+                .andExpect(jsonPath("$.paths['/api/categories/{id}'].patch.requestBody.content['application/json'].schema['$ref']")
                         .value("#/components/schemas/CategoryUpdateRequest"))
                 .andExpect(jsonPath("$.paths['/api/account/addresses/{id}'].patch.requestBody.content['application/json'].schema['$ref']")
                         .value("#/components/schemas/AddressUpdateRequest"))

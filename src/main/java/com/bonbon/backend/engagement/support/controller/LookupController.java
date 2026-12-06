@@ -23,13 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_LOOKUP, description = "Quản trị viên tra cứu đơn và khách để xử lý tranh chấp, không để duyệt danh sách người dùng. Tìm kiếm cần một mã chính xác (mã đơn, email hoặc số điện thoại) và trả tối đa 20 kết quả. Số điện thoại, email và địa chỉ được che; muốn xem đầy đủ phải chọn lý do (`DISPUTE`, `DATA_REQUEST`, `SAFETY`, `OTHER`). Chỉ đọc, và mọi lần tìm, mở hoặc xem đầy đủ đều ghi nhật ký. Mọi thay đổi tiền hay trạng thái đi qua các luồng quyết định riêng.")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api/lookup")
 @Validated
-class AdminLookupController {
+class LookupController {
 
     private final AdminLookupService lookup;
 
-    AdminLookupController(AdminLookupService lookup) {
+    LookupController(AdminLookupService lookup) {
         this.lookup = lookup;
     }
 

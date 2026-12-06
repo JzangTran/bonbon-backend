@@ -55,7 +55,6 @@ class SecurityConfig {
             "/api/auth/**",
             "/api/legal/documents/**",
             "/api/app/config",
-            "/api/admin/auth/**",
             // the developer portal's sign-in (an approved request is the only way in)
             "/api/developer/auth/**"
     };
@@ -88,7 +87,7 @@ class SecurityConfig {
                                 ? (a, c) -> new org.springframework.security.authorization.AuthorizationDecision(true)
                                 : org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority("api-docs:read"))
                         .requestMatchers(HttpMethod.POST, "/api/developer/access-requests").permitAll()
-                        // Reading the category tree is public (browsing filters); writes live under /api/admin.
+                        // Reading the category tree is public (browsing filters); writes need the category permissions.
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/display-categories").permitAll()
                         // Guests browse shops and menus before logging in (browse-vendors-in-area.md).
                         .requestMatchers(HttpMethod.GET, "/api/vendors", "/api/vendors/*/menu", "/api/vendors/*/reviews", "/api/vendors/*/vouchers", "/api/vendors/*/place-info", "/api/feed").permitAll()

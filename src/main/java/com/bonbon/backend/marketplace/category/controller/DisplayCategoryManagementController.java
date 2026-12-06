@@ -29,18 +29,18 @@ import org.springframework.web.multipart.MultipartFile;
 /** The category strip of the home page, set by administrators who manage the category tree. */
 @Tag(name = ApiTags.ADMIN_CATEGORIES)
 @RestController
-@RequestMapping("/api/admin/display-categories")
+@RequestMapping("/api/display-categories")
 @PreAuthorize("hasAuthority('category:write')")
-class AdminDisplayCategoryController {
+class DisplayCategoryManagementController {
 
     private final DisplayCategoryService displays;
 
-    AdminDisplayCategoryController(DisplayCategoryService displays) {
+    DisplayCategoryManagementController(DisplayCategoryService displays) {
         this.displays = displays;
     }
 
     @Operation(operationId = "listDisplayCategoriesForAdmin", summary = "Danh mục hiển thị (gồm danh mục ẩn)", description = "Dải ảnh danh mục ở trang chủ ứng dụng khách, theo thứ tự hiển thị, kèm các ngành cấp 3 mỗi danh mục gom lại.")
-    @GetMapping
+    @GetMapping("/all")
     List<DisplayCategoryViews.Admin> list() {
         return displays.all();
     }

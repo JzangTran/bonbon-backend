@@ -23,15 +23,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = ApiTags.ADMIN_ADMINS, description = "Quản trị viên tạo quản trị viên khác.")
 @RestController
-@RequestMapping("/api/admin/manage/admins")
-class AdminManagementController {
+@RequestMapping("/api/admins")
+class AdministratorController {
 
     record CreateAdminRequest(@NotBlank @RealEmail @Size(max = 255) String email, @NotBlank @Size(max = 100) @PersonName String name) {
     }
 
     private final AdminAccountService admins;
 
-    AdminManagementController(AdminAccountService admins) {
+    AdministratorController(AdminAccountService admins) {
         this.admins = admins;
     }
 

@@ -24,14 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_APP_CONFIG, description = "Quản trị viên đặt bản app tối thiểu và bật chế độ bảo trì. Quyền hẹp (`app-config:write`). Mỗi thay đổi cần lý do, cần đăng nhập trong 10 phút gần nhất và được ghi lại. Nâng bản tối thiểu chỉ sau khi bản mới đã lên cả hai cửa hàng ứng dụng: người bán không mở được app thì không nhận được đơn.")
 @RestController
-@RequestMapping("/api/admin/app-config")
+@RequestMapping("/api/app-config")
 @PreAuthorize("hasAuthority('app-config:write')")
 @Validated
-class AdminAppConfigController {
+class AppConfigManagementController {
 
     private final AppConfigService config;
 
-    AdminAppConfigController(AppConfigService config) {
+    AppConfigManagementController(AppConfigService config) {
         this.config = config;
     }
 

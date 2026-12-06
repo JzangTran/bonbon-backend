@@ -23,12 +23,12 @@ import com.bonbon.backend.engagement.support.dto.ReportFilter;
 
 @Tag(name = ApiTags.ADMIN_REPORTS, description = "Hàng đợi báo cáo vi phạm: xem bằng chứng, lịch sử của người báo cáo và người bị báo cáo, rồi quyết định kèm lý do.")
 @RestController
-@RequestMapping("/api/admin/reports")
-class AdminReportController {
+@RequestMapping("/api/reports")
+class ReportReviewController {
 
     private final ReportService reports;
 
-    AdminReportController(ReportService reports) {
+    ReportReviewController(ReportService reports) {
         this.reports = reports;
     }
 

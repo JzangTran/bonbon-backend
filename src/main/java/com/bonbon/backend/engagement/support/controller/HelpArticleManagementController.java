@@ -30,15 +30,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_HELP, description = "Quản trị viên soạn bài cho trung tâm trợ giúp: tiêu đề, nội dung, đối tượng (mọi người, khách, người bán), từ khoá tìm kiếm và trạng thái nháp hoặc đã đăng. Bài nháp chỉ quản trị viên thấy. Xoá là xoá hẳn.")
 @RestController
-@RequestMapping("/api/admin/help-articles")
+@RequestMapping("/api/help-center/articles")
 @PreAuthorize("hasAuthority('help-center:write')")
 @Validated
-class AdminHelpArticleController {
+class HelpArticleManagementController {
 
     private final HelpArticleService help;
     private final HelpChatService chat;
 
-    AdminHelpArticleController(HelpArticleService help, HelpChatService chat) {
+    HelpArticleManagementController(HelpArticleService help, HelpChatService chat) {
         this.help = help;
         this.chat = chat;
     }

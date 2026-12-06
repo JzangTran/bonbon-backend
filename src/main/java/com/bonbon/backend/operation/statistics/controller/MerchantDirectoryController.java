@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_MERCHANTS, description = "Quản trị viên tìm cửa hàng, xem chi tiết và xem vùng phủ thực tế. Chỉ đọc. Hồ sơ chờ duyệt vẫn ở mục Duyệt cửa hàng; đình chỉ ở mục riêng.")
 @RestController
-@RequestMapping("/api/admin/merchants")
+@RequestMapping("/api/merchants")
 @PreAuthorize("hasAuthority('merchant-approval:read')")
-class AdminMerchantDirectoryController {
+class MerchantDirectoryController {
 
     private final MerchantDirectoryService directory;
 
-    AdminMerchantDirectoryController(MerchantDirectoryService directory) {
+    MerchantDirectoryController(MerchantDirectoryService directory) {
         this.directory = directory;
     }
 

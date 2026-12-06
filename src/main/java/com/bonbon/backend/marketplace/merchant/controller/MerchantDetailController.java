@@ -16,13 +16,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_MERCHANTS)
 @RestController
-@RequestMapping("/api/admin/merchants")
+@RequestMapping("/api/merchants")
 @PreAuthorize("hasAuthority('merchant-approval:read')")
-class AdminMerchantController {
+class MerchantDetailController {
 
     private final MerchantDetailService details;
 
-    AdminMerchantController(MerchantDetailService details) {
+    MerchantDetailController(MerchantDetailService details) {
         this.details = details;
     }
 

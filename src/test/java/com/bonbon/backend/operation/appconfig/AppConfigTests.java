@@ -79,16 +79,16 @@ class AppConfigTests {
     /** The settings are shared by every test in the run, so each test puts them back. */
     @AfterEach
     void reset() throws Exception {
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "NONE", "reason", "dọn sau test"));
-        change(admin, "/api/admin/app-config/version-policy/IOS", Map.of("minSupportedVersion", "0.0.0", "latestVersion", "0.0.0", "reason", "dọn sau test"));
-        change(admin, "/api/admin/app-config/version-policy/ANDROID", Map.of("minSupportedVersion", "0.0.0", "latestVersion", "0.0.0", "reason", "dọn sau test"));
+        change(admin, "/api/app-config/maintenance", Map.of("level", "NONE", "reason", "dọn sau test"));
+        change(admin, "/api/app-config/version-policy/IOS", Map.of("minSupportedVersion", "0.0.0", "latestVersion", "0.0.0", "reason", "dọn sau test"));
+        change(admin, "/api/app-config/version-policy/ANDROID", Map.of("minSupportedVersion", "0.0.0", "latestVersion", "0.0.0", "reason", "dọn sau test"));
     }
 
     @Test
     void theConfigTellsEachBuildWhetherItMustUpdate() throws Exception {
         call(null, get("/api/app/config")).andExpect(status().isOk()).andExpect(jsonPath("$.platform").doesNotExist()).andExpect(jsonPath("$.updateRequired").value(false))
                 .andExpect(jsonPath("$.maintenance.level").value("NONE")).andExpect(jsonPath("$.maintenance.active").value(false)).andExpect(jsonPath("$.serverTime").exists());
-        change(admin, "/api/admin/app-config/version-policy/IOS", Map.of("minSupportedVersion", "1.9.0", "latestVersion", "2.0.0", "storeUrl", "https://apps.apple.com/app/bonbon",
+        change(admin, "/api/app-config/version-policy/IOS", Map.of("minSupportedVersion", "1.9.0", "latestVersion", "2.0.0", "storeUrl", "https://apps.apple.com/app/bonbon",
                 "message", "Hãy cập nhật để tiếp tục", "reason", "API mới")).andExpect(status().isOk());
 
         call(null, get("/api/app/config").header("X-App-Platform", "IOS").header("X-App-Version", "1.8.5")).andExpect(jsonPath("$.updateRequired").value(true))
@@ -106,7 +106,7 @@ class AppConfigTests {
 
     @Test
     void anOldBuildIsRefusedEverywhereExceptWhereItCanSignInAndLearnWhy() throws Exception {
-        change(admin, "/api/admin/app-config/version-policy/IOS", Map.of("minSupportedVersion", "2.0.0", "latestVersion", "2.0.0", "storeUrl", "https://apps.apple.com/app/bonbon", "reason", "API mới"))
+        change(admin, "/api/app-config/version-policy/IOS", Map.of("minSupportedVersion", "2.0.0", "latestVersion", "2.0.0", "storeUrl", "https://apps.apple.com/app/bonbon", "reason", "API mới"))
                 .andExpect(status().isOk());
 
         call(customer, get("/api/notifications").header("X-App-Platform", "IOS").header("X-App-Version", "1.9.9")).andExpect(status().isUpgradeRequired())
@@ -124,7 +124,7 @@ class AppConfigTests {
 
     @Test
     void fullMaintenanceRefusesEverythingExceptTheWayBackIn() throws Exception {
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "FULL", "message", "Nâng cấp hệ thống", "endsAt", Instant.now().plus(Duration.ofHours(1)).toString(), "reason", "nâng cấp"))
+        change(admin, "/api/app-config/maintenance", Map.of("level", "FULL", "message", "Nâng cấp hệ thống", "endsAt", Instant.now().plus(Duration.ofHours(1)).toString(), "reason", "nâng cấp"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.maintenance.active").value(true));
 
         call(customer, get("/api/notifications")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("MAINTENANCE"))
@@ -134,14 +134,14 @@ class AppConfigTests {
         // The config says so, a payment provider's callback is never turned away, and administrators can still work and switch it off.
         call(null, get("/api/app/config")).andExpect(status().isOk()).andExpect(jsonPath("$.maintenance.level").value("FULL")).andExpect(jsonPath("$.maintenance.message").value("Nâng cấp hệ thống"));
         assertThat(call(null, post("/api/payments/momo/ipn").contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus()).isNotEqualTo(503);
-        call(admin, get("/api/admin/app-config")).andExpect(status().isOk());
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "NONE", "reason", "xong")).andExpect(status().isOk());
+        call(admin, get("/api/app-config")).andExpect(status().isOk());
+        change(admin, "/api/app-config/maintenance", Map.of("level", "NONE", "reason", "xong")).andExpect(status().isOk());
         call(customer, get("/api/notifications")).andExpect(status().isOk());
     }
 
     @Test
     void readOnlyMaintenanceLetsPeopleLookButNotChangeAnything() throws Exception {
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "READ_ONLY", "reason", "di chuyển dữ liệu")).andExpect(status().isOk());
+        change(admin, "/api/app-config/maintenance", Map.of("level", "READ_ONLY", "reason", "di chuyển dữ liệu")).andExpect(status().isOk());
         call(customer, get("/api/notifications")).andExpect(status().isOk());
         call(customer, post("/api/push-devices").contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"t\",\"platform\":\"IOS\"}")).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("MAINTENANCE_READ_ONLY"));
@@ -150,14 +150,14 @@ class AppConfigTests {
 
     @Test
     void maintenanceOnlyCountsInsideItsWindow() throws Exception {
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "FULL", "startsAt", Instant.now().plus(Duration.ofHours(2)).toString(),
+        change(admin, "/api/app-config/maintenance", Map.of("level", "FULL", "startsAt", Instant.now().plus(Duration.ofHours(2)).toString(),
                 "endsAt", Instant.now().plus(Duration.ofHours(3)).toString(), "reason", "báo trước")).andExpect(status().isOk()).andExpect(jsonPath("$.maintenance.active").value(false));
         call(customer, get("/api/notifications")).andExpect(status().isOk());
         call(null, get("/api/app/config")).andExpect(jsonPath("$.maintenance.level").value("FULL")).andExpect(jsonPath("$.maintenance.active").value(false)).andExpect(jsonPath("$.maintenance.startsAt").exists());
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "FULL", "startsAt", Instant.now().minus(Duration.ofHours(3)).toString(),
+        change(admin, "/api/app-config/maintenance", Map.of("level", "FULL", "startsAt", Instant.now().minus(Duration.ofHours(3)).toString(),
                 "endsAt", Instant.now().minus(Duration.ofHours(1)).toString(), "reason", "đã qua")).andExpect(status().isOk());
         call(customer, get("/api/notifications")).andExpect(status().isOk());
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "FULL", "startsAt", Instant.now().plus(Duration.ofHours(3)).toString(),
+        change(admin, "/api/app-config/maintenance", Map.of("level", "FULL", "startsAt", Instant.now().plus(Duration.ofHours(3)).toString(),
                 "endsAt", Instant.now().plus(Duration.ofHours(1)).toString(), "reason", "sai")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MAINTENANCE_WINDOW_INVALID"));
     }
 
@@ -166,13 +166,13 @@ class AppConfigTests {
         Setup s = shop();
         String during = s.place();
         String after = s.place();
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "FULL", "reason", "bảo trì")).andExpect(status().isOk());
+        change(admin, "/api/app-config/maintenance", Map.of("level", "FULL", "reason", "bảo trì")).andExpect(status().isOk());
         jdbc.sql("update orders set placed_at = now() - interval '11 minutes' where id = :i::uuid").param("i", during).update();
         timers.runOnce(Instant.now());
         assertThat(orderStatus(during)).isEqualTo("REJECTED");
         assertThat(faults(during)).isZero();
 
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "NONE", "reason", "xong")).andExpect(status().isOk());
+        change(admin, "/api/app-config/maintenance", Map.of("level", "NONE", "reason", "xong")).andExpect(status().isOk());
         jdbc.sql("update orders set placed_at = now() - interval '11 minutes' where id = :i::uuid").param("i", after).update();
         timers.runOnce(Instant.now());
         assertThat(orderStatus(after)).isEqualTo("REJECTED");
@@ -183,25 +183,25 @@ class AppConfigTests {
     void onlyTheRightAdministratorsMayChangeItAndEveryChangeIsRecorded() throws Exception {
         String seller = tokenOf(newUser("seller", Role.SELLER), Role.SELLER, Instant.now());
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/app-config")).andExpect(status().isForbidden());
-            call(token, put("/api/admin/app-config/maintenance").contentType(MediaType.APPLICATION_JSON).content("{\"level\":\"NONE\",\"reason\":\"x\"}")).andExpect(status().isForbidden());
+            call(token, get("/api/app-config")).andExpect(status().isForbidden());
+            call(token, put("/api/app-config/maintenance").contentType(MediaType.APPLICATION_JSON).content("{\"level\":\"NONE\",\"reason\":\"x\"}")).andExpect(status().isForbidden());
         }
         // A sign-in older than ten minutes is not enough.
         String stale = tokenOf(newUser("admin", Role.ADMIN), Role.ADMIN, Instant.now().minus(Duration.ofMinutes(30)));
-        change(stale, "/api/admin/app-config/maintenance", Map.of("level", "NONE", "reason", "x")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"));
-        call(stale, get("/api/admin/app-config")).andExpect(status().isOk());
+        change(stale, "/api/app-config/maintenance", Map.of("level", "NONE", "reason", "x")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"));
+        call(stale, get("/api/app-config")).andExpect(status().isOk());
 
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "NONE")).andExpect(status().isBadRequest());
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "SOMETIMES", "reason", "x")).andExpect(status().isBadRequest());
-        change(admin, "/api/admin/app-config/version-policy/IOS", Map.of("minSupportedVersion", "1.x", "latestVersion", "2.0.0", "reason", "x")).andExpect(status().isBadRequest());
-        change(admin, "/api/admin/app-config/version-policy/IOS", Map.of("minSupportedVersion", "3.0.0", "latestVersion", "2.0.0", "reason", "x")).andExpect(status().isBadRequest())
+        change(admin, "/api/app-config/maintenance", Map.of("level", "NONE")).andExpect(status().isBadRequest());
+        change(admin, "/api/app-config/maintenance", Map.of("level", "SOMETIMES", "reason", "x")).andExpect(status().isBadRequest());
+        change(admin, "/api/app-config/version-policy/IOS", Map.of("minSupportedVersion", "1.x", "latestVersion", "2.0.0", "reason", "x")).andExpect(status().isBadRequest());
+        change(admin, "/api/app-config/version-policy/IOS", Map.of("minSupportedVersion", "3.0.0", "latestVersion", "2.0.0", "reason", "x")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("LATEST_BELOW_MINIMUM"));
-        change(admin, "/api/admin/app-config/version-policy/WINDOWS", Map.of("minSupportedVersion", "1.0.0", "latestVersion", "2.0.0", "reason", "x")).andExpect(status().isBadRequest())
+        change(admin, "/api/app-config/version-policy/WINDOWS", Map.of("minSupportedVersion", "1.0.0", "latestVersion", "2.0.0", "reason", "x")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("PLATFORM_INVALID"));
 
         long before = jdbc.sql("select count(*) from app_config_log where reason = 'ghi nhật ký'").query(Long.class).single();
-        change(admin, "/api/admin/app-config/version-policy/ANDROID", Map.of("minSupportedVersion", "1.0.0", "latestVersion", "1.2.0", "reason", "ghi nhật ký")).andExpect(status().isOk());
-        change(admin, "/api/admin/app-config/maintenance", Map.of("level", "NONE", "reason", "ghi nhật ký")).andExpect(status().isOk());
+        change(admin, "/api/app-config/version-policy/ANDROID", Map.of("minSupportedVersion", "1.0.0", "latestVersion", "1.2.0", "reason", "ghi nhật ký")).andExpect(status().isOk());
+        change(admin, "/api/app-config/maintenance", Map.of("level", "NONE", "reason", "ghi nhật ký")).andExpect(status().isOk());
         assertThat(jdbc.sql("select count(*) from app_config_log where reason = 'ghi nhật ký'").query(Long.class).single()).isEqualTo(before + 2);
     }
 

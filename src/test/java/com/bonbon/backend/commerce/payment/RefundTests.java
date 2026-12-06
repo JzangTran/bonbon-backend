@@ -252,10 +252,10 @@ class RefundTests {
         assertThat(notificationTypes(customerId)).contains("REFUND_NEEDS_ACCOUNT");
 
         // It is in the admin queue, waiting for the customer; the account number is not there yet.
-        call(admin, get("/api/admin/refunds?status=NEEDS_DESTINATION&size=50"), null).andExpect(status().isOk())
+        call(admin, get("/api/refunds?status=NEEDS_DESTINATION&size=50"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[?(@.id == '" + refund + "')].orderNumber").exists());
         // Nothing to complete until the customer gives an account.
-        call(admin, post("/api/admin/refunds/" + refund + "/complete"), Map.of("bankReference", "FT0001")).andExpect(status().isConflict())
+        call(admin, post("/api/refunds/" + refund + "/complete"), Map.of("bankReference", "FT0001")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REFUND_NOT_PAYABLE"));
 
         String other = tokenOf(newUser("customer2", Role.CUSTOMER), Role.CUSTOMER);
@@ -272,28 +272,28 @@ class RefundTests {
         // The number is stored encrypted.
         assertThat(jdbc.sql("select destination_number from payment_refunds where id = :r").param("r", refund).query(String.class).single()).doesNotContain("0123456789");
 
-        call(admin, get("/api/admin/refunds?size=50"), null).andExpect(jsonPath("$.items[?(@.id == '" + refund + "')].destination.accountNumber").value("0123456789"))
+        call(admin, get("/api/refunds?size=50"), null).andExpect(jsonPath("$.items[?(@.id == '" + refund + "')].destination.accountNumber").value("0123456789"))
                 .andExpect(jsonPath("$.items[?(@.id == '" + refund + "')].status").value("REQUESTED"));
-        call(seller, get("/api/admin/refunds"), null).andExpect(status().isForbidden());
-        call(customer, post("/api/admin/refunds/" + refund + "/complete"), Map.of("bankReference", "FT1")).andExpect(status().isForbidden());
+        call(seller, get("/api/refunds"), null).andExpect(status().isForbidden());
+        call(customer, post("/api/refunds/" + refund + "/complete"), Map.of("bankReference", "FT1")).andExpect(status().isForbidden());
 
-        call(admin, post("/api/admin/refunds/" + refund + "/complete"), Map.of("bankReference", "FT")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/refunds/" + refund + "/complete"), Map.of("bankReference", "FT2610051234")).andExpect(status().isOk())
+        call(admin, post("/api/refunds/" + refund + "/complete"), Map.of("bankReference", "FT")).andExpect(status().isBadRequest());
+        call(admin, post("/api/refunds/" + refund + "/complete"), Map.of("bankReference", "FT2610051234")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED")).andExpect(jsonPath("$.bankReference").value("FT2610051234"));
-        call(admin, post("/api/admin/refunds/" + refund + "/complete"), Map.of("bankReference", "FT2610059999")).andExpect(status().isConflict())
+        call(admin, post("/api/refunds/" + refund + "/complete"), Map.of("bankReference", "FT2610059999")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REFUND_NOT_PAYABLE"));
         assertThat(jdbc.sql("select status || ':' || refunded_amount from payments where order_id = :o::uuid").param("o", id).query(String.class).single()).isEqualTo("REFUNDED:50000");
         assertThat(notificationTypes(customerId)).contains("REFUND_DONE");
         assertThat(jdbc.sql("select count(*) from payment_refund_log where refund_id = :r and actor_type = 'ADMIN'").param("r", refund).query(Long.class).single()).isEqualTo(1);
-        call(admin, post("/api/admin/refunds/" + UUID.randomUUID() + "/complete"), Map.of("bankReference", "FT0002")).andExpect(status().isNotFound());
+        call(admin, post("/api/refunds/" + UUID.randomUUID() + "/complete"), Map.of("bankReference", "FT0002")).andExpect(status().isNotFound());
     }
 
     @Test
     void aBankReferenceCannotSettleTwoRefunds() throws Exception {
         UUID first = manualRefundWithAccount();
         UUID second = manualRefundWithAccount();
-        call(admin, post("/api/admin/refunds/" + first + "/complete"), Map.of("bankReference", "SAME-REF-001")).andExpect(status().isOk());
-        call(admin, post("/api/admin/refunds/" + second + "/complete"), Map.of("bankReference", "same-ref-001")).andExpect(status().isConflict())
+        call(admin, post("/api/refunds/" + first + "/complete"), Map.of("bankReference", "SAME-REF-001")).andExpect(status().isOk());
+        call(admin, post("/api/refunds/" + second + "/complete"), Map.of("bankReference", "same-ref-001")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_BANK_REFERENCE"));
         assertThat(jdbc.sql("select status from payment_refunds where id = :r").param("r", second).query(String.class).single()).isEqualTo("REQUESTED");
     }
@@ -302,15 +302,15 @@ class RefundTests {
     void aFailedTransferAsksTheCustomerForAnotherAccount() throws Exception {
         UUID refund = manualRefundWithAccount();
         String orderId = jdbc.sql("select p.order_id::text from payment_refunds r join payments p on p.id = r.payment_id where r.id = :r").param("r", refund).query(String.class).single();
-        call(admin, post("/api/admin/refunds/" + refund + "/fail"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/refunds/" + refund + "/fail"), Map.of("reason", "Tài khoản đã đóng")).andExpect(status().isOk())
+        call(admin, post("/api/refunds/" + refund + "/fail"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/refunds/" + refund + "/fail"), Map.of("reason", "Tài khoản đã đóng")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("NEEDS_DESTINATION")).andExpect(jsonPath("$.failureReason").value("Tài khoản đã đóng"))
                 .andExpect(jsonPath("$.destination").doesNotExist());
         call(customer, get("/api/orders/" + orderId), null).andExpect(jsonPath("$.refund.needsDestination").value(true))
                 .andExpect(jsonPath("$.refund.failureReason").value("Tài khoản đã đóng"));
         call(customer, put("/api/orders/" + orderId + "/refund-destination"), Map.of("bankName", "Techcombank", "accountNumber", "9876543210", "accountName", "TRAN B"))
                 .andExpect(status().isOk());
-        call(admin, post("/api/admin/refunds/" + refund + "/complete"), Map.of("bankReference", "FT-OK-0042")).andExpect(status().isOk());
+        call(admin, post("/api/refunds/" + refund + "/complete"), Map.of("bankReference", "FT-OK-0042")).andExpect(status().isOk());
     }
 
     @Test
@@ -333,10 +333,10 @@ class RefundTests {
         String id = paidOrder(1);
         call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk());
         refunds.execute(refundOf(id));
-        call(admin, get("/api/admin/refunds?status=ALL&size=50"), null).andExpect(status().isOk()).andExpect(jsonPath("$.total").isNumber());
-        call(admin, get("/api/admin/refunds?status=COMPLETED"), null).andExpect(status().isOk());
-        call(admin, get("/api/admin/refunds?status=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
-        call(admin, get("/api/admin/refunds?size=500"), null).andExpect(status().isBadRequest());
+        call(admin, get("/api/refunds?status=ALL&size=50"), null).andExpect(status().isOk()).andExpect(jsonPath("$.total").isNumber());
+        call(admin, get("/api/refunds?status=COMPLETED"), null).andExpect(status().isOk());
+        call(admin, get("/api/refunds?status=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+        call(admin, get("/api/refunds?size=500"), null).andExpect(status().isBadRequest());
     }
 
     // --- scenario helpers

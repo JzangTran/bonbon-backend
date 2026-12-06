@@ -25,13 +25,13 @@ import com.bonbon.backend.engagement.support.dto.TicketFilter;
 
 @Tag(name = ApiTags.ADMIN_TICKETS, description = "Hộp thư phiếu hỗ trợ. Phiếu đang chờ xếp cũ nhất trước để phiếu chờ lâu nhất ở trên cùng. Phiếu không cho phép xem rộng hơn: muốn xem liên hệ của người dùng hay chi tiết đơn, dùng tra cứu (quyền riêng, có ghi nhật ký). Trả lời làm phiếu thành `ANSWERED`, gửi thông báo và email cho người dùng.")
 @RestController
-@RequestMapping("/api/admin/support/tickets")
+@RequestMapping("/api/support/inbox")
 @Validated
-class AdminSupportTicketController {
+class SupportInboxController {
 
     private final SupportTicketService tickets;
 
-    AdminSupportTicketController(SupportTicketService tickets) {
+    SupportInboxController(SupportTicketService tickets) {
         this.tickets = tickets;
     }
 

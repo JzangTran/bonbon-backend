@@ -26,14 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_DISH_CATEGORIES, description = "Kiểm duyệt ngành hàng của món. Hoa hồng tính theo ngành của món mà quán tự chọn, nên món xếp sai sang ngành rẻ hơn bị đánh dấu: bị ẩn khỏi tìm kiếm và lọc ngành (vẫn có trên thực đơn và vẫn đặt được) cho đến khi quán sửa; quá hạn hệ thống áp dụng ngành gợi ý, quán có 7 ngày để xác nhận hoặc kháng nghị, quản trị viên quyết định kháng nghị. Đổi ngành chỉ áp dụng cho đơn đặt sau đó.")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api")
 @PreAuthorize("hasAuthority('dish:moderate')")
 @Validated
-class AdminDishCategoryController {
+class DishCategoryController {
 
     private final DishCategoryModerationService moderation;
 
-    AdminDishCategoryController(DishCategoryModerationService moderation) {
+    DishCategoryController(DishCategoryModerationService moderation) {
         this.moderation = moderation;
     }
 

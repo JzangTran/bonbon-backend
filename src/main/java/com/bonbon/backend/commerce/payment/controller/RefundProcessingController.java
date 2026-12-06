@@ -24,13 +24,13 @@ import com.bonbon.backend.commerce.payment.dto.RefundFilter;
 
 @Tag(name = ApiTags.ADMIN_REFUNDS, description = "Hàng đợi hoàn tiền bằng chuyển khoản: những khoản MoMo không hoàn được. Quản trị viên chuyển tiền trong ứng dụng ngân hàng rồi ghi mã giao dịch; không sửa được số tiền.")
 @RestController
-@RequestMapping("/api/admin/refunds")
+@RequestMapping("/api/refunds")
 @PreAuthorize("hasAuthority('refund:process')")
-class AdminRefundController {
+class RefundProcessingController {
 
     private final RefundDesk desk;
 
-    AdminRefundController(RefundDesk desk) {
+    RefundProcessingController(RefundDesk desk) {
         this.desk = desk;
     }
 

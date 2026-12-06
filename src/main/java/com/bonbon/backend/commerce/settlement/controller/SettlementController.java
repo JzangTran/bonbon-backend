@@ -36,14 +36,14 @@ import com.bonbon.backend.commerce.settlement.dto.SettlementFilter;
 
 @Tag(name = ApiTags.ADMIN_SETTLEMENT, description = "Đối soát tiền giữa nền tảng và từng quán: ai nợ ai, sổ cái từng quán, sao kê theo kỳ, ghi nhận tiền đã chuyển ngoài hệ thống. Mọi số liệu tính từ sổ cái nên luôn khớp nhau; sổ chỉ thêm dòng, không sửa hay xoá.")
 @RestController
-@RequestMapping("/api/admin/settlement")
+@RequestMapping("/api/settlement")
 @Validated
-class AdminSettlementController {
+class SettlementController {
 
     private final SettlementService settlement;
     private final CommissionDebtService debt;
 
-    AdminSettlementController(SettlementService settlement, CommissionDebtService debt) {
+    SettlementController(SettlementService settlement, CommissionDebtService debt) {
         this.settlement = settlement;
         this.debt = debt;
     }

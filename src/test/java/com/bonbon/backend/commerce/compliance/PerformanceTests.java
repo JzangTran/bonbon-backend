@@ -200,10 +200,10 @@ class PerformanceTests {
                 .andExpect(status().isCreated());
         String allCase = jdbc.sql("select id from order_cases where order_id = :o::uuid").param("o", allLines).query(UUID.class).single().toString();
         call(seller, post("/api/merchant/order-cases/" + allCase + "/dispute"), Map.of("note", "Không đúng")).andExpect(status().isOk());
-        call(admin, post("/api/admin/order-cases/" + allCase + "/decide"), Map.of("outcome", "UPHELD", "reason", "Thiếu thật")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + allCase + "/decide"), Map.of("outcome", "UPHELD", "reason", "Thiếu thật")).andExpect(status().isOk());
         assertThat(faultTypes(allLines)).containsExactly("INCIDENT_FULL_REFUND");
-        call(admin, post("/api/admin/order-cases/" + allCase + "/reopen"), Map.of("reason", "Quán có bằng chứng mới")).andExpect(status().isOk());
-        call(admin, post("/api/admin/order-cases/" + allCase + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Bằng chứng đúng")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + allCase + "/reopen"), Map.of("reason", "Quán có bằng chứng mới")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + allCase + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Bằng chứng đúng")).andExpect(status().isOk());
         assertThat(faultTypes(allLines)).isEmpty();
     }
 

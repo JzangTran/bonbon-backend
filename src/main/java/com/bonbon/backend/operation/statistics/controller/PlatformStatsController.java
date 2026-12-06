@@ -17,13 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_PLATFORM_STATS, description = "Số liệu toàn hệ thống cho quản trị viên: đơn, doanh thu, hoa hồng, cửa hàng và người dùng hoạt động, doanh thu theo cửa hàng, người dùng mới theo vai trò. Chỉ tính đơn đã giao, theo lúc giao, giờ Việt Nam, giống báo cáo của từng cửa hàng. Doanh thu là số khách đã trả (đo tăng trưởng); hoa hồng là thu nhập của nền tảng.")
 @RestController
-@RequestMapping("/api/admin/stats")
+@RequestMapping("/api/stats")
 @PreAuthorize("hasAuthority('platform-stats:read')")
-class AdminStatsController {
+class PlatformStatsController {
 
     private final PlatformStatisticsService statistics;
 
-    AdminStatsController(PlatformStatisticsService statistics) {
+    PlatformStatsController(PlatformStatisticsService statistics) {
         this.statistics = statistics;
     }
 

@@ -23,13 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_PENALTIES, description = "Điểm phạt của các quán: xem quán nào đang có điểm, miễn một điểm khi lỗi do nền tảng, cộng điểm thủ công và quyết định kháng nghị của quán. Miễn hoặc chấp nhận kháng nghị tính lại điểm ngay nên có thể gỡ hạn chế hiển thị tức thì. Quán từ 6 điểm được đánh dấu để xem xét đình chỉ; hệ thống không bao giờ tự đình chỉ.")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api")
 @Validated
-class AdminPenaltyController {
+class PenaltyController {
 
     private final PenaltyService penalties;
 
-    AdminPenaltyController(PenaltyService penalties) {
+    PenaltyController(PenaltyService penalties) {
         this.penalties = penalties;
     }
 
@@ -37,7 +37,7 @@ class AdminPenaltyController {
     @ApiError(status = 400, code = "INVALID_MIN_POINTS", when = "`minPoints` âm.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
     @ApiError(status = 400, code = "INVALID_RANGE", when = "`minPoints` lớn hơn `maxPoints`.")
-    @GetMapping("/shop-penalties")
+    @GetMapping("/penalties")
     @PreAuthorize("hasAuthority('shop-penalty:read')")
     PenaltyViews.ShopPage list(@RequestParam(defaultValue = "1") int minPoints, @RequestParam(required = false) Integer maxPoints,
             @RequestParam(required = false) Boolean appealPending, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
@@ -46,7 +46,7 @@ class AdminPenaltyController {
 
     @Operation(operationId = "listPenaltyAppeals", summary = "Kháng nghị đang chờ quyết", description = "Cũ nhất trước, kèm số đơn và số đơn lỗi của tuần bị phạt để cân nhắc. Kháng nghị đang chờ không làm gỡ hạn chế.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
-    @GetMapping("/shop-penalties/appeals")
+    @GetMapping("/penalties/appeals")
     @PreAuthorize("hasAuthority('shop-penalty:read')")
     PenaltyViews.AppealPage appeals(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return penalties.appeals(page, size);
@@ -54,7 +54,7 @@ class AdminPenaltyController {
 
     @Operation(operationId = "getShopPenaltyHistory", summary = "Lịch sử điểm phạt của một quán", description = "Mọi điểm đã cấp (đánh giá hằng tuần hoặc cộng thủ công) kèm trạng thái, hạn, lý do, kháng nghị và quyết định; cùng hậu quả hiện tại.")
     @ApiError(status = 404, code = "VENDOR_NOT_FOUND", when = "Không có quán với id này.")
-    @GetMapping("/shops/{id}/penalties")
+    @GetMapping("/merchants/{id}/penalties")
     @PreAuthorize("hasAuthority('shop-penalty:read')")
     PenaltyViews.History history(@PathVariable UUID id) {
         return penalties.history(id);
@@ -63,7 +63,7 @@ class AdminPenaltyController {
     @Operation(operationId = "waiveShopPenalty", summary = "Miễn một điểm phạt", description = "Cho điểm còn hiệu lực, kèm lý do (ví dụ nền tảng gặp sự cố làm đơn thất bại); quán được báo. Điểm của quán được tính lại ngay, nên có thể gỡ hạn chế hiển thị lập tức.")
     @ApiError(status = 404, code = "PENALTY_NOT_FOUND", when = "Không có điểm phạt với id này.")
     @ApiError(status = 409, code = "PENALTY_NOT_ACTIVE", when = "Điểm này đã được miễn.")
-    @PostMapping("/shop-penalties/{id}/waive")
+    @PostMapping("/penalties/{id}/waive")
     @PreAuthorize("hasAuthority('shop-penalty:write')")
     PenaltyViews.History waive(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody PenaltyRequests.Waive request) {
         return penalties.waive(principal, id, request.reason());
@@ -71,7 +71,7 @@ class AdminPenaltyController {
 
     @Operation(operationId = "addShopPenalty", summary = "Cộng điểm phạt thủ công", description = "1 đến 3 điểm với lý do quán đọc được; hết hạn sau 90 ngày như mọi điểm khác. Điểm của quán được tính lại ngay, nên có thể kích hoạt thông báo hạn chế.")
     @ApiError(status = 404, code = "VENDOR_NOT_FOUND", when = "Không có quán với id này.")
-    @PostMapping("/shops/{id}/penalties")
+    @PostMapping("/merchants/{id}/penalties")
     @PreAuthorize("hasAuthority('shop-penalty:write')")
     PenaltyViews.History add(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody PenaltyRequests.Add request) {
         return penalties.add(principal, id, request.points(), request.reason());
@@ -80,7 +80,7 @@ class AdminPenaltyController {
     @Operation(operationId = "decideShopPenaltyAppeal", summary = "Quyết kháng nghị điểm phạt", description = "`ACCEPT` miễn điểm (và tính lại hậu quả ngay), `REJECT` giữ nguyên. Cả hai đều cần lý do và quán được báo. Mỗi điểm chỉ kháng nghị một lần.")
     @ApiError(status = 404, code = "PENALTY_NOT_FOUND", when = "Không có điểm phạt với id này.")
     @ApiError(status = 409, code = "APPEAL_NOT_PENDING", when = "Điểm này không có kháng nghị đang chờ.")
-    @PostMapping("/shop-penalties/{id}/appeal-decision")
+    @PostMapping("/penalties/{id}/appeal-decision")
     @PreAuthorize("hasAuthority('shop-penalty:write')")
     PenaltyViews.History decide(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody PenaltyRequests.AppealDecision request) {
         return penalties.decideAppeal(principal, id, request.decision(), request.reason());

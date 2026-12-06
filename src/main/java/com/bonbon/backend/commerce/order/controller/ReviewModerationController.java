@@ -24,13 +24,13 @@ import com.bonbon.backend.commerce.order.dto.ReviewFilter;
 
 @Tag(name = ApiTags.ADMIN_REVIEWS, description = "Ẩn hoặc khôi phục đánh giá và phản hồi vi phạm. Không xoá hẳn: mỗi lần ẩn hoặc khôi phục đều ghi nhật ký kèm người làm và lý do.")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api")
 @PreAuthorize("hasAuthority('review:moderate')")
-class AdminReviewController {
+class ReviewModerationController {
 
     private final ReviewModerationService moderation;
 
-    AdminReviewController(ReviewModerationService moderation) {
+    ReviewModerationController(ReviewModerationService moderation) {
         this.moderation = moderation;
     }
 

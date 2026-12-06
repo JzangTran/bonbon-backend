@@ -23,13 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_COMMISSION, description = "Tỷ lệ hoa hồng của nền tảng: mặc định, theo ngành (kế thừa xuống ngành con) và lịch sử thay đổi. Tỷ lệ đã gồm VAT; đơn đã đặt giữ nguyên tỷ lệ lúc đặt.")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api")
 @PreAuthorize("hasAuthority('commission:write')")
-class AdminCommissionController {
+class CommissionController {
 
     private final CommissionRateService rates;
 
-    AdminCommissionController(CommissionRateService rates) {
+    CommissionController(CommissionRateService rates) {
         this.rates = rates;
     }
 

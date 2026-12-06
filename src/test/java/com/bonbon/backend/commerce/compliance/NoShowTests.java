@@ -234,12 +234,12 @@ class NoShowTests {
         assertThat(orderStatus(order)).isEqualTo("OUT_FOR_DELIVERY");
         assertThat(notificationsTo(sellerUserId(), "SHOP", "NO_SHOW_ESCALATED")).isEqualTo(1);
 
-        call(admin, get("/api/admin/order-cases/" + id), null).andExpect(jsonPath("$.orderCase.customerAnswerNote").value("Tôi chờ ở sảnh, không ai gọi")).andExpect(jsonPath("$.log[?(@.action == 'CUSTOMER_SHOP_NEVER_CAME')]").exists());
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Không có cuộc gọi nào")).andExpect(status().isBadRequest())
+        call(admin, get("/api/order-cases/" + id), null).andExpect(jsonPath("$.orderCase.customerAnswerNote").value("Tôi chờ ở sảnh, không ai gọi")).andExpect(jsonPath("$.log[?(@.action == 'CUSTOMER_SHOP_NEVER_CAME')]").exists());
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Không có cuộc gọi nào")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("NO_SHOW_OUTCOME_REQUIRED"));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "x", "noShowOutcome", "SHOP_NEVER_CAME")).andExpect(status().isBadRequest())
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "UPHELD", "reason", "x", "noShowOutcome", "SHOP_NEVER_CAME")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OUTCOME_MISMATCH"));
-        call(admin, post("/api/admin/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Không có cuộc gọi nào", "noShowOutcome", "SHOP_NEVER_CAME")).andExpect(status().isOk())
+        call(admin, post("/api/order-cases/" + id + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Không có cuộc gọi nào", "noShowOutcome", "SHOP_NEVER_CAME")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DISMISSED")).andExpect(jsonPath("$.noShowOutcome").value("SHOP_NEVER_CAME"));
 
         assertThat(orderStatus(order)).isEqualTo("CANCELLED");
@@ -253,22 +253,22 @@ class NoShowTests {
     void anAdministratorCanAlsoDecideTheCustomerWasAtFaultOrReceivedIt() throws Exception {
         String first = reported(placeCod(1));
         String atFault = silent(first);
-        call(admin, post("/api/admin/order-cases/" + atFault + "/decide"), Map.of("outcome", "UPHELD", "reason", "Khách không nghe máy", "noShowOutcome", "CUSTOMER_AT_FAULT")).andExpect(status().isOk())
+        call(admin, post("/api/order-cases/" + atFault + "/decide"), Map.of("outcome", "UPHELD", "reason", "Khách không nghe máy", "noShowOutcome", "CUSTOMER_AT_FAULT")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UPHELD"));
         assertThat(orderStatus(first)).isEqualTo("NOT_DELIVERED");
 
         String second = reported(placeCod(1));
         String received = silent(second);
-        call(admin, post("/api/admin/order-cases/" + received + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Khách đã nhận", "noShowOutcome", "CUSTOMER_RECEIVED")).andExpect(status().isOk());
+        call(admin, post("/api/order-cases/" + received + "/decide"), Map.of("outcome", "DISMISSED", "reason", "Khách đã nhận", "noShowOutcome", "CUSTOMER_RECEIVED")).andExpect(status().isOk());
         assertThat(orderStatus(second)).isEqualTo("DELIVERED");
         assertThat(jdbc.sql("select payment_status from orders where id = :o::uuid").param("o", second).query(String.class).single()).isEqualTo("PAID");
 
         String third = reported(placeCod(1));
         String dispute = silent(third);
-        call(admin, post("/api/admin/order-cases/" + dispute + "/decide"), Map.of("outcome", "DISMISSED", "reason", "x", "noShowOutcome", "NOPE")).andExpect(status().isBadRequest());
+        call(admin, post("/api/order-cases/" + dispute + "/decide"), Map.of("outcome", "DISMISSED", "reason", "x", "noShowOutcome", "NOPE")).andExpect(status().isBadRequest());
         String incident = file(deliverByShop(placeCod(1)));
         call(seller, post("/api/merchant/order-cases/" + incident + "/dispute"), Map.of("note", "x")).andExpect(status().isOk());
-        call(admin, post("/api/admin/order-cases/" + incident + "/decide"), Map.of("outcome", "DISMISSED", "reason", "x", "noShowOutcome", "SHOP_NEVER_CAME")).andExpect(status().isBadRequest())
+        call(admin, post("/api/order-cases/" + incident + "/decide"), Map.of("outcome", "DISMISSED", "reason", "x", "noShowOutcome", "SHOP_NEVER_CAME")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("NO_SHOW_OUTCOME_NOT_ALLOWED"));
     }
 
@@ -284,7 +284,7 @@ class NoShowTests {
         assertThat(jdbc.sql("select customer_answer from order_cases where id = :c::uuid").param("c", id).query(String.class).optional()).isEmpty();
         assertThat(orderStatus(order)).isEqualTo("OUT_FOR_DELIVERY");
         assertThat(notificationsTo(sellerUserId(), "SHOP", "NO_SHOW_ESCALATED")).isEqualTo(1);
-        call(admin, get("/api/admin/order-cases/" + id), null).andExpect(jsonPath("$.noResponse").value(true)).andExpect(jsonPath("$.log[?(@.action == 'NO_REPLY')]").exists());
+        call(admin, get("/api/order-cases/" + id), null).andExpect(jsonPath("$.noResponse").value(true)).andExpect(jsonPath("$.log[?(@.action == 'NO_REPLY')]").exists());
         call(customer, post("/api/orders/" + order + "/no-show-answer"), Map.of("answer", "RECEIVED")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASE_ALREADY_ANSWERED"));
     }
 

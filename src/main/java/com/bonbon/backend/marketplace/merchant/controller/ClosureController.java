@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_SHOP_REVIEW)
 @RestController
-@RequestMapping("/api/admin/merchants")
-class AdminClosureController {
+@RequestMapping("/api/merchants")
+class ClosureController {
 
     private final ShopClosureService closures;
 
-    AdminClosureController(ShopClosureService closures) {
+    ClosureController(ShopClosureService closures) {
         this.closures = closures;
     }
 

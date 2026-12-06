@@ -26,13 +26,13 @@ import com.bonbon.backend.commerce.compliance.dto.CaseFilter;
 
 @Tag(name = ApiTags.ADMIN_ORDER_CASES, description = "Hàng đợi khiếu nại về đơn đã giao mà quán phản đối hoặc không trả lời. Quản trị viên xem bằng chứng và quyết chấp nhận (khách được hoàn tiền, quán chịu) hoặc bác bỏ, kèm lý do cả hai bên đều thấy. Mỗi khiếu nại được quyết một lần.")
 @RestController
-@RequestMapping("/api/admin/order-cases")
+@RequestMapping("/api/order-cases")
 @Validated
-class AdminOrderCaseController {
+class OrderCaseDecisionController {
 
     private final AdminCaseService cases;
 
-    AdminOrderCaseController(AdminCaseService cases) {
+    OrderCaseDecisionController(AdminCaseService cases) {
         this.cases = cases;
     }
 

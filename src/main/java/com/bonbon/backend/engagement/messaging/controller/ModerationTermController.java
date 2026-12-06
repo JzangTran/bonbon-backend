@@ -29,9 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = ApiTags.ADMIN_REPORTS)
 @RestController
-@RequestMapping("/api/admin/moderation-terms")
+@RequestMapping("/api/moderation-terms")
 @PreAuthorize("hasAuthority('moderation:write')")
-class AdminModerationTermController {
+class ModerationTermController {
 
     @Schema(name = "ModerationTermRequest")
     record Add(@NotBlank @Size(min = 2, max = 50) String term) {
@@ -43,7 +43,7 @@ class AdminModerationTermController {
 
     private final MessageModerationService moderation;
 
-    AdminModerationTermController(MessageModerationService moderation) {
+    ModerationTermController(MessageModerationService moderation) {
         this.moderation = moderation;
     }
 

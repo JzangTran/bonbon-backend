@@ -27,18 +27,18 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 /** Category management for administrators; the admin view includes hidden nodes. */
 @Tag(name = ApiTags.ADMIN_CATEGORIES, description = "Cây ngành hàng 3 cấp của nền tảng; cấp 1 cố định. Tỷ lệ hoa hồng đặt theo ngành và được kế thừa xuống.")
 @RestController
-@RequestMapping("/api/admin/categories")
+@RequestMapping("/api/categories")
 @PreAuthorize("hasAuthority('category:write')")
-class AdminCategoryController {
+class CategoryManagementController {
 
     private final CategoryService categories;
 
-    AdminCategoryController(CategoryService categories) {
+    CategoryManagementController(CategoryService categories) {
         this.categories = categories;
     }
 
     @Operation(operationId = "listCategoriesForAdmin", summary = "Cây ngành hàng (gồm ngành ẩn)", description = "Toàn bộ cây, có cả ngành đã ẩn và tỷ lệ hoa hồng hiệu lực của từng ngành.")
-    @GetMapping
+    @GetMapping("/all")
     List<CategoryNode> tree() {
         return categories.tree(true);
     }

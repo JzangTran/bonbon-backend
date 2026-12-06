@@ -128,7 +128,7 @@ class LoginTests {
                 .andExpect(jsonPath("$.user.activeRole").value("CUSTOMER"));
         login(email, "Quan-Em-2027", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.activeRole").value("SELLER"));
-        login(email, PASSWORD, null, "ADMIN").andExpect(status().isBadRequest())
+        login(email, PASSWORD, null, "DEVELOPER").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ROLE"));
     }
 

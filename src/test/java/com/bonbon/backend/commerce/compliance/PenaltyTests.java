@@ -157,26 +157,26 @@ class PenaltyTests {
         assertThat(searchFinds()).isFalse();
 
         String id = penaltyId(3);
-        call(admin, post("/api/admin/shop-penalties/" + id + "/waive"), Map.of("reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/shop-penalties/" + id + "/waive"), Map.of("reason", "Nền tảng gặp sự cố thông báo")).andExpect(status().isOk())
+        call(admin, post("/api/penalties/" + id + "/waive"), Map.of("reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/penalties/" + id + "/waive"), Map.of("reason", "Nền tảng gặp sự cố thông báo")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activePoints").value(2)).andExpect(jsonPath("$.consequence").value("WARNING"))
                 .andExpect(jsonPath("$.penalties[?(@.id == '" + id + "')].status").value("WAIVED")).andExpect(jsonPath("$.penalties[?(@.id == '" + id + "')].decisionReason").value("Nền tảng gặp sự cố thông báo"));
         assertThat(restricted()).isFalse();
         assertThat(searchFinds()).isTrue();
         assertThat(notificationsTo(sellerUserId(), "SHOP", "SHOP_PENALTY_WAIVED")).isEqualTo(1);
 
-        call(admin, post("/api/admin/shop-penalties/" + id + "/waive"), Map.of("reason", "Lần hai")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PENALTY_NOT_ACTIVE"));
-        call(admin, post("/api/admin/shop-penalties/" + UUID.randomUUID() + "/waive"), Map.of("reason", "x")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PENALTY_NOT_FOUND"));
+        call(admin, post("/api/penalties/" + id + "/waive"), Map.of("reason", "Lần hai")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PENALTY_NOT_ACTIVE"));
+        call(admin, post("/api/penalties/" + UUID.randomUUID() + "/waive"), Map.of("reason", "x")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PENALTY_NOT_FOUND"));
     }
 
     @Test
     void anAdministratorCanAddPointsWithAReasonAndThreeOfThemAnnounceARestriction() throws Exception {
-        call(admin, post("/api/admin/shops/" + vendorId + "/penalties"), Map.of("points", 0, "reason", "x")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/shops/" + vendorId + "/penalties"), Map.of("points", 4, "reason", "x")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/shops/" + vendorId + "/penalties"), Map.of("points", 1, "reason", " ")).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/shops/" + UUID.randomUUID() + "/penalties"), Map.of("points", 1, "reason", "x")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("VENDOR_NOT_FOUND"));
+        call(admin, post("/api/merchants/" + vendorId + "/penalties"), Map.of("points", 0, "reason", "x")).andExpect(status().isBadRequest());
+        call(admin, post("/api/merchants/" + vendorId + "/penalties"), Map.of("points", 4, "reason", "x")).andExpect(status().isBadRequest());
+        call(admin, post("/api/merchants/" + vendorId + "/penalties"), Map.of("points", 1, "reason", " ")).andExpect(status().isBadRequest());
+        call(admin, post("/api/merchants/" + UUID.randomUUID() + "/penalties"), Map.of("points", 1, "reason", "x")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("VENDOR_NOT_FOUND"));
 
-        call(admin, post("/api/admin/shops/" + vendorId + "/penalties"), Map.of("points", 3, "reason", "Bán hàng quá hạn sử dụng")).andExpect(status().isOk())
+        call(admin, post("/api/merchants/" + vendorId + "/penalties"), Map.of("points", 3, "reason", "Bán hàng quá hạn sử dụng")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activePoints").value(3)).andExpect(jsonPath("$.consequence").value("RESTRICTION_SCHEDULED")).andExpect(jsonPath("$.penalties[0].source").value("MANUAL"))
                 .andExpect(jsonPath("$.penalties[0].reason").value("Bán hàng quá hạn sử dụng"));
         assertThat(notificationsTo(sellerUserId(), "SHOP", "SHOP_PENALTY_ADDED")).isEqualTo(1);
@@ -187,16 +187,16 @@ class PenaltyTests {
     void theListShowsShopsWithPointsMostFirstAndKeepsShopsWithAnAppealWaiting() throws Exception {
         penalty(1, 90);
         penalty(2, 90);
-        String listed = call(admin, get("/api/admin/shop-penalties?size=100"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String listed = call(admin, get("/api/penalties?size=100"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<List<Integer>>read(listed, "$.items[?(@.vendorId == '" + vendorId + "')].activePoints")).containsExactly(2);
         assertThat(JsonPath.<List<String>>read(listed, "$.items[?(@.vendorId == '" + vendorId + "')].name").get(0)).contains(word);
-        String strict = call(admin, get("/api/admin/shop-penalties?minPoints=5&size=100"), null).andReturn().getResponse().getContentAsString();
+        String strict = call(admin, get("/api/penalties?minPoints=5&size=100"), null).andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<List<Object>>read(strict, "$.items[?(@.vendorId == '" + vendorId + "')]")).isEmpty();
 
         call(seller, post("/api/merchant/penalties/" + penaltyId(1) + "/appeal"), Map.of("reason", "Tuần đó bếp mất điện")).andExpect(status().isNoContent());
-        String withAppeal = call(admin, get("/api/admin/shop-penalties?minPoints=5&size=100"), null).andReturn().getResponse().getContentAsString();
+        String withAppeal = call(admin, get("/api/penalties?minPoints=5&size=100"), null).andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<List<Integer>>read(withAppeal, "$.items[?(@.vendorId == '" + vendorId + "')].pendingAppeals")).containsExactly(1);
-        call(admin, get("/api/admin/shop-penalties?minPoints=-1"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MIN_POINTS"));
+        call(admin, get("/api/penalties?minPoints=-1"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MIN_POINTS"));
     }
 
     @Test
@@ -217,7 +217,7 @@ class PenaltyTests {
         assertThat(restricted()).isTrue();                   // a pending appeal lifts nothing
         call(seller, get("/api/merchant/performance"), null).andExpect(jsonPath("$.penalties[?(@.id == '" + id + "')].appealStatus").value("PENDING"))
                 .andExpect(jsonPath("$.penalties[?(@.id == '" + id + "')].canAppeal").value(false));
-        String pending = call(admin, get("/api/admin/shop-penalties/appeals?size=100"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String pending = call(admin, get("/api/penalties/appeals?size=100"), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(JsonPath.<List<String>>read(pending, "$.items[?(@.penaltyId == '" + id + "')].appealReason")).containsExactly("Tuần đó bếp mất điện");
     }
 
@@ -234,22 +234,22 @@ class PenaltyTests {
         call(seller, post("/api/merchant/penalties/" + first + "/appeal"), Map.of("reason", "Mất điện")).andExpect(status().isNoContent());
         call(seller, post("/api/merchant/penalties/" + second + "/appeal"), Map.of("reason", "Cũng mất điện")).andExpect(status().isNoContent());
 
-        call(admin, post("/api/admin/shop-penalties/" + first + "/appeal-decision"), Map.of("decision", "REJECT", "reason", "Không có bằng chứng")).andExpect(status().isOk())
+        call(admin, post("/api/penalties/" + first + "/appeal-decision"), Map.of("decision", "REJECT", "reason", "Không có bằng chứng")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activePoints").value(3)).andExpect(jsonPath("$.penalties[?(@.id == '" + first + "')].appealStatus").value("REJECTED"))
                 .andExpect(jsonPath("$.penalties[?(@.id == '" + first + "')].status").value("ACTIVE"));
         assertThat(restricted()).isTrue();
         assertThat(notificationsTo(sellerUserId(), "SHOP", "SHOP_APPEAL_REJECTED")).isEqualTo(1);
 
-        call(admin, post("/api/admin/shop-penalties/" + second + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "Có biên bản điện lực")).andExpect(status().isOk())
+        call(admin, post("/api/penalties/" + second + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "Có biên bản điện lực")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.activePoints").value(2)).andExpect(jsonPath("$.penalties[?(@.id == '" + second + "')].status").value("WAIVED"))
                 .andExpect(jsonPath("$.penalties[?(@.id == '" + second + "')].appealStatus").value("ACCEPTED")).andExpect(jsonPath("$.consequence").value("WARNING"));
         assertThat(restricted()).isFalse();
         assertThat(notificationsTo(sellerUserId(), "SHOP", "SHOP_APPEAL_ACCEPTED")).isEqualTo(1);
 
-        call(admin, post("/api/admin/shop-penalties/" + second + "/appeal-decision"), Map.of("decision", "REJECT", "reason", "Lần hai")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPEAL_NOT_PENDING"));
-        call(admin, post("/api/admin/shop-penalties/" + penaltyId(3) + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "x")).andExpect(status().isConflict());
-        call(admin, post("/api/admin/shop-penalties/" + UUID.randomUUID() + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "x")).andExpect(status().isNotFound());
-        call(admin, post("/api/admin/shop-penalties/" + penaltyId(3) + "/appeal-decision"), Map.of("decision", "MAYBE", "reason", "x")).andExpect(status().isBadRequest());
+        call(admin, post("/api/penalties/" + second + "/appeal-decision"), Map.of("decision", "REJECT", "reason", "Lần hai")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPEAL_NOT_PENDING"));
+        call(admin, post("/api/penalties/" + penaltyId(3) + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "x")).andExpect(status().isConflict());
+        call(admin, post("/api/penalties/" + UUID.randomUUID() + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "x")).andExpect(status().isNotFound());
+        call(admin, post("/api/penalties/" + penaltyId(3) + "/appeal-decision"), Map.of("decision", "MAYBE", "reason", "x")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -283,21 +283,21 @@ class PenaltyTests {
         penalty(1, 90);
         String id = penaltyId(1);
         for (String token : List.of(seller, customer)) {
-            call(token, get("/api/admin/shop-penalties"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/shop-penalties/appeals"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/shops/" + vendorId + "/penalties"), null).andExpect(status().isForbidden());
-            call(token, post("/api/admin/shop-penalties/" + id + "/waive"), Map.of("reason", "x")).andExpect(status().isForbidden());
-            call(token, post("/api/admin/shops/" + vendorId + "/penalties"), Map.of("points", 1, "reason", "x")).andExpect(status().isForbidden());
-            call(token, post("/api/admin/shop-penalties/" + id + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "x")).andExpect(status().isForbidden());
+            call(token, get("/api/penalties"), null).andExpect(status().isForbidden());
+            call(token, get("/api/penalties/appeals"), null).andExpect(status().isForbidden());
+            call(token, get("/api/merchants/" + vendorId + "/penalties"), null).andExpect(status().isForbidden());
+            call(token, post("/api/penalties/" + id + "/waive"), Map.of("reason", "x")).andExpect(status().isForbidden());
+            call(token, post("/api/merchants/" + vendorId + "/penalties"), Map.of("points", 1, "reason", "x")).andExpect(status().isForbidden());
+            call(token, post("/api/penalties/" + id + "/appeal-decision"), Map.of("decision", "ACCEPT", "reason", "x")).andExpect(status().isForbidden());
         }
         call(customer, post("/api/merchant/penalties/" + id + "/appeal"), Map.of("reason", "x")).andExpect(status().isForbidden());
         call(admin, post("/api/merchant/penalties/" + id + "/appeal"), Map.of("reason", "x")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/shop-penalties")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/penalties")).andExpect(status().isUnauthorized());
         String fresh = tokenOf(newUser("seller3", Role.SELLER), Role.SELLER);
         call(fresh, post("/api/merchant/penalties/" + id + "/appeal"), Map.of("reason", "x")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_APPROVED"));
-        call(admin, get("/api/admin/shops/" + vendorId + "/penalties"), null).andExpect(status().isOk()).andExpect(jsonPath("$.penalties.length()").value(1))
+        call(admin, get("/api/merchants/" + vendorId + "/penalties"), null).andExpect(status().isOk()).andExpect(jsonPath("$.penalties.length()").value(1))
                 .andExpect(jsonPath("$.name").value(org.hamcrest.Matchers.containsString(word)));
-        call(admin, get("/api/admin/shops/" + UUID.randomUUID() + "/penalties"), null).andExpect(status().isNotFound());
+        call(admin, get("/api/merchants/" + UUID.randomUUID() + "/penalties"), null).andExpect(status().isNotFound());
     }
 
     // --- penalty helpers

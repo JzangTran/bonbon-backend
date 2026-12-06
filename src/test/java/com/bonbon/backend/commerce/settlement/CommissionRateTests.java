@@ -94,37 +94,37 @@ class CommissionRateTests {
 
     @Test
     void theScreenShowsTheDefaultAndWhereEachRateComesFrom() throws Exception {
-        String body = call(get("/api/admin/commission-rates"), null).andExpect(status().isOk())
+        String body = call(get("/api/commission-rates"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultRate").value(10)).andExpect(jsonPath("$.maxRate").value(30)).andExpect(jsonPath("$.vatPercent").value(8))
                 .andReturn().getResponse().getContentAsString();
         assertThat(source(body, leaf)).isEqualTo("DEFAULT");
 
-        call(put("/api/admin/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 12.5)).andExpect(status().isOk());
-        body = call(get("/api/admin/commission-rates"), null).andReturn().getResponse().getContentAsString();
+        call(put("/api/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 12.5)).andExpect(status().isOk());
+        body = call(get("/api/commission-rates"), null).andReturn().getResponse().getContentAsString();
         assertThat(source(body, branch)).isEqualTo("OWN");
         assertThat(source(body, leaf)).isEqualTo("ANCESTOR");
-        call(get("/api/admin/commission-rates"), null)
+        call(get("/api/commission-rates"), null)
                 .andExpect(jsonPath("$.categories[?(@.id == '" + leaf + "')].effectiveRate").value(12.5))
                 .andExpect(jsonPath("$.categories[?(@.id == '" + leaf + "')].sourceName").isNotEmpty());
 
-        call(put("/api/admin/categories/" + leaf + "/commission-rate"), Map.of("ratePercent", 8)).andExpect(status().isOk());
+        call(put("/api/categories/" + leaf + "/commission-rate"), Map.of("ratePercent", 8)).andExpect(status().isOk());
         assertThat(catalog.effectiveCommissionRate(leaf)).hasValueSatisfying(r -> assertThat(r.doubleValue()).isEqualTo(8.0));
 
-        call(delete("/api/admin/categories/" + leaf + "/commission-rate"), null).andExpect(status().isOk());
+        call(delete("/api/categories/" + leaf + "/commission-rate"), null).andExpect(status().isOk());
         assertThat(catalog.effectiveCommissionRate(leaf)).hasValueSatisfying(r -> assertThat(r.doubleValue()).isEqualTo(12.5));
-        call(delete("/api/admin/categories/" + branch + "/commission-rate"), null).andExpect(status().isOk());
+        call(delete("/api/categories/" + branch + "/commission-rate"), null).andExpect(status().isOk());
         assertThat(catalog.effectiveCommissionRate(leaf)).isEmpty();
     }
 
     @Test
     void everyChangeAppendsToTheHistoryAndNothingIsRewritten() throws Exception {
-        call(put("/api/admin/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 9)).andExpect(status().isOk());
-        call(put("/api/admin/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 9)).andExpect(status().isOk());
-        call(put("/api/admin/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 11.25)).andExpect(status().isOk());
+        call(put("/api/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 9)).andExpect(status().isOk());
+        call(put("/api/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 9)).andExpect(status().isOk());
+        call(put("/api/categories/" + branch + "/commission-rate"), Map.of("ratePercent", 11.25)).andExpect(status().isOk());
         // The category screen records into the same history.
-        call(patch("/api/admin/categories/" + branch), Map.of("clearCommissionRate", true)).andExpect(status().isOk());
+        call(patch("/api/categories/" + branch), Map.of("clearCommissionRate", true)).andExpect(status().isOk());
 
-        call(get("/api/admin/commission-rates/history?categoryId=" + branch), null).andExpect(status().isOk())
+        call(get("/api/commission-rates/history?categoryId=" + branch), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.items[0].rate").doesNotExist()).andExpect(jsonPath("$.items[0].previousRate").value(11.25))
                 .andExpect(jsonPath("$.items[1].rate").value(11.25)).andExpect(jsonPath("$.items[1].previousRate").value(9))
@@ -136,12 +136,12 @@ class CommissionRateTests {
     @Test
     void theDefaultChangesWithHistoryAndOnlyWhenItReallyChanges() throws Exception {
         long before = jdbc.sql("select count(*) from commission_rate_history where scope = 'DEFAULT'").query(Long.class).single();
-        call(put("/api/admin/settings/commission-rate"), Map.of("ratePercent", 12)).andExpect(status().isOk()).andExpect(jsonPath("$.defaultRate").value(12));
-        call(put("/api/admin/settings/commission-rate"), Map.of("ratePercent", 12)).andExpect(status().isOk());
+        call(put("/api/settings/commission-rate"), Map.of("ratePercent", 12)).andExpect(status().isOk()).andExpect(jsonPath("$.defaultRate").value(12));
+        call(put("/api/settings/commission-rate"), Map.of("ratePercent", 12)).andExpect(status().isOk());
         assertThat(jdbc.sql("select count(*) from commission_rate_history where scope = 'DEFAULT'").query(Long.class).single()).isEqualTo(before + 1);
         assertThat(rates.defaultRate().doubleValue()).isEqualTo(12.0);
 
-        call(get("/api/admin/commission-rates/history?scope=DEFAULT&size=1"), null).andExpect(jsonPath("$.items[0].scope").value("DEFAULT"))
+        call(get("/api/commission-rates/history?scope=DEFAULT&size=1"), null).andExpect(jsonPath("$.items[0].scope").value("DEFAULT"))
                 .andExpect(jsonPath("$.items[0].rate").value(12)).andExpect(jsonPath("$.items[0].previousRate").value(Double.parseDouble(originalDefault)))
                 .andExpect(jsonPath("$.items[0].categoryId").doesNotExist());
     }
@@ -149,28 +149,28 @@ class CommissionRateTests {
     @Test
     void ratesOutsideTheAllowedRangeAreRefused() throws Exception {
         for (Object bad : new Object[] {31, -1, 10.555, "abc"}) {
-            call(put("/api/admin/settings/commission-rate"), Map.of("ratePercent", bad)).andExpect(status().is4xxClientError());
-            call(put("/api/admin/categories/" + branch + "/commission-rate"), Map.of("ratePercent", bad)).andExpect(status().is4xxClientError());
+            call(put("/api/settings/commission-rate"), Map.of("ratePercent", bad)).andExpect(status().is4xxClientError());
+            call(put("/api/categories/" + branch + "/commission-rate"), Map.of("ratePercent", bad)).andExpect(status().is4xxClientError());
         }
-        call(put("/api/admin/settings/commission-rate"), Map.of("ratePercent", 0)).andExpect(status().isOk());
-        call(put("/api/admin/settings/commission-rate"), Map.of("ratePercent", 30)).andExpect(status().isOk());
-        call(put("/api/admin/settings/commission-rate"), Map.of()).andExpect(status().isBadRequest());
-        call(patch("/api/admin/categories/" + leaf), Map.of("commissionRate", 31)).andExpect(status().isBadRequest());
-        call(put("/api/admin/categories/" + UUID.randomUUID() + "/commission-rate"), Map.of("ratePercent", 5)).andExpect(status().isNotFound())
+        call(put("/api/settings/commission-rate"), Map.of("ratePercent", 0)).andExpect(status().isOk());
+        call(put("/api/settings/commission-rate"), Map.of("ratePercent", 30)).andExpect(status().isOk());
+        call(put("/api/settings/commission-rate"), Map.of()).andExpect(status().isBadRequest());
+        call(patch("/api/categories/" + leaf), Map.of("commissionRate", 31)).andExpect(status().isBadRequest());
+        call(put("/api/categories/" + UUID.randomUUID() + "/commission-rate"), Map.of("ratePercent", 5)).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
-        call(get("/api/admin/commission-rates/history?scope=NOPE"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SCOPE"));
-        call(get("/api/admin/commission-rates/history?size=500"), null).andExpect(status().isBadRequest());
+        call(get("/api/commission-rates/history?scope=NOPE"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SCOPE"));
+        call(get("/api/commission-rates/history?size=500"), null).andExpect(status().isBadRequest());
     }
 
     @Test
     void onlyTheAdministratorCanReadOrChangeRates() throws Exception {
         for (Role role : new Role[] {Role.SELLER, Role.CUSTOMER}) {
             String other = token(role);
-            mvc.perform(get("/api/admin/commission-rates").header("Authorization", "Bearer " + other)).andExpect(status().isForbidden());
-            mvc.perform(put("/api/admin/settings/commission-rate").header("Authorization", "Bearer " + other).contentType(MediaType.APPLICATION_JSON)
+            mvc.perform(get("/api/commission-rates").header("Authorization", "Bearer " + other)).andExpect(status().isForbidden());
+            mvc.perform(put("/api/settings/commission-rate").header("Authorization", "Bearer " + other).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"ratePercent\":5}")).andExpect(status().isForbidden());
         }
-        mvc.perform(get("/api/admin/commission-rates")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/commission-rates")).andExpect(status().isUnauthorized());
         assertThat(rates.defaultRate().doubleValue()).isEqualTo(Double.parseDouble(originalDefault));
     }
 

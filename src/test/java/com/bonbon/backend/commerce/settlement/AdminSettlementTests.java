@@ -139,7 +139,7 @@ class AdminSettlementTests {
         cashDelivered();            // - 4.000, commission 4.000 on 40.000 food
 
         String shop = "$.shops.items[?(@.vendorId == '" + vendorId + "')]";
-        call(admin, get("/api/admin/settlement/overview?size=100"), null).andExpect(status().isOk())
+        call(admin, get("/api/settlement/overview?size=100"), null).andExpect(status().isOk())
                 .andExpect(jsonPath(shop + ".balance").value(42_000)).andExpect(jsonPath(shop + ".payable").value(42_000))
                 .andExpect(jsonPath(shop + ".owed").value(0)).andExpect(jsonPath(shop + ".orders").value(2))
                 .andExpect(jsonPath(shop + ".foodValue").value(80_000)).andExpect(jsonPath(shop + ".commission").value(8_000))
@@ -147,7 +147,7 @@ class AdminSettlementTests {
                 .andExpect(jsonPath("$.totals.shops").isNumber()).andExpect(jsonPath("$.totals.owedToShops").isNumber())
                 .andExpect(jsonPath("$.totals.owedByShops").isNumber()).andExpect(jsonPath("$.totals.effectiveRate").isNumber());
 
-        String body = call(admin, get("/api/admin/settlement/overview?size=1"), null).andReturn().getResponse().getContentAsString();
+        String body = call(admin, get("/api/settlement/overview?size=1"), null).andReturn().getResponse().getContentAsString();
         long commission = ((Number) JsonPath.read(body, "$.totals.commission")).longValue();
         long net = ((Number) JsonPath.read(body, "$.totals.commissionNet")).longValue();
         long vat = ((Number) JsonPath.read(body, "$.totals.commissionVat")).longValue();
@@ -159,12 +159,12 @@ class AdminSettlementTests {
     void shopsCanBeFilteredByWhoOwesWhom() throws Exception {
         cashDelivered();            // the shop owes 4.000
         String shop = "$.items[?(@.vendorId == '" + vendorId + "')]";
-        call(admin, get("/api/admin/settlement/overview?status=OWED_BY_SHOP&size=100"), null).andExpect(jsonPath("$.shops" + shop.substring(1) + ".owed").value(4_000));
-        call(admin, get("/api/admin/settlement/overview?status=OWED_TO_SHOP&size=100"), null).andExpect(jsonPath("$.shops" + shop.substring(1)).isEmpty());
-        call(admin, get("/api/admin/settlement/overview?status=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
-        call(admin, get("/api/admin/settlement/overview?sort=name"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
-        call(admin, get("/api/admin/settlement/overview?sort=balance_asc&size=2"), null).andExpect(status().isOk());
-        call(admin, get("/api/admin/settlement/overview?size=500"), null).andExpect(status().isBadRequest());
+        call(admin, get("/api/settlement/overview?status=OWED_BY_SHOP&size=100"), null).andExpect(jsonPath("$.shops" + shop.substring(1) + ".owed").value(4_000));
+        call(admin, get("/api/settlement/overview?status=OWED_TO_SHOP&size=100"), null).andExpect(jsonPath("$.shops" + shop.substring(1)).isEmpty());
+        call(admin, get("/api/settlement/overview?status=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+        call(admin, get("/api/settlement/overview?sort=name"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
+        call(admin, get("/api/settlement/overview?sort=balance_asc&size=2"), null).andExpect(status().isOk());
+        call(admin, get("/api/settlement/overview?size=500"), null).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -175,12 +175,12 @@ class AdminSettlementTests {
             // Few orders: never flagged, whatever the ratio.
             systemSettings.set("settlement.low_rate_min_orders", "5", ActorType.SYSTEM, null);
             systemSettings.set("settlement.low_rate_ratio", "100", ActorType.SYSTEM, null);
-            call(admin, get("/api/admin/settlement/overview?size=100"), null).andExpect(jsonPath(row).value(false));
+            call(admin, get("/api/settlement/overview?size=100"), null).andExpect(jsonPath(row).value(false));
             // Enough orders and a ratio above the shop's own rate: flagged.
             systemSettings.set("settlement.low_rate_min_orders", "1", ActorType.SYSTEM, null);
-            call(admin, get("/api/admin/settlement/overview?size=100"), null).andExpect(jsonPath(row).value(true));
+            call(admin, get("/api/settlement/overview?size=100"), null).andExpect(jsonPath(row).value(true));
             systemSettings.set("settlement.low_rate_ratio", "0.0001", ActorType.SYSTEM, null);
-            call(admin, get("/api/admin/settlement/overview?size=100"), null).andExpect(jsonPath(row).value(false));
+            call(admin, get("/api/settlement/overview?size=100"), null).andExpect(jsonPath(row).value(false));
         } finally {
             systemSettings.set("settlement.low_rate_min_orders", "5", ActorType.SYSTEM, null);
             systemSettings.set("settlement.low_rate_ratio", "0.5", ActorType.SYSTEM, null);
@@ -192,16 +192,16 @@ class AdminSettlementTests {
         String online = paidOrder(1);
         deliver(online);
         cashDelivered();
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId), null).andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(42_000))
+        call(admin, get("/api/settlement/vendors/" + vendorId), null).andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(42_000))
                 .andExpect(jsonPath("$.heldForCases").value(0)).andExpect(jsonPath("$.name").value("Quán Đối Soát"));
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/ledger"), null).andExpect(status().isOk())
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/ledger"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.balance").value(42_000))
                 .andExpect(jsonPath("$.items[0].orderNumber").isNumber()).andExpect(jsonPath("$.items[0].amount").value(-4_000))
                 .andExpect(jsonPath("$.items[1].type").value("ONLINE_EARNING"));
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/ledger?type=ONLINE_EARNING"), null).andExpect(jsonPath("$.total").value(1));
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/ledger?type=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TYPE"));
-        call(admin, get("/api/admin/settlement/vendors/" + UUID.randomUUID() + "/ledger"), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("VENDOR_NOT_FOUND"));
-        call(admin, get("/api/admin/settlement/vendors/" + UUID.randomUUID()), null).andExpect(status().isNotFound());
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/ledger?type=ONLINE_EARNING"), null).andExpect(jsonPath("$.total").value(1));
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/ledger?type=BOGUS"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TYPE"));
+        call(admin, get("/api/settlement/vendors/" + UUID.randomUUID() + "/ledger"), null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("VENDOR_NOT_FOUND"));
+        call(admin, get("/api/settlement/vendors/" + UUID.randomUUID()), null).andExpect(status().isNotFound());
     }
 
     @Test
@@ -211,7 +211,7 @@ class AdminSettlementTests {
         record("PAYOUT", 30_000, "FT-STATEMENT-1", null, key()).andExpect(status().isCreated());
         record("ADJUSTMENT", -500, null, "Phạt nhỏ", key()).andExpect(status().isCreated());
 
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?granularity=month"), null).andExpect(status().isOk())
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?granularity=month"), null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.granularity").value("month")).andExpect(jsonPath("$.openingBalance").value(0))
                 .andExpect(jsonPath("$.closingBalance").value(47_500))
                 .andExpect(jsonPath("$.periods.length()").value(1))
@@ -220,16 +220,16 @@ class AdminSettlementTests {
                 .andExpect(jsonPath("$.periods[0].deliveryFees").value(20_000)).andExpect(jsonPath("$.periods[0].commission").value(12_000))
                 .andExpect(jsonPath("$.periods[0].payouts").value(30_000)).andExpect(jsonPath("$.periods[0].adjustments").value(-500))
                 .andExpect(jsonPath("$.periods[0].change").value(47_500)).andExpect(jsonPath("$.periods[0].closingBalance").value(47_500));
-        String body = call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?granularity=week"), null).andReturn().getResponse().getContentAsString();
+        String body = call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?granularity=week"), null).andReturn().getResponse().getContentAsString();
         long net = ((Number) JsonPath.read(body, "$.periods[0].commissionNet")).longValue();
         long vat = ((Number) JsonPath.read(body, "$.periods[0].commissionVat")).longValue();
         assertThat(net + vat).isEqualTo(12_000);
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?granularity=day"), null).andExpect(jsonPath("$.periods.length()").value(1));
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?granularity=day"), null).andExpect(jsonPath("$.periods.length()").value(1));
         // A range before anything happened is empty, with the balance carried.
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?from=2020-01-01&to=2020-01-31"), null)
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?from=2020-01-01&to=2020-01-31"), null)
                 .andExpect(jsonPath("$.periods.length()").value(0)).andExpect(jsonPath("$.closingBalance").value(0));
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?granularity=year"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_GRANULARITY"));
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?from=2026-12-01&to=2026-01-01"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_RANGE"));
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?granularity=year"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_GRANULARITY"));
+        call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?from=2026-12-01&to=2026-01-01"), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_RANGE"));
     }
 
     @Test
@@ -276,7 +276,7 @@ class AdminSettlementTests {
         record("ADJUSTMENT", -5_000, null, "Sửa bút toán trên", key()).andExpect(status().isCreated());
         assertThat(ledger.balanceOf(vendorId)).isZero();
         record("MAGIC", 5_000, null, "x", key()).andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/settlement/vendors/" + UUID.randomUUID() + "/entries"), Map.of("type", "ADJUSTMENT", "amount", 1, "note", "x"), key())
+        call(admin, post("/api/settlement/vendors/" + UUID.randomUUID() + "/entries"), Map.of("type", "ADJUSTMENT", "amount", 1, "note", "x"), key())
                 .andExpect(status().isNotFound());
     }
 
@@ -290,9 +290,9 @@ class AdminSettlementTests {
         assertThat(ledger.entries(vendorId, 0, 50).stream().filter(e -> e.type().equals("PAYOUT"))).hasSize(1);
         // The same key for another amount is a mistake, not a repeat.
         record("PAYOUT", 11_000, "FT-DOUBLE", null, same).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", 1000, "reference", "FT-NOKEY"), null)
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", 1000, "reference", "FT-NOKEY"), null)
                 .andExpect(status().isBadRequest());
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", 1000, "reference", "FT-SHORT"), "short")
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", 1000, "reference", "FT-SHORT"), "short")
                 .andExpect(status().isBadRequest());
     }
 
@@ -318,12 +318,12 @@ class AdminSettlementTests {
     @Test
     void onlyAnAdministratorCanSeeOrRecordMoney() throws Exception {
         for (String token : List.of(seller, customer)) {
-            call(token, get("/api/admin/settlement/overview"), null).andExpect(status().isForbidden());
-            call(token, get("/api/admin/settlement/vendors/" + vendorId + "/ledger"), null).andExpect(status().isForbidden());
-            call(token, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "ADJUSTMENT", "amount", 1000, "note", "x"), key())
+            call(token, get("/api/settlement/overview"), null).andExpect(status().isForbidden());
+            call(token, get("/api/settlement/vendors/" + vendorId + "/ledger"), null).andExpect(status().isForbidden());
+            call(token, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "ADJUSTMENT", "amount", 1000, "note", "x"), key())
                     .andExpect(status().isForbidden());
         }
-        mvc.perform(get("/api/admin/settlement/overview")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/settlement/overview")).andExpect(status().isUnauthorized());
         assertThat(ledger.entries(vendorId, 0, 10)).isEmpty();
     }
 
@@ -339,7 +339,7 @@ class AdminSettlementTests {
         if (note != null) {
             body.put("note", note);
         }
-        return call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), body, idempotencyKey);
+        return call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), body, idempotencyKey);
     }
 
     private String key() {

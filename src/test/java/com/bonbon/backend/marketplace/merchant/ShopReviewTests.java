@@ -89,18 +89,18 @@ class ShopReviewTests {
         mvc.perform(auth(put("/api/merchant/shop/steps/1"), drafter).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Bản nháp " + shopName + "\"}")).andExpect(status().isOk());
 
-        String queue = mvc.perform(auth(get("/api/admin/merchant-approval/requests").param("q", shopName), admin))
+        String queue = mvc.perform(auth(get("/api/merchant-approvals").param("q", shopName), admin))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat((List<String>) JsonPath.read(queue, "$[*].shop.vendorId")).containsExactly(vendorId);
         assertThat((Boolean) JsonPath.read(queue, "$[0].resubmitted")).isFalse();
 
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests"), seller)).andExpect(status().isForbidden());
+        mvc.perform(auth(get("/api/merchant-approvals"), seller)).andExpect(status().isForbidden());
     }
 
     @Test
     void applicationShowsMaskedPayoutAndFlagsANameMismatch() throws Exception {
         String vendorId = submitShop("TRAN VAN KHAC");
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests/" + vendorId), admin))
+        mvc.perform(auth(get("/api/merchant-approvals/" + vendorId), admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.shop.status").value("PENDING"))
                 .andExpect(jsonPath("$.shop.accountLast4").value("4567"))
@@ -114,29 +114,29 @@ class ShopReviewTests {
     @Test
     void identityDocumentsNeedTheirOwnPermissionAndEveryViewIsLogged() throws Exception {
         String vendorId = submitShop("NGUYEN THI BA");
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests/" + vendorId + "/identity"), admin))
+        mvc.perform(auth(get("/api/merchant-approvals/" + vendorId + "/identity"), admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.docNumber").value("001200012345"))
                 .andExpect(jsonPath("$.frontPhotoUrl").value(org.hamcrest.Matchers.containsString("X-Amz-Expires=300")));
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests/" + vendorId + "/identity"), admin)).andExpect(status().isOk());
+        mvc.perform(auth(get("/api/merchant-approvals/" + vendorId + "/identity"), admin)).andExpect(status().isOk());
         assertThat(jdbc.sql("select count(*) from identity_document_access_log where vendor_id = :v")
                 .param("v", UUID.fromString(vendorId)).query(Long.class).single()).isEqualTo(2);
 
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests/" + vendorId + "/identity"), seller))
+        mvc.perform(auth(get("/api/merchant-approvals/" + vendorId + "/identity"), seller))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void approvalOpensTheShopAndEmailsTheSeller() throws Exception {
         String vendorId = submitShop("NGUYEN THI BA");
-        mvc.perform(auth(post("/api/admin/merchant-approval/requests/" + vendorId + "/approve"), admin))
+        mvc.perform(auth(post("/api/merchant-approvals/" + vendorId + "/approve"), admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
         mvc.perform(auth(get("/api/merchant/shop"), seller)).andExpect(jsonPath("$.status").value("APPROVED"));
         EmailMessage mail = sentTo(sellerEmail);
         assertThat(mail.subject()).contains(shopName).contains("đã được duyệt");
 
-        mvc.perform(auth(post("/api/admin/merchant-approval/requests/" + vendorId + "/approve"), admin))
+        mvc.perform(auth(post("/api/merchant-approvals/" + vendorId + "/approve"), admin))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SHOP_NOT_PENDING"));
     }
@@ -144,10 +144,10 @@ class ShopReviewTests {
     @Test
     void rejectionNeedsAReasonAndTheSellerCanFixAndResubmit() throws Exception {
         String vendorId = submitShop("NGUYEN THI BA");
-        send(post("/api/admin/merchant-approval/requests/" + vendorId + "/reject"), admin, Map.of("reason", " "))
+        send(post("/api/merchant-approvals/" + vendorId + "/reject"), admin, Map.of("reason", " "))
                 .andExpect(status().isBadRequest());
         String reason = "Ảnh mặt trước CCCD bị mờ, vui lòng chụp lại.";
-        send(post("/api/admin/merchant-approval/requests/" + vendorId + "/reject"), admin, Map.of("reason", reason))
+        send(post("/api/merchant-approvals/" + vendorId + "/reject"), admin, Map.of("reason", reason))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
         assertThat(sentTo(sellerEmail).textBody()).contains(reason);
 
@@ -157,24 +157,24 @@ class ShopReviewTests {
         upload("identity-front");
         mvc.perform(auth(post("/api/merchant/shop/submit"), seller)).andExpect(jsonPath("$.status").value("PENDING"));
 
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests").param("q", shopName), admin))
+        mvc.perform(auth(get("/api/merchant-approvals").param("q", shopName), admin))
                 .andExpect(jsonPath("$[0].resubmitted").value(true));
-        mvc.perform(auth(get("/api/admin/merchant-approval/requests/" + vendorId), admin))
+        mvc.perform(auth(get("/api/merchant-approvals/" + vendorId), admin))
                 .andExpect(jsonPath("$.history[0].decision").value("REJECTED"))
                 .andExpect(jsonPath("$.history[0].reason").value(reason));
     }
 
     @Test
     void radiusCapIsReadableAndChangeableByAdmins() throws Exception {
-        mvc.perform(auth(get("/api/admin/settings/delivery-radius-cap"), admin)).andExpect(jsonPath("$.maxRadiusKm").value(3));
+        mvc.perform(auth(get("/api/settings/delivery-radius-cap"), admin)).andExpect(jsonPath("$.maxRadiusKm").value(3));
         try {
-            send(put("/api/admin/settings/delivery-radius-cap"), admin, Map.of("maxRadiusKm", 5)).andExpect(status().isOk())
+            send(put("/api/settings/delivery-radius-cap"), admin, Map.of("maxRadiusKm", 5)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.maxRadiusKm").value(5));
             send(put("/api/merchant/shop/steps/2"), seller, Map.of("deliveryRadiusKm", 4.5)).andExpect(status().isOk());
-            send(put("/api/admin/settings/delivery-radius-cap"), admin, Map.of("maxRadiusKm", 0)).andExpect(status().isBadRequest());
-            send(put("/api/admin/settings/delivery-radius-cap"), seller, Map.of("maxRadiusKm", 9)).andExpect(status().isForbidden());
+            send(put("/api/settings/delivery-radius-cap"), admin, Map.of("maxRadiusKm", 0)).andExpect(status().isBadRequest());
+            send(put("/api/settings/delivery-radius-cap"), seller, Map.of("maxRadiusKm", 9)).andExpect(status().isForbidden());
         } finally {
-            send(put("/api/admin/settings/delivery-radius-cap"), admin, Map.of("maxRadiusKm", 3)).andExpect(status().isOk());
+            send(put("/api/settings/delivery-radius-cap"), admin, Map.of("maxRadiusKm", 3)).andExpect(status().isOk());
         }
     }
 

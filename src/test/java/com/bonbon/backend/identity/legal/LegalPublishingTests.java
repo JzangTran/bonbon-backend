@@ -123,34 +123,34 @@ class LegalPublishingTests {
     @Test
     void aDraftIsEditedPublishedWithAHashAndCancelledBeforeItTakesEffect() throws Exception {
         String draft = createDraft("CUSTOMER_TERMS", "Điều khoản khách v2", "Thêm mục về hoàn tiền", "Nội dung đầy đủ của bản hai.", true);
-        call(admin, post("/api/admin/legal-documents"), Map.of("type", "CUSTOMER_TERMS", "title", "Bản khác", "content", "x")).andExpect(status().isConflict())
+        call(admin, post("/api/legal-documents"), Map.of("type", "CUSTOMER_TERMS", "title", "Bản khác", "content", "x")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DRAFT_EXISTS"));
-        call(admin, patch("/api/admin/legal-documents/" + draft), Map.of("content", "Nội dung đã sửa.")).andExpect(status().isOk()).andExpect(jsonPath("$.content").value("Nội dung đã sửa."))
+        call(admin, patch("/api/legal-documents/" + draft), Map.of("content", "Nội dung đã sửa.")).andExpect(status().isOk()).andExpect(jsonPath("$.content").value("Nội dung đã sửa."))
                 .andExpect(jsonPath("$.version.status").value("DRAFT")).andExpect(jsonPath("$.version.accepted").doesNotExist());
 
         // A material change needs the notice period.
-        call(admin, post("/api/admin/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", start.plus(Duration.ofDays(5)).toString())).andExpect(status().isBadRequest())
+        call(admin, post("/api/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", start.plus(Duration.ofDays(5)).toString())).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("EFFECTIVE_TOO_SOON"));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", start.minus(Duration.ofDays(2)).toString())).andExpect(status().isBadRequest());
+        call(admin, post("/api/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", start.minus(Duration.ofDays(2)).toString())).andExpect(status().isBadRequest());
         Instant effective = start.plus(Duration.ofDays(16));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", effective.toString())).andExpect(status().isOk())
+        call(admin, post("/api/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", effective.toString())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version.status").value("SCHEDULED")).andExpect(jsonPath("$.version.contentSha256").value(sha256("Nội dung đã sửa.")));
 
         // Published text never changes; the version in force is still the old one.
-        call(admin, patch("/api/admin/legal-documents/" + draft), Map.of("content", "lén sửa")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_A_DRAFT"));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/publish"), Map.of()).andExpect(status().isConflict());
+        call(admin, patch("/api/legal-documents/" + draft), Map.of("content", "lén sửa")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_A_DRAFT"));
+        call(admin, post("/api/legal-documents/" + draft + "/publish"), Map.of()).andExpect(status().isConflict());
         call(null, get("/api/legal/documents/CUSTOMER_TERMS")).andExpect(jsonPath("$.version").value(1));
 
         // Another draft of the same kind cannot be published while one waits for its date.
         String second = createDraft("CUSTOMER_TERMS", "Điều khoản khách v3", null, "Bản ba.", false);
-        call(admin, post("/api/admin/legal-documents/" + second + "/publish"), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_ALREADY_SCHEDULED"));
+        call(admin, post("/api/legal-documents/" + second + "/publish"), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_ALREADY_SCHEDULED"));
 
-        call(admin, post("/api/admin/legal-documents/" + draft + "/cancel"), Map.of()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/cancel"), Map.of("reason", "Cần xem lại với cố vấn pháp lý")).andExpect(status().isOk())
+        call(admin, post("/api/legal-documents/" + draft + "/cancel"), Map.of()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
+        call(admin, post("/api/legal-documents/" + draft + "/cancel"), Map.of("reason", "Cần xem lại với cố vấn pháp lý")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version.status").value("CANCELLED")).andExpect(jsonPath("$.version.cancelReason").value("Cần xem lại với cố vấn pháp lý"));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/cancel"), Map.of("reason", "lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_CANCELLED"));
+        call(admin, post("/api/legal-documents/" + draft + "/cancel"), Map.of("reason", "lại")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_CANCELLED"));
         // A draft can simply be dropped, and nothing is left waiting.
-        call(admin, post("/api/admin/legal-documents/" + second + "/cancel"), Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.version.status").value("CANCELLED"));
+        call(admin, post("/api/legal-documents/" + second + "/cancel"), Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.version.status").value("CANCELLED"));
         assertThat(jdbc.sql("select count(*) from legal_document_log where document_id = :d::uuid").param("d", draft).query(Long.class).single()).isEqualTo(4);
     }
 
@@ -169,7 +169,7 @@ class LegalPublishingTests {
 
         String draft = createDraft("SELLER_TERMS", "Điều khoản người bán v2", "Đổi cách tính hoa hồng", "Nội dung bản hai cho người bán.", true);
         Instant effective = start.plus(Duration.ofDays(15));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", effective.toString())).andExpect(status().isOk());
+        call(admin, post("/api/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", effective.toString())).andExpect(status().isOk());
         // They are told when it is published.
         Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> hasNotification(sellerId, "LEGAL_PUBLISHED"));
         assertThat(hasNotification(customerId, "LEGAL_PUBLISHED")).isFalse();
@@ -206,10 +206,10 @@ class LegalPublishingTests {
                 .param("p", sellerId).param("d", draft).query(Long.class).single()).isEqualTo(1);
 
         // The admin screen sees it was superseded and counts who accepted.
-        call(admin, get("/api/admin/legal-documents/" + draft)).andExpect(jsonPath("$.version.status").value("EFFECTIVE")).andExpect(jsonPath("$.version.accepted").value(1));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/cancel"), Map.of("reason", "muộn")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_EFFECTIVE"));
+        call(admin, get("/api/legal-documents/" + draft)).andExpect(jsonPath("$.version.status").value("EFFECTIVE")).andExpect(jsonPath("$.version.accepted").value(1));
+        call(admin, post("/api/legal-documents/" + draft + "/cancel"), Map.of("reason", "muộn")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_EFFECTIVE"));
         String old = jdbc.sql("select id from legal_documents where type = 'SELLER_TERMS' and version = 1").query(UUID.class).single().toString();
-        call(admin, get("/api/admin/legal-documents/" + old)).andExpect(jsonPath("$.version.status").value("SUPERSEDED"));
+        call(admin, get("/api/legal-documents/" + old)).andExpect(jsonPath("$.version.status").value("SUPERSEDED"));
     }
 
     @Test
@@ -221,7 +221,7 @@ class LegalPublishingTests {
         String draft = createDraft("PRIVACY_POLICY", "Chính sách quyền riêng tư v2", "Sửa lỗi chính tả", "Nội dung sửa chính tả.", false);
         // A minor change may take effect at once or on a later date; later, so that no other test sees it.
         Instant effective = start.plus(Duration.ofDays(2));
-        call(admin, post("/api/admin/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", effective.toString())).andExpect(status().isOk());
+        call(admin, post("/api/legal-documents/" + draft + "/publish"), Map.of("effectiveAt", effective.toString())).andExpect(status().isOk());
         clock.set(effective.plus(Duration.ofHours(1)));
         call(customer, get("/api/notifications")).andExpect(status().isOk());
         call(customer, get("/api/legal/pending")).andExpect(jsonPath("$.items.length()").value(0));
@@ -238,12 +238,12 @@ class LegalPublishingTests {
         String customer = tokenOf(newUser("customer", Role.CUSTOMER), Role.CUSTOMER);
         String seller = tokenOf(newUser("seller", Role.SELLER), Role.SELLER);
         for (String token : List.of(customer, seller)) {
-            call(token, get("/api/admin/legal-documents")).andExpect(status().isForbidden());
-            call(token, post("/api/admin/legal-documents"), Map.of("type", "SELLER_TERMS", "title", "x", "content", "x")).andExpect(status().isForbidden());
+            call(token, get("/api/legal-documents")).andExpect(status().isForbidden());
+            call(token, post("/api/legal-documents"), Map.of("type", "SELLER_TERMS", "title", "x", "content", "x")).andExpect(status().isForbidden());
         }
-        call(admin, get("/api/admin/legal-documents")).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.type=='PRIVACY_POLICY')]").isNotEmpty());
-        call(admin, post("/api/admin/legal-documents"), Map.of("type", "SELLER_TERMS", "title", "", "content", "x")).andExpect(status().isBadRequest());
-        call(admin, get("/api/admin/legal-documents/" + UUID.randomUUID())).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("LEGAL_DOCUMENT_NOT_FOUND"));
+        call(admin, get("/api/legal-documents")).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.type=='PRIVACY_POLICY')]").isNotEmpty());
+        call(admin, post("/api/legal-documents"), Map.of("type", "SELLER_TERMS", "title", "", "content", "x")).andExpect(status().isBadRequest());
+        call(admin, get("/api/legal-documents/" + UUID.randomUUID())).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("LEGAL_DOCUMENT_NOT_FOUND"));
     }
 
     // --- helpers
@@ -253,7 +253,7 @@ class LegalPublishingTests {
         if (summary != null) {
             body.put("summary", summary);
         }
-        return JsonPath.read(call(admin, post("/api/admin/legal-documents"), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.version.id");
+        return JsonPath.read(call(admin, post("/api/legal-documents"), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.version.id");
     }
 
     private void acceptedV1(UUID principal, String type) {

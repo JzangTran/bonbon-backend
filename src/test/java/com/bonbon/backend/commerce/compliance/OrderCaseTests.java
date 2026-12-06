@@ -146,7 +146,7 @@ class OrderCaseTests {
         assertThat(Duration.between(Instant.now(), due).toMinutes()).isBetween(11L * 60 + 55, 12L * 60 + 1);
 
         assertThat(jdbc.sql("select incident_hold from orders where id = :o::uuid").param("o", order).query(Boolean.class).single()).isTrue();
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.heldForCases").value(90_000 - commission));
+        call(admin, get("/api/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.heldForCases").value(90_000 - commission));
         assertThat(notificationsTo(sellerUserId(), "SHOP", "ORDER_CASE_OPENED")).isEqualTo(1);
         assertThat(notificationsTo(customerId, "CUSTOMER", "ORDER_CASE_RECEIVED")).isEqualTo(1);
 
@@ -164,8 +164,8 @@ class OrderCaseTests {
         long held = jdbc.sql("select coalesce(sum(amount), 0) from settlement_case_holds where vendor_id = :v and released_at is null").param("v", vendorId)
                 .query(Long.class).single();
         assertThat(held).isPositive();
-        call(admin, get("/api/admin/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.payable").value(Math.max(balance - held, 0)));
-        call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", balance, "reference", "FT1"), "payout-" + System.nanoTime())
+        call(admin, get("/api/settlement/vendors/" + vendorId), null).andExpect(jsonPath("$.payable").value(Math.max(balance - held, 0)));
+        call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), Map.of("type", "PAYOUT", "amount", balance, "reference", "FT1"), "payout-" + System.nanoTime())
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PAYOUT_EXCEEDS_PAYABLE")).andExpect(jsonPath("$.heldForCases").value(held));
     }
 

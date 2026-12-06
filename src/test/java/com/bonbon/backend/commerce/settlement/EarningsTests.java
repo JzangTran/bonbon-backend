@@ -161,7 +161,7 @@ class EarningsTests {
                 .andExpect(jsonPath("$.periods[0].orders").value(2)).andExpect(jsonPath("$.periods[0].payouts").value(20_000))
                 .andExpect(jsonPath("$.periods[0].commission").value(12_000)).andExpect(jsonPath("$.closingBalance").value(58_000))
                 .andReturn().getResponse().getContentAsString();
-        String theirs = call(admin, get("/api/admin/settlement/vendors/" + vendorId + "/statement?granularity=month"), null).andReturn().getResponse().getContentAsString();
+        String theirs = call(admin, get("/api/settlement/vendors/" + vendorId + "/statement?granularity=month"), null).andReturn().getResponse().getContentAsString();
         assertThat(mine).isEqualTo(theirs);
         long net = ((Number) JsonPath.read(mine, "$.periods[0].commissionNet")).longValue();
         long vat = ((Number) JsonPath.read(mine, "$.periods[0].commissionVat")).longValue();
@@ -237,7 +237,7 @@ class EarningsTests {
         if (note != null) {
             body.put("note", note);
         }
-        return call(admin, post("/api/admin/settlement/vendors/" + vendorId + "/entries"), body, idempotencyKey);
+        return call(admin, post("/api/settlement/vendors/" + vendorId + "/entries"), body, idempotencyKey);
     }
 
     private String key() {

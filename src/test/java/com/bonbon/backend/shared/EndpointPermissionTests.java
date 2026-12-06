@@ -27,15 +27,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(TestcontainersConfiguration.class)
 class EndpointPermissionTests {
 
-    /** Endpoints under the protected prefixes that are deliberately open (login and the like). */
-    private static final List<String> OPEN = List.of("/api/admin/auth/");
+    /**
+     * Endpoints that are deliberately open: public to guests, or for any signed-in person whatever the role (their own account,
+     * notifications, support tickets). Everything else, the role-specific work, must name the permission it needs.
+     */
+    private static final List<String> OPEN = List.of("/api/auth/", "/api/public/", "/api/geo/", "/api/payments/", "/api/developer/", "/api/legal/documents/",
+            "/api/app/config", "/api/feed", "/api/vendors", "/api/help-articles", "/api/support/tickets", "/api/support/attachments",
+            "/api/notifications", "/api/push-devices", "/api/me/", "/api/account/");
+
+    /** Open only as written: their siblings (`/api/categories/all`, the writes) are guarded. */
+    private static final List<String> OPEN_EXACT = List.of("/api/categories", "/api/display-categories");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
     RequestMappingHandlerMapping mappings;
 
     @Test
-    void everyAdminAndMerchantEndpointDeclaresWhoMayCallIt() {
+    void everyRoleSpecificEndpointDeclaresWhoMayCallIt() {
         List<String> unguarded = new ArrayList<>();
         int checked = 0;
         for (Map.Entry<RequestMappingInfo, HandlerMethod> e : mappings.getHandlerMethods().entrySet()) {
@@ -43,8 +51,8 @@ class EndpointPermissionTests {
             boolean guarded = AnnotatedElementUtils.hasAnnotation(handler.getMethod(), PreAuthorize.class)
                     || AnnotatedElementUtils.hasAnnotation(handler.getBeanType(), PreAuthorize.class);
             for (String path : e.getKey().getPatternValues()) {
-                boolean protectedPath = path.startsWith("/api/admin/") || path.startsWith("/api/merchant/");
-                if (!protectedPath || OPEN.stream().anyMatch(path::startsWith)) {
+                boolean protectedPath = path.startsWith("/api/");
+                if (!protectedPath || OPEN.stream().anyMatch(path::startsWith) || OPEN_EXACT.contains(path) && e.getKey().getMethodsCondition().getMethods().contains(org.springframework.web.bind.annotation.RequestMethod.GET)) {
                     continue;
                 }
                 checked++;
@@ -53,7 +61,7 @@ class EndpointPermissionTests {
                 }
             }
         }
-        assertThat(checked).as("admin and merchant endpoints found").isGreaterThan(50);
+        assertThat(checked).as("endpoints checked").isGreaterThan(50);
         assertThat(unguarded).as("endpoints without @PreAuthorize").isEmpty();
     }
 }
