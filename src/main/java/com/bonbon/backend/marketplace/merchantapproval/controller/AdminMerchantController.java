@@ -2,8 +2,8 @@ package com.bonbon.backend.marketplace.merchantapproval.controller;
 
 import java.util.UUID;
 
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.marketplace.merchantapproval.dto.ReviewDtos;
 import com.bonbon.backend.marketplace.merchantapproval.service.MerchantDetailService;
 import io.swagger.v3.oas.annotations.Operation;

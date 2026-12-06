@@ -1,8 +1,8 @@
 package com.bonbon.backend.marketplace.merchant.controller;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationRequests;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationView;
 import com.bonbon.backend.marketplace.merchant.service.ShopApplicationService;
@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 

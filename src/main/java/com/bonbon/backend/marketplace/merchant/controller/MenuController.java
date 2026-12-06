@@ -2,7 +2,7 @@ package com.bonbon.backend.marketplace.merchant.controller;
 
 import java.util.UUID;
 
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.dto.MenuRequests;
 import com.bonbon.backend.marketplace.merchant.dto.MenuView;
 import com.bonbon.backend.marketplace.merchant.dto.OptionRequests;
@@ -23,8 +23,8 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 

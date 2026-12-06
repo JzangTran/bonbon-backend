@@ -44,8 +44,7 @@ class RefreshCookieAdvice implements ResponseBodyAdvice<Object> {
             }
             case LoginResponse l when l.tokens() != null && l.tokens().refreshToken() != null -> {
                 cookies.write(res.getServletResponse(), l.tokens().refreshToken());
-                yield new LoginResponse(l.needsRoleSelection(), l.availableRoles(), l.roleToken(), l.tokens().withoutRefreshToken(), l.user(),
-                        l.deletionCancelled());
+                yield new LoginResponse(l.availableRoles(), l.tokens().withoutRefreshToken(), l.user(), l.deletionCancelled());
             }
             case RegisterResponse r when r.tokens() != null && r.tokens().refreshToken() != null -> {
                 cookies.write(res.getServletResponse(), r.tokens().refreshToken());

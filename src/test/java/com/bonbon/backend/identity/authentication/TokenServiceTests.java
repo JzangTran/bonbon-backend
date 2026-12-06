@@ -7,7 +7,7 @@ import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.service.TokenService;
 import com.bonbon.backend.identity.authentication.service.TokenService.TokenPair;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -11,13 +11,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import com.bonbon.backend.common.crypto.FieldCipher;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.storage.ObjectStorage;
-import com.bonbon.backend.common.storage.ObjectStorage.Visibility;
-import com.bonbon.backend.common.storage.ValidatedFile;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.crypto.FieldCipher;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.storage.ObjectStorage;
+import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
+import com.bonbon.backend.shared.storage.ValidatedFile;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.legal.DocumentType;
 import com.bonbon.backend.identity.legal.LegalConsentService;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
@@ -140,8 +140,8 @@ public class ShopApplicationService {
         if (req.docNumber() != null) {
             VendorIdentity.DocType type = req.docType() != null ? req.docType() : identity.getDocType();
             java.util.Optional<String> problem = type == VendorIdentity.DocType.CMND
-                    ? com.bonbon.backend.common.validation.VnIdNumber.identityCardProblem(req.docNumber())
-                    : com.bonbon.backend.common.validation.VnIdNumber.citizenIdProblem(req.docNumber());
+                    ? com.bonbon.backend.shared.validation.VnIdNumber.identityCardProblem(req.docNumber())
+                    : com.bonbon.backend.shared.validation.VnIdNumber.citizenIdProblem(req.docNumber());
             problem.ifPresent(message -> {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "DOC_NUMBER_INVALID", message)
                         .withProperty("errors", java.util.List.of(java.util.Map.of("field", "docNumber", "message", message)));

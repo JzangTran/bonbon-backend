@@ -13,11 +13,11 @@ import java.util.stream.Collectors;
 
 import com.bonbon.backend.marketplace.category.CategoryCatalog;
 import com.bonbon.backend.marketplace.category.DishCategoryCases;
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.storage.ObjectStorage;
-import com.bonbon.backend.common.storage.ObjectStorage.Visibility;
-import com.bonbon.backend.common.storage.ValidatedFile;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.storage.ObjectStorage;
+import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
+import com.bonbon.backend.shared.storage.ValidatedFile;
 import com.bonbon.backend.marketplace.merchant.dto.MenuRequests;
 import com.bonbon.backend.marketplace.merchant.dto.MenuView;
 import com.bonbon.backend.marketplace.merchant.dto.OptionRequests;

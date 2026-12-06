@@ -2,7 +2,7 @@ package com.bonbon.backend.marketplace.category.controller;
 
 import java.util.List;
 
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.marketplace.category.dto.DisplayCategoryViews;
 import com.bonbon.backend.marketplace.category.service.DisplayCategoryService;
 import io.swagger.v3.oas.annotations.Operation;

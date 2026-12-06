@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication.dto;
 
-import com.bonbon.backend.common.validation.RealEmail;
+import com.bonbon.backend.shared.validation.RealEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 

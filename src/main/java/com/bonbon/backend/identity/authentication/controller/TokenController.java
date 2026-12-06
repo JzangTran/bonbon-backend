@@ -4,15 +4,15 @@ import com.bonbon.backend.identity.sellerteam.service.TeamSessions;
 
 import com.bonbon.backend.identity.authentication.dto.RefreshRequest;
 import com.bonbon.backend.identity.authentication.dto.TokenResponse;
-import com.bonbon.backend.identity.authentication.dto.UserSummary;
+import com.bonbon.backend.identity.authentication.service.AccountLinkService;
 import com.bonbon.backend.identity.authentication.service.TokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -24,8 +24,10 @@ class TokenController {
     private final TokenService tokens;
     private final RefreshCookies cookies;
     private final TeamSessions teamSessions;
+    private final AccountLinkService links;
 
-    TokenController(TokenService tokens, RefreshCookies cookies, TeamSessions teamSessions) {
+    TokenController(TokenService tokens, RefreshCookies cookies, TeamSessions teamSessions, AccountLinkService links) {
+        this.links = links;
         this.tokens = tokens;
         this.cookies = cookies;
         this.teamSessions = teamSessions;
@@ -42,6 +44,6 @@ class TokenController {
             return teamSessions.refresh(raw);
         }
         TokenService.Refreshed r = tokens.refreshSession(raw);
-        return TokenResponse.of(r.pair()).withUser(UserSummary.of(r.user(), r.pair().role()));
+        return TokenResponse.of(r.pair()).withUser(links.summary(r.user(), r.pair().role()));
     }
 }

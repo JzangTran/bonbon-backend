@@ -1,6 +1,6 @@
 package com.bonbon.backend.identity.authentication.controller;
 
-import com.bonbon.backend.common.validation.RealEmail;
+import com.bonbon.backend.shared.validation.RealEmail;
 import java.util.Optional;
 
 import com.bonbon.backend.identity.authentication.dto.EmailRequest;
@@ -9,8 +9,8 @@ import com.bonbon.backend.identity.authentication.dto.RegisterResponse;
 import com.bonbon.backend.identity.authentication.dto.StatusResponse;
 import com.bonbon.backend.identity.authentication.service.EmailVerificationService;
 import com.bonbon.backend.identity.authentication.service.RegistrationService;
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.web.ClientContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,8 +26,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -47,8 +47,7 @@ class RegistrationController {
         this.verification = verification;
     }
 
-    /** Public; when called with a valid access token it adds the role to that signed-in identity. */
-    @Operation(operationId = "getEmailStatus", summary = "Email này đã có tài khoản chưa", description = "Bước đầu của đăng ký người bán. `NEW`: chưa có tài khoản, nhập thông tin để tạo. `ACCOUNT`: đã có tài khoản khách, nhập mật khẩu của tài khoản đó để thêm vai trò người bán. `SELLER`: đã là người bán, đăng nhập. `EXTERNAL_ONLY`: tài khoản không có mật khẩu (Google), thêm vai trò trong ứng dụng. Giới hạn số lần theo IP.")
+    @Operation(operationId = "getEmailStatus", summary = "Email này đã có tài khoản chưa", description = "Bước đầu của đăng ký người bán. `NEW`: email chưa có tài khoản bán hàng, nhập thông tin để tạo (tài khoản khách hàng cùng email, nếu có, không bị ảnh hưởng). `SELLER`: email đã có tài khoản bán hàng, đăng nhập. Giới hạn số lần theo IP.")
     @ApiError(status = 429, code = "TOO_MANY_REQUESTS", when = "Gửi quá nhiều lần trong thời gian ngắn; đợi rồi thử lại.")
     @PostMapping("/email-status")
     EmailStatusResponse emailStatus(@Valid @RequestBody EmailStatusRequest request, HttpServletRequest http) {
@@ -61,21 +60,20 @@ class RegistrationController {
     record EmailStatusResponse(RegistrationService.EmailStatus status) {
     }
 
-    @Operation(operationId = "register", summary = "Đăng ký", description = "Tạo tài khoản và gửi thư xác thực (201). Nếu gọi kèm access token của một tài khoản đã xác thực, vai trò mới được thêm vào chính tài khoản đó (200) thay vì tạo tài khoản thứ hai.")
+    @Operation(operationId = "register", summary = "Đăng ký", description = "Tạo tài khoản khách hàng hoặc tài khoản bán hàng với mật khẩu riêng và gửi thư xác thực (201). Một email có thể có cả hai loại, mỗi loại một tài khoản. Nếu gọi kèm access token của tài khoản loại kia, tài khoản mới dùng email của phiên, được xác thực ngay, liên kết với tài khoản đang đăng nhập và phản hồi kèm token của tài khoản mới (200, `ACCOUNT_LINKED`).")
     @ApiError(status = 400, code = "NAME_REQUIRED", when = "Thiếu họ tên khi tạo tài khoản mới.")
     @ApiError(status = 400, code = "PASSWORD_REQUIRED", when = "Thiếu mật khẩu khi tạo tài khoản mới.")
     @ApiError(status = 400, code = "ROLE_NOT_SELF_REGISTERABLE", when = "Vai trò này không tự đăng ký được.")
     @ApiError(status = 400, code = "CAPTCHA_INVALID", when = "reCAPTCHA không hợp lệ.")
-    @ApiError(status = 409, code = "EMAIL_ALREADY_REGISTERED", when = "Email đã có tài khoản: đăng nhập rồi thêm vai trò.")
-    @ApiError(status = 409, code = "IDENTITY_NOT_VERIFIED", when = "Tài khoản chưa xác thực email nên chưa thêm vai trò được.")
-    @ApiError(status = 409, code = "ROLE_ALREADY_HELD", when = "Tài khoản đã có vai trò này.")
-    @ApiError(status = 409, code = "SIGN_IN_TO_ADD_ROLE", when = "Đăng nhập trước để thêm vai trò.")
-    @ApiError(status = 401, code = "INVALID_CREDENTIALS", when = "Mật khẩu xác nhận không đúng.")
+    @ApiError(status = 409, code = "EMAIL_ALREADY_REGISTERED", when = "Email đã có tài khoản loại này: đăng nhập.")
+    @ApiError(status = 409, code = "ROLE_ALREADY_HELD", when = "Phiên đang đăng nhập đã là tài khoản loại này.")
+    @ApiError(status = 409, code = "ACCOUNT_EXISTS_LINK_INSTEAD", when = "Đăng ký từ phiên đang đăng nhập nhưng email đã có tài khoản loại kia: liên kết bằng mật khẩu của nó.")
+    @ApiError(status = 403, code = "FORBIDDEN", when = "Phiên của tài khoản chính, thành viên hoặc quản trị viên.")
     @ApiError(status = 429, code = "TOO_MANY_REQUESTS", when = "Gửi quá nhiều lần trong thời gian ngắn; đợi rồi thử lại.")
     @ApiError(status = 400, code = "CONSENT_REQUIRED", when = "Chưa đồng ý đủ các văn bản bắt buộc (điều khoản của vai trò và chính sách bảo mật).")
     @ApiError(status = 409, code = "LEGAL_DOCUMENTS_CHANGED", when = "Văn bản vừa có phiên bản mới; tải lại và đồng ý lại.")
     @ApiResponse(responseCode = "201", description = "Tài khoản mới đã tạo, thư xác thực đã gửi.", content = @Content(schema = @Schema(implementation = RegisterResponse.class)))
-    @ApiResponse(responseCode = "200", description = "Đã thêm vai trò vào tài khoản đang đăng nhập.", content = @Content(schema = @Schema(implementation = RegisterResponse.class)))
+    @ApiResponse(responseCode = "200", description = "Đã tạo tài khoản loại kia và liên kết với tài khoản đang đăng nhập.", content = @Content(schema = @Schema(implementation = RegisterResponse.class)))
     @PostMapping("/register")
     ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request,
             @AuthenticationPrincipal Jwt jwt, HttpServletRequest http) {

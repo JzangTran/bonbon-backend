@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.bonbon.backend.TestcontainersConfiguration;
-import com.bonbon.backend.common.mail.EmailSender;
+import com.bonbon.backend.shared.mail.EmailSender;
 import com.bonbon.backend.identity.authentication.Role;
 import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
@@ -70,7 +70,7 @@ class DeveloperPortalTests {
     String tag;
 
     @Autowired
-    com.bonbon.backend.common.ratelimit.RateLimiter limiter;
+    com.bonbon.backend.shared.ratelimit.RateLimiter limiter;
 
     @BeforeEach
     void setUp() {
@@ -100,7 +100,7 @@ class DeveloperPortalTests {
 
         call(admin, post("/api/admin/developer-access-requests/" + id + "/approve"), null).andExpect(status().isNoContent());
         call(admin, post("/api/admin/developer-access-requests/" + id + "/approve"), null).andExpect(jsonPath("$.code").value("ACCESS_REQUEST_DECIDED"));
-        User dev = users.findByEmail(email).orElseThrow();
+        User dev = users.findAllByEmail(email).stream().findFirst().orElseThrow();
         assertThat(dev.getRoles()).containsExactly(Role.DEVELOPER);
         assertThat(dev.hasPassword()).isFalse(); // the set-password link comes by email
 
@@ -124,7 +124,7 @@ class DeveloperPortalTests {
     }
 
     @Test
-    void anExistingSellerKeepsItsSignInAndARejectionCarriesAReason() throws Exception {
+    void anExistingSellerGetsASeparateDeveloperAccountAndARejectionCarriesAReason() throws Exception {
         String email = "seller-dev-" + tag + "@example.com";
         User seller = new User(email, passwords.encode(PASSWORD), "Chủ Quán");
         seller.addRole(Role.SELLER);
@@ -133,14 +133,16 @@ class DeveloperPortalTests {
 
         String id = JsonPath.read(ask(email).andReturn().getResponse().getContentAsString(), "$.id");
         call(admin, get("/api/admin/developer-access-requests"), null)
-                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].existingAccount").value(true));
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')].existingAccount").value(false));
         call(admin, post("/api/admin/developer-access-requests/" + id + "/approve"), null).andExpect(status().isNoContent());
-        assertThat(users.findByEmail(email).orElseThrow().getRoles()).containsExactlyInAnyOrder(Role.SELLER, Role.DEVELOPER);
+        // the developer account is its own, with a password set from the emailed link; the seller account is untouched
+        assertThat(users.findByEmailAndType(email, Role.SELLER).orElseThrow().getRoles()).containsExactly(Role.SELLER);
+        assertThat(users.findByEmailAndType(email, Role.DEVELOPER).orElseThrow().hasPassword()).isFalse();
         // the seller site still signs straight in as a seller, without a role choice and without the developer role
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.user.activeRole").value("SELLER"))
                 .andExpect(jsonPath("$.user.availableRoles.length()").value(1));
-        login(email).andExpect(status().isOk());
+        login(email).andExpect(status().isUnauthorized());
 
         String other = JsonPath.read(ask("other-" + tag + "@example.com").andReturn().getResponse().getContentAsString(), "$.id");
         call(admin, post("/api/admin/developer-access-requests/" + other + "/reject"), Map.of("reason", "")).andExpect(status().isBadRequest());
@@ -156,7 +158,7 @@ class DeveloperPortalTests {
     }
 
     private String seller(String email) {
-        return tokens.issue(users.findByEmail(email).orElseThrow(), Role.SELLER, Instant.now()).accessToken();
+        return tokens.issue(users.findByEmailAndType(email, Role.SELLER).orElseThrow(), Role.SELLER, Instant.now()).accessToken();
     }
 
     private ResultActions ask(String email) throws Exception {

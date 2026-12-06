@@ -2,9 +2,9 @@ package com.bonbon.backend.identity.legal.controller;
 
 import java.util.UUID;
 
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.identity.legal.dto.LegalAdminRequests;
 import com.bonbon.backend.identity.legal.dto.LegalAdminViews;
 import com.bonbon.backend.identity.legal.service.LegalAdminService;

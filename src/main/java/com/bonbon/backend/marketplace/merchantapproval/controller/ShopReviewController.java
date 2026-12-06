@@ -3,8 +3,8 @@ package com.bonbon.backend.marketplace.merchantapproval.controller;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.security.CurrentPrincipal;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.marketplace.merchant.ShopApplications;
 import com.bonbon.backend.marketplace.merchantapproval.dto.ReviewDtos;
 import com.bonbon.backend.marketplace.merchantapproval.service.ShopReviewService;
@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 

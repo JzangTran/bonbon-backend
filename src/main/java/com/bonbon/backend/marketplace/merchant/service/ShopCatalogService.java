@@ -13,8 +13,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.bonbon.backend.common.geo.GeoDistance;
-import com.bonbon.backend.common.storage.ObjectStorage;
+import com.bonbon.backend.shared.geo.GeoDistance;
+import com.bonbon.backend.shared.storage.ObjectStorage;
 import com.bonbon.backend.marketplace.merchant.ShopCatalog;
 import com.bonbon.backend.marketplace.merchant.VendorStatus;
 import com.bonbon.backend.marketplace.merchant.entity.MenuItem;

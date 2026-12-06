@@ -1,7 +1,7 @@
 package com.bonbon.backend.identity.authentication.dto;
 
-import com.bonbon.backend.common.validation.RealEmail;
-import com.bonbon.backend.common.validation.PersonName;
+import com.bonbon.backend.shared.validation.RealEmail;
+import com.bonbon.backend.shared.validation.PersonName;
 import java.util.Set;
 import java.util.UUID;
 
@@ -11,10 +11,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * {@code password} is required for a new identity and for adding a role while signed out; {@code name}
- * only for a new identity. {@code acceptedDocumentIds} are the exact document versions shown on the form.
- * {@code alsoCustomer}: a new seller's account also orders as a customer, one email and password for both; the customer terms
- * are then among the documents to accept.
+ * {@code password} is the new account's own; {@code name} is required when signed out (a signed-in caller's
+ * name is the default). {@code acceptedDocumentIds} are the exact document versions shown on the form.
  */
 public record RegisterRequest(
         @NotBlank @RealEmail @Size(max = 255) String email,
@@ -23,6 +21,5 @@ public record RegisterRequest(
         @NotNull Role role,
         Set<UUID> acceptedDocumentIds,
         Boolean marketingConsent,
-        @Size(max = 4096) String captchaToken,
-        Boolean alsoCustomer) {
+        @Size(max = 4096) String captchaToken) {
 }

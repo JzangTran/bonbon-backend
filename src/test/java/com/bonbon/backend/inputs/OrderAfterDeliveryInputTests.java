@@ -3,8 +3,8 @@ package com.bonbon.backend.inputs;
 import java.util.Collections;
 import java.util.UUID;
 
-import com.bonbon.backend.ordering.order.dto.ReviewRequests;
-import com.bonbon.backend.ordering.shopperformance.dto.CaseRequests;
+import com.bonbon.backend.commerce.order.dto.ReviewRequests;
+import com.bonbon.backend.commerce.shopperformance.dto.CaseRequests;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 

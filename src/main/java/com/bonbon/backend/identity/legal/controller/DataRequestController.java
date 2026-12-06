@@ -3,9 +3,9 @@ package com.bonbon.backend.identity.legal.controller;
 import java.util.List;
 import java.util.UUID;
 
-import com.bonbon.backend.common.openapi.ApiError;
-import com.bonbon.backend.common.openapi.ApiTags;
-import com.bonbon.backend.common.security.CurrentPrincipal;
+import com.bonbon.backend.shared.openapi.ApiError;
+import com.bonbon.backend.shared.openapi.ApiTags;
+import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.identity.legal.dto.DataRequestDtos;
 import com.bonbon.backend.identity.legal.service.DataRequestService;
 import io.swagger.v3.oas.annotations.Operation;

@@ -12,8 +12,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import com.bonbon.backend.common.exception.BusinessException;
-import com.bonbon.backend.common.web.ClientContext;
+import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.web.ClientContext;
 import com.bonbon.backend.identity.legal.DocumentType;
 import com.bonbon.backend.identity.legal.dto.LegalAdminViews;
 import org.springframework.http.HttpStatus;

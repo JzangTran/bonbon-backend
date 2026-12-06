@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.bonbon.backend.common.exception.BusinessException;
+import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.marketplace.merchant.dto.ShopApplicationRequests;
 import com.bonbon.backend.marketplace.merchant.entity.OpeningWindow;
 import org.springframework.http.HttpStatus;
