@@ -52,10 +52,14 @@ public class SettlementService {
     private final SystemSettingsService settings;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    /** How long an online earning waits after the order ends (the complaint window) before it can be paid out. */
+    private final int holdHours;
     private final ShopCommissionStandingService standing;
 
     SettlementService(JdbcClient jdbc, ShopNamesService shopNames, OrderMoneyService orders, CommissionRateService commission, SystemSettingsService settings,
-            ApplicationEventPublisher events, Clock clock, ShopCommissionStandingService standing) {
+            ApplicationEventPublisher events, Clock clock, ShopCommissionStandingService standing,
+            @org.springframework.beans.factory.annotation.Value("${bonbon.settlement.hold-hours:24}") int holdHours) {
+        this.holdHours = holdHours;
         this.clock = clock;
         this.standing = standing;
         this.jdbc = jdbc;
@@ -146,7 +150,7 @@ public class SettlementService {
     public SettlementViews.Vendor vendor(UUID vendorId) {
         String name = nameOf(vendorId);
         long balance = balance(vendorId);
-        return new SettlementViews.Vendor(vendorId, name, balance, payable(vendorId, balance), heldForCases(vendorId), Math.max(-balance, 0));
+        return new SettlementViews.Vendor(vendorId, name, balance, payable(vendorId, balance), heldForCases(vendorId), Math.max(-balance, 0), pending(vendorId));
     }
 
     /** Newest first; {@code type} narrows to one kind of entry. */
@@ -321,9 +325,25 @@ public class SettlementService {
                 .param("v", vendorId).query(Long.class).single();
     }
 
-    /** What can be paid out now: the balance minus the held amount, never below zero. */
+    /** Online earnings of orders that ended less than {@code holdHours} ago: Bonbon still holds them while the customer may complain. */
+    public long pending(UUID vendorId) {
+        if (holdHours <= 0) {
+            return 0;
+        }
+        return jdbc.sql("""
+                select coalesce(sum(amount), 0) from ledger_entries
+                where vendor_id = :v and type = 'ONLINE_EARNING' and created_at > :since""")
+                .param("v", vendorId).param("since", Timestamp.from(clock.instant().minus(java.time.Duration.ofHours(holdHours)))).query(Long.class).single();
+    }
+
+    /** What can be paid out now for the shop. */
+    public long payable(UUID vendorId) {
+        return payable(vendorId, balance(vendorId));
+    }
+
+    /** What can be paid out now: the balance minus what is still inside the complaint window and what is held for cases, never below zero. */
     long payable(UUID vendorId, long balance) {
-        return Math.max(balance - heldForCases(vendorId), 0);
+        return Math.max(balance - pending(vendorId) - heldForCases(vendorId), 0);
     }
 
     private long balance(UUID vendorId) {

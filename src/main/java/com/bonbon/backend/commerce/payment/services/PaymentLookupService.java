@@ -14,7 +14,7 @@ public interface PaymentLookupService {
     record PaymentSummary(String method, String provider, String status, int amount, int refundedAmount, List<PaymentRefund> refunds) {
     }
 
-    /** {@code mode} is GATEWAY (back to MoMo) or MANUAL (bank transfer by hand). */
+    /** {@code mode} is MANUAL (bank transfer by hand). */
     record PaymentRefund(String reason, int amount, String status, String mode, Instant requestedAt) {
     }
 }
