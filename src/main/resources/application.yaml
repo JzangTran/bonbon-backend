@@ -113,6 +113,14 @@ bonbon:
     openmap:
       # OpenMap.vn REST key (enterprise.openmap.vn); stays on the server like the Goong key.
       api-key: ${OPENMAP_API_KEY:}
+  ai:
+    # The dish assistant ("Hỏi AI"): ollama (default, a local Ollama; pull the model first), none (off) or fake (tests).
+    provider: ${BONBON_AI_PROVIDER:ollama}
+    ollama-url: ${BONBON_AI_OLLAMA_URL:http://localhost:11434}
+    model: ${BONBON_AI_MODEL:qwen2.5:3b}
+    # Requests sent to the model at once; more get 503 straight away. A CPU box answers about one at a time.
+    parallel: ${BONBON_AI_PARALLEL:2}
+    timeout-seconds: ${BONBON_AI_TIMEOUT_SECONDS:90}
   oauth:
     google:
       # OAuth client IDs (comma-separated) whose Google ID tokens are accepted: web, Android, iOS.
