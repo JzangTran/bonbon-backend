@@ -301,6 +301,30 @@ class HomeFeedTests {
                                 delivery_lat, delivery_lng, items_total, delivery_fee, grand_total, idempotency_key, placed_at)
             values (:c, :v, 'Quán', :s, 'COD', 'Khách', '0912345678', 'Địa chỉ', 0, 0, 30000, 10000, 40000, gen_random_uuid()::text, :at)""";
 
+    @Test
+    void theAssistantSuggestsOnlyDishesThatDeliverHere() throws Exception {
+        double lng = 95.3;   // a meridian no other test uses
+        String shop = shop("Quán AI", baseLat, lng, 2, 35_000, null);
+        Map<String, Object> ask = Map.of("lat", baseLat, "lng", lng, "messages", List.of(Map.of("role", "USER", "text", "Trưa nay ăn gì?")));
+        call(customer, post("/api/assistant/chat"), ask).andExpect(status().isOk())
+                .andExpect(jsonPath("$.outOfArea").value(false))
+                .andExpect(jsonPath("$.reply").value("Bạn thử món này nhé."))   // the dish code is taken out of the text
+                .andExpect(jsonPath("$.dishes.length()").value(1))
+                .andExpect(jsonPath("$.dishes[0].dish.name").value("Quán AI món"))
+                .andExpect(jsonPath("$.dishes[0].shop.id").value(shop));
+
+        // nobody delivers 50 km away: no model call, no dishes
+        call(customer, post("/api/assistant/chat"), Map.of("lat", baseLat + 50 * KM, "lng", lng, "messages", ask.get("messages")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.outOfArea").value(true)).andExpect(jsonPath("$.dishes.length()").value(0));
+
+        // the last word has to be the customer's, and a guest cannot ask
+        call(customer, post("/api/assistant/chat"), Map.of("lat", baseLat, "lng", lng, "messages", List.of(
+                Map.of("role", "USER", "text", "Ăn gì?"), Map.of("role", "ASSISTANT", "text", "Phở nhé."))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_CONVERSATION"));
+        mvc.perform(post("/api/assistant/chat").contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(ask)))
+                .andExpect(status().isUnauthorized());
+    }
+
     private void orders(String shopId, int count, String status, int daysAgo) {
         UUID owner = jdbc.sql("select owner_user_id from vendors where id = :v").param("v", UUID.fromString(shopId)).query(UUID.class).single();
         for (int i = 0; i < count; i++) {
