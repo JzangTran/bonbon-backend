@@ -23,7 +23,7 @@ final class OrderViewMapper {
                 r.path().stream().map(OrderViewMapper::point).toList());
     }
 
-    private static OrderViews.MapPoint point(ShopOrdersService.Point p) {
+    private static OrderViews.MapPoint point(ShopOrdersService.RoutePoint p) {
         return p == null ? null : new OrderViews.MapPoint(p.lat(), p.lng());
     }
 

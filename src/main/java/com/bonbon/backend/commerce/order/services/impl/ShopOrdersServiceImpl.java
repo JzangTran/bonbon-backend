@@ -114,8 +114,8 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
         if (!rateLimiter.tryAcquire("delivery_route:" + vendorId, settings.getInt("geo.delivery_route_per_shop_per_minute", 30), Duration.ofMinutes(1))) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", "Bạn thao tác quá nhanh, vui lòng thử lại sau.");
         }
-        Point customer = new Point(order.getDeliveryLat(), order.getDeliveryLng());
-        Point shop = shops.location(vendorId).map(l -> new Point(l.lat(), l.lng())).orElse(null);
+        RoutePoint customer = new RoutePoint(order.getDeliveryLat(), order.getDeliveryLng());
+        RoutePoint shop = shops.location(vendorId).map(l -> new RoutePoint(l.lat(), l.lng())).orElse(null);
         if (shop == null) {
             return new DeliveryRoute(null, customer, null, null, List.of());
         }
@@ -125,7 +125,7 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
             if (!found.isEmpty()) {
                 RoutePlanner.Route best = found.get(0);
                 return new DeliveryRoute(shop, customer, best.distanceKm(), best.durationMinutes(),
-                        best.path().stream().map(p -> new Point(p.lat(), p.lng())).toList());
+                        best.path().stream().map(p -> new RoutePoint(p.lat(), p.lng())).toList());
             }
         } catch (GeocodingUnavailableException e) {
             // The map still shows both points; the shop can open its own maps app for the way.

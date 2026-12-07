@@ -62,10 +62,10 @@ public interface ShopOrdersService {
     record Step(OrderStatus from, OrderStatus to, String by, String reason, Instant at) {
     }
 
-    record Point(double lat, double lng) {
+    record RoutePoint(double lat, double lng) {
     }
 
-    record DeliveryRoute(Point shop, Point customer, Double distanceKm, Double durationMinutes, List<Point> path) {
+    record DeliveryRoute(RoutePoint shop, RoutePoint customer, Double distanceKm, Double durationMinutes, List<RoutePoint> path) {
     }
 
     record ShopOrderSummary(UUID id, long number, OrderStatus status, String customerName, int grandTotal, int itemCount,
