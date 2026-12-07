@@ -33,6 +33,10 @@ public class MerchantOrderService {
         return orders.get(vendorOf(caller), orderId);
     }
 
+    public ShopOrdersService.DeliveryRoute route(CurrentPrincipal caller, UUID orderId) {
+        return orders.route(vendorOf(caller), orderId);
+    }
+
     public ShopOrdersService.ShopOrderDetail move(CurrentPrincipal caller, UUID orderId, OrderStatus to, String reason) {
         return orders.transition(vendorOf(caller), orderId, to, reason, caller.actorType(), caller.id());
     }

@@ -116,4 +116,17 @@ public final class OrderViews {
     @Schema(name = "OrderPage")
     public record Page(List<Summary> items, int page, int size, long total) {
     }
+
+    @Schema(name = "OrderMapPoint", description = "Một điểm trên bản đồ (WGS84).")
+    public record MapPoint(double lat, double lng) {
+    }
+
+    @Schema(name = "OrderDeliveryRoute", description = "Đường từ quán tới chỗ khách để quán đi giao.")
+    public record DeliveryRoute(
+            @Schema(description = "Vị trí quán; vắng mặt khi quán chưa có toạ độ.") MapPoint shop,
+            @Schema(description = "Vị trí giao hàng khách đã chọn khi đặt.") MapPoint customer,
+            @Schema(description = "Quãng đường theo đường bộ (km); vắng mặt khi dịch vụ tính đường không phản hồi.") Double distanceKm,
+            @Schema(description = "Thời gian đi ước tính (phút); vắng mặt khi dịch vụ tính đường không phản hồi.") Double durationMinutes,
+            @Schema(description = "Các điểm của tuyến đường theo thứ tự từ quán tới khách, để vẽ lên bản đồ; rỗng khi không tính được đường.") List<MapPoint> path) {
+    }
 }

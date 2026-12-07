@@ -7,9 +7,9 @@ import java.util.stream.IntStream;
 class FakeRoutePlanner implements RoutePlanner {
 
     @Override
-    public List<Route> routes(Point from, Point to) {
+    public List<Route> routes(Point from, Point to, boolean withPath) {
         double km = GeoDistance.haversineKm(from.lat(), from.lng(), to.lat(), to.lng());
-        return List.of(new Route(km, km * 3));
+        return List.of(new Route(km, km * 3, withPath ? List.of(from, to) : List.of()));
     }
 
     @Override

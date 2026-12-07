@@ -226,6 +226,25 @@ class OrderLifecycleTests {
     }
 
     @Test
+    void theShopSeesTheWayToTheCustomerOnlyWhileItHasToDeliver() throws Exception {
+        String id = place(1);
+        call(seller, get("/api/orders/" + id + "/route"), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROUTE_NOT_AVAILABLE")).andExpect(jsonPath("$.status").value("PLACED"));
+        call(seller, post("/api/merchant/orders/" + id + "/confirm"), null);
+        call(seller, get("/api/orders/" + id + "/route"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.shop.lat").isNumber()).andExpect(jsonPath("$.customer.lat").isNumber())
+                .andExpect(jsonPath("$.distanceKm").isNumber()).andExpect(jsonPath("$.durationMinutes").isNumber())
+                .andExpect(jsonPath("$.path.length()").value(2));
+        call(customer, get("/api/orders/" + id + "/route"), null).andExpect(status().isForbidden());
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "PREPARING"));
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "OUT_FOR_DELIVERY"));
+        call(seller, get("/api/orders/" + id + "/route"), null).andExpect(status().isOk());
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "DELIVERED"));
+        call(seller, get("/api/orders/" + id + "/route"), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROUTE_NOT_AVAILABLE"));
+    }
+
+    @Test
     void anotherShopsApprovedSellerGetsNotFound() throws Exception {
         String id = place(1);
         UUID otherSeller = newUser("seller3", Role.SELLER);

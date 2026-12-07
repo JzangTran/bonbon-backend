@@ -178,6 +178,17 @@ class OrderController {
         return OrderViewMapper.of(shopOrders.move(principal, id, OrderStatus.REJECTED, request.reason()));
     }
 
+    @Operation(operationId = "getDeliveryRoute", summary = "Đường đi giao đơn", description = "Dành cho quán. Vị trí quán, vị trí giao hàng của khách và tuyến đường bộ giữa hai điểm để vẽ lên bản đồ. Chỉ khi đơn đã nhận và chưa giao xong (`CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`): vị trí của khách chỉ chia sẻ trong lúc quán còn phải giao. Khi dịch vụ tính đường không phản hồi, vẫn trả về hai điểm, không có quãng đường và tuyến.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @ApiError(status = 409, code = "ROUTE_NOT_AVAILABLE", when = "Đơn chưa được nhận hoặc đã kết thúc; `status` là trạng thái hiện tại.")
+    @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
+    @ApiError(status = 429, code = "TOO_MANY_REQUESTS", when = "Gửi quá nhiều lần trong thời gian ngắn; đợi rồi thử lại.")
+    @GetMapping("/{id}/route")
+    @PreAuthorize("hasAuthority('order:read')")
+    OrderViews.DeliveryRoute route(CurrentPrincipal principal, @PathVariable UUID id) {
+        return OrderViewMapper.of(shopOrders.route(principal, id));
+    }
+
     @Operation(operationId = "moveOrder", summary = "Quán chuyển đơn sang bước tiếp theo", description = "Dành cho quán. Từng bước một: `CONFIRMED` sang `PREPARING`, rồi `OUT_FOR_DELIVERY`, rồi `DELIVERED`.")
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
     @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")

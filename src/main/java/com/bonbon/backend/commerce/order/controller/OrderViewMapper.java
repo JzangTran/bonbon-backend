@@ -18,6 +18,15 @@ final class OrderViewMapper {
         return new OrderViews.Page(items, page.page(), page.size(), page.total());
     }
 
+    static OrderViews.DeliveryRoute of(ShopOrdersService.DeliveryRoute r) {
+        return new OrderViews.DeliveryRoute(point(r.shop()), point(r.customer()), r.distanceKm(), r.durationMinutes(),
+                r.path().stream().map(OrderViewMapper::point).toList());
+    }
+
+    private static OrderViews.MapPoint point(ShopOrdersService.RoutePoint p) {
+        return p == null ? null : new OrderViews.MapPoint(p.lat(), p.lng());
+    }
+
     static OrderViews.Detail of(ShopOrdersService.ShopOrderDetail d) {
         List<OrderViews.Line> lines = d.items().stream().map(l -> new OrderViews.Line(null, l.menuItemId(), l.name(), l.quantity(),
                 l.unitPrice(), l.lineTotal(), l.note(),
