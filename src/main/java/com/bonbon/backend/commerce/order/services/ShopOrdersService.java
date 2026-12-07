@@ -24,6 +24,13 @@ public interface ShopOrdersService {
     ShopOrderDetail get(UUID vendorId, UUID orderId);
 
     /**
+     * The way from the shop to the customer, while the order is confirmed, being prepared or out for delivery: the
+     * customer's position is shared only for as long as the shop has to deliver. {@code distanceKm}, {@code durationMinutes}
+     * and {@code path} are empty when the road service cannot answer, so the two points still show on the map.
+     */
+    DeliveryRoute route(UUID vendorId, UUID orderId);
+
+    /**
      * Moves the order one step ({@code to}). The shop may confirm or reject a new order, advance a confirmed one
      * to preparing and out for delivery, mark it delivered, and cancel after confirming. {@code reason} is
      * required for a reject or a cancel.
@@ -53,6 +60,12 @@ public interface ShopOrdersService {
 
     /** {@code by} is CUSTOMER, SHOP, SYSTEM or ADMIN. */
     record Step(OrderStatus from, OrderStatus to, String by, String reason, Instant at) {
+    }
+
+    record Point(double lat, double lng) {
+    }
+
+    record DeliveryRoute(Point shop, Point customer, Double distanceKm, Double durationMinutes, List<Point> path) {
     }
 
     record ShopOrderSummary(UUID id, long number, OrderStatus status, String customerName, int grandTotal, int itemCount,

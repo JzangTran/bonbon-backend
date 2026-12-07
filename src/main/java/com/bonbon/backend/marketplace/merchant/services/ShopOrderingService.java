@@ -28,6 +28,12 @@ public interface ShopOrderingService {
     /** The shop, or empty when it does not exist or is not approved. */
     Optional<OrderableShop> shop(UUID vendorId);
 
+    /** Where the shop is, whatever its status (a suspended shop still delivers the orders it took); empty when it has no position. */
+    Optional<ShopLocation> location(UUID vendorId);
+
+    record ShopLocation(double lat, double lng) {
+    }
+
     /** The shop's current dishes among {@code dishIds}; archived or foreign ids are simply absent. */
     Map<UUID, OrderableDish> dishes(UUID vendorId, Collection<UUID> dishIds);
 

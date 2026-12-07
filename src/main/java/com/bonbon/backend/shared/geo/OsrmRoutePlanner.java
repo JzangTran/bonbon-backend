@@ -30,11 +30,20 @@ class OsrmRoutePlanner implements RoutePlanner {
     }
 
     @Override
-    public List<Route> routes(Point from, Point to) {
-        RouteResponse response = call(() -> http.get().uri("/route/v1/driving/" + coordinates(List.of(from, to)) + "?overview=false&alternatives=true")
+    public List<Route> routes(Point from, Point to, boolean withPath) {
+        String shape = withPath ? "overview=full&geometries=geojson" : "overview=false";
+        RouteResponse response = call(() -> http.get().uri("/route/v1/driving/" + coordinates(List.of(from, to)) + "?" + shape + "&alternatives=true")
                 .retrieve().body(RouteResponse.class));
         return response == null || response.routes() == null ? List.of()
-                : response.routes().stream().map(r -> new Route(kilometres(r.distance()), minutes(r.duration()))).toList();
+                : response.routes().stream().map(r -> new Route(kilometres(r.distance()), minutes(r.duration()), path(r.geometry()))).toList();
+    }
+
+    /** GeoJSON lists each point as [lng, lat]. */
+    private static List<Point> path(Geometry geometry) {
+        if (geometry == null || geometry.coordinates() == null) {
+            return List.of();
+        }
+        return geometry.coordinates().stream().filter(c -> c != null && c.size() >= 2).map(c -> new Point(c.get(1), c.get(0))).toList();
     }
 
     @Override
@@ -77,7 +86,15 @@ class OsrmRoutePlanner implements RoutePlanner {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RouteResponse(List<Leg> routes) {
+    record RouteResponse(List<RouteLeg> routes) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RouteLeg(double distance, double duration, Geometry geometry) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Geometry(List<List<Double>> coordinates) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

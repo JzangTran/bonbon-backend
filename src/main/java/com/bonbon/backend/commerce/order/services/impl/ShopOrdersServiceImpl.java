@@ -14,7 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.geo.GeocodingUnavailableException;
+import com.bonbon.backend.shared.geo.RoutePlanner;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
@@ -36,20 +40,28 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
     private static final int MAX_PAGE_SIZE = 100;
     /** Unpaid orders are not real orders yet, so a shop never sees them. */
     private static final EnumSet<OrderStatus> VISIBLE = EnumSet.complementOf(EnumSet.of(OrderStatus.PENDING_PAYMENT));
+    /** The shop sees where the customer is only while it still has to get the food there. */
+    private static final EnumSet<OrderStatus> ROUTABLE = EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.OUT_FOR_DELIVERY);
 
     private final OrderRepository orders;
     private final OrderStatusHistoryRepository history;
     private final OrderTransitions transitions;
     private final OrderSettings timers;
     private final SystemSettingsService settings;
+    private final ShopOrderingService shops;
+    private final RoutePlanner roads;
+    private final RateLimiter rateLimiter;
 
     ShopOrdersServiceImpl(OrderRepository orders, OrderStatusHistoryRepository history, OrderTransitions transitions,
-            OrderSettings timers, SystemSettingsService settings) {
+            OrderSettings timers, SystemSettingsService settings, ShopOrderingService shops, RoutePlanner roads, RateLimiter rateLimiter) {
         this.orders = orders;
         this.history = history;
         this.transitions = transitions;
         this.timers = timers;
         this.settings = settings;
+        this.shops = shops;
+        this.roads = roads;
+        this.rateLimiter = rateLimiter;
     }
 
     @Override
@@ -89,6 +101,36 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
     @Transactional(readOnly = true)
     public ShopOrderDetail get(UUID vendorId, UUID orderId) {
         return detail(find(vendorId, orderId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DeliveryRoute route(UUID vendorId, UUID orderId) {
+        Order order = find(vendorId, orderId);
+        if (!ROUTABLE.contains(order.getStatus())) {
+            throw BusinessException.conflict("ROUTE_NOT_AVAILABLE", "Chỉ xem được đường đi khi đơn đã nhận và chưa giao xong.")
+                    .withProperty("status", order.getStatus().name());
+        }
+        if (!rateLimiter.tryAcquire("delivery_route:" + vendorId, settings.getInt("geo.delivery_route_per_shop_per_minute", 30), Duration.ofMinutes(1))) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", "Bạn thao tác quá nhanh, vui lòng thử lại sau.");
+        }
+        Point customer = new Point(order.getDeliveryLat(), order.getDeliveryLng());
+        Point shop = shops.location(vendorId).map(l -> new Point(l.lat(), l.lng())).orElse(null);
+        if (shop == null) {
+            return new DeliveryRoute(null, customer, null, null, List.of());
+        }
+        try {
+            List<RoutePlanner.Route> found = roads.routes(new RoutePlanner.Point(shop.lat(), shop.lng()),
+                    new RoutePlanner.Point(customer.lat(), customer.lng()), true);
+            if (!found.isEmpty()) {
+                RoutePlanner.Route best = found.get(0);
+                return new DeliveryRoute(shop, customer, best.distanceKm(), best.durationMinutes(),
+                        best.path().stream().map(p -> new Point(p.lat(), p.lng())).toList());
+            }
+        } catch (GeocodingUnavailableException e) {
+            // The map still shows both points; the shop can open its own maps app for the way.
+        }
+        return new DeliveryRoute(shop, customer, null, null, List.of());
     }
 
     @Override

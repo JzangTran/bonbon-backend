@@ -73,6 +73,23 @@ class OsmServicesTests {
     }
 
     @Test
+    void aRouteWithItsPathTurnsGeoJsonPointsAround() {
+        server.expect(requestTo(containsString("overview=full&geometries=geojson"))).andRespond(withSuccess(
+                """
+                {"routes":[{"distance":1200.0,"duration":180.0,"geometry":{"type":"LineString","coordinates":[[105.7,21.0],[105.75,21.05],[105.8,21.1]]}}]}""",
+                MediaType.APPLICATION_JSON));
+
+        List<RoutePlanner.Route> routes = new OsrmRoutePlanner(builder.build(), limiter)
+                .routes(new RoutePlanner.Point(21.0, 105.7), new RoutePlanner.Point(21.1, 105.8), true);
+
+        assertThat(routes).singleElement().satisfies(r -> {
+            assertThat(r.distanceKm()).isEqualTo(1.2);
+            assertThat(r.path()).containsExactly(new RoutePlanner.Point(21.0, 105.7), new RoutePlanner.Point(21.05, 105.75),
+                    new RoutePlanner.Point(21.1, 105.8));
+        });
+    }
+
+    @Test
     void aTourListsTheStopsInVisitingOrder() {
         server.expect(requestTo(containsString("/trip/v1/driving/"))).andRespond(withSuccess(
                 """

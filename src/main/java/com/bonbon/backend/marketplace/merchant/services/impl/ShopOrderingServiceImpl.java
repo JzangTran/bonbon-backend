@@ -93,6 +93,12 @@ class ShopOrderingServiceImpl implements ShopOrderingService {
                 .map(this::toShop);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShopLocation> location(UUID vendorId) {
+        return vendors.findById(vendorId).filter(v -> v.getLat() != null && v.getLng() != null).map(v -> new ShopLocation(v.getLat(), v.getLng()));
+    }
+
     private OrderableShop toShop(Vendor v) {
         return new OrderableShop(v.getId(), v.getOwnerUserId(), v.getName(), v.getLat(), v.getLng(),
                 v.getDeliveryRadiusKm().doubleValue(), v.getDeliveryFee(), v.getFreeDeliveryThreshold(),
