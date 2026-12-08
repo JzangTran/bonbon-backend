@@ -1,0 +1,2576 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-07T14:08:36Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 366406565,
+  "lat": 10.8091059,
+  "lon": 106.7080727,
+  "tags": {
+    "amenity": "cafe",
+    "name": "SA Original Tea and Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 729602699,
+  "lat": 10.8000744,
+  "lon": 106.7110951,
+  "tags": {
+    "amenity": "fast_food",
+    "brand": "Lotteria",
+    "brand:wikidata": "Q249525",
+    "cuisine": "burger",
+    "name": "Lotteria",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 729602723,
+  "lat": 10.7994166,
+  "lon": 106.6962880,
+  "tags": {
+    "amenity": "fast_food",
+    "brand": "Lotteria",
+    "brand:wikidata": "Q249525",
+    "cuisine": "burger",
+    "name": "Lotteria",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 729602729,
+  "lat": 10.8000541,
+  "lon": 106.6962085,
+  "tags": {
+    "alt_name": "Gà Rán Kentucky",
+    "alt_name:en": "Kentucky Fried Chicken",
+    "alt_name:vi": "Gà Rán Kentucky",
+    "amenity": "fast_food",
+    "brand": "KFC",
+    "brand:wikidata": "Q524757",
+    "cuisine": "fried_chicken",
+    "name": "KFC",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 760841362,
+  "lat": 10.8104285,
+  "lon": 106.7084493,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê Thuỷ Trúc",
+    "name:en": "Thuy Truc Cafe"
+  }
+},
+{
+  "type": "node",
+  "id": 924797880,
+  "lat": 10.7895020,
+  "lon": 106.7111580,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Bờ Sông"
+  }
+},
+{
+  "type": "node",
+  "id": 946794545,
+  "lat": 10.7896304,
+  "lon": 106.7107264,
+  "tags": {
+    "amenity": "food_court",
+    "cuisine": "fish_and_rice",
+    "name": "Cháo Cá Miền Tây"
+  }
+},
+{
+  "type": "node",
+  "id": 986744046,
+  "lat": 10.7921354,
+  "lon": 106.7128519,
+  "tags": {
+    "amenity": "cafe",
+    "brand": "Trung Nguyên",
+    "brand:wikidata": "Q3541154",
+    "cuisine": "coffee_shop;vietnamese",
+    "name": "Trung Nguyên Coffee",
+    "name:en": "Trung Nguyên Coffee",
+    "name:vi": "Cà phê Trung Nguyên",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 1001114453,
+  "lat": 10.8029924,
+  "lon": 106.6995844,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Quán Ăn Gia Đình",
+    "name:ko": "자딘"
+  }
+},
+{
+  "type": "node",
+  "id": 2133669534,
+  "lat": 10.7975447,
+  "lon": 106.7141842,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Hoa Sứ"
+  }
+},
+{
+  "type": "node",
+  "id": 2133670084,
+  "lat": 10.7978480,
+  "lon": 106.7146650,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Trang Đỏ"
+  }
+},
+{
+  "type": "node",
+  "id": 2133700237,
+  "lat": 10.7976920,
+  "lon": 106.7156920,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Bông Súng"
+  }
+},
+{
+  "type": "node",
+  "id": 2133701509,
+  "lat": 10.7979426,
+  "lon": 106.7158367,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Kitchen"
+  }
+},
+{
+  "type": "node",
+  "id": 2433980564,
+  "lat": 10.8026050,
+  "lon": 106.7144217,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê Cat"
+  }
+},
+{
+  "type": "node",
+  "id": 2671787196,
+  "lat": 10.7927545,
+  "lon": 106.6993341,
+  "tags": {
+    "amenity": "fast_food",
+    "brand": "Popeyes",
+    "brand:wikidata": "Q1330910",
+    "cuisine": "chicken",
+    "name": "Popeyes",
+    "name:de": "Popeye's",
+    "official_name": "Popeyes Louisiana Kitchen",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3116339963,
+  "lat": 10.8036701,
+  "lon": 106.7013198,
+  "tags": {
+    "amenity": "fast_food",
+    "brand": "Lotteria",
+    "brand:wikidata": "Q249525",
+    "cuisine": "burger",
+    "name": "Lotteria",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 3193702291,
+  "lat": 10.7895287,
+  "lon": 106.7039930,
+  "tags": {
+    "addr:district": "1",
+    "addr:housenumber": "2Bis",
+    "addr:street": "Nguyễn Thị Minh Khai",
+    "amenity": "restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 3213739749,
+  "lat": 10.7896434,
+  "lon": 106.7041204,
+  "tags": {
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "name": "Quán Ăn DimSum"
+  }
+},
+{
+  "type": "node",
+  "id": 3902968379,
+  "lat": 10.7892923,
+  "lon": 106.7014657,
+  "tags": {
+    "addr:city": "Ho Chi MInh City",
+    "addr:district": "District 1",
+    "addr:housenumber": "5",
+    "addr:street": "Hẻm 5a Nguyễn Ðình Chiểu",
+    "addr:subdistrict": "(Villa)",
+    "amenity": "restaurant",
+    "cuisine": "schnitzel;_falafel",
+    "delivery": "yes",
+    "name": "Nhà Hàng Chabad Vietnam",
+    "name:he": "בית חב\"ד הו צ'ין מין",
+    "name:vi": "בית חבד סייגון",
+    "opening_hours": "09:00-21:00",
+    "smoking": "outside",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4089419283,
+  "lat": 10.7953131,
+  "lon": 106.7095937,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Quận Bình Thạnh",
+    "addr:housenumber": "151",
+    "addr:street": "Xô Viết Nghệ Tĩnh",
+    "addr:subdistrict": "Phường 17",
+    "amenity": "restaurant",
+    "branch": "XVNT",
+    "brand": "Pizza Hut",
+    "brand:wikidata": "Q191615",
+    "cuisine": "pizza",
+    "delivery": "yes",
+    "name": "Pizza Hut",
+    "opening_hours": "10:00-22:00",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4144053290,
+  "lat": 10.8082482,
+  "lon": 106.7087778,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê Hoàng Gia"
+  }
+},
+{
+  "type": "node",
+  "id": 4144053589,
+  "lat": 10.8083422,
+  "lon": 106.7086912,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê Tina"
+  }
+},
+{
+  "type": "node",
+  "id": 4216846603,
+  "lat": 10.7915811,
+  "lon": 106.7042222,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng The Lunch Lady"
+  }
+},
+{
+  "type": "node",
+  "id": 4340584790,
+  "lat": 10.8024092,
+  "lon": 106.7115948,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê A Đô"
+  }
+},
+{
+  "type": "node",
+  "id": 4391539089,
+  "lat": 10.7919269,
+  "lon": 106.6984474,
+  "tags": {
+    "addr:housenumber": "74A",
+    "addr:street": "Mai Thị Lựu",
+    "amenity": "cafe",
+    "cuisine": "vietnamese",
+    "name:de": "Thu Gian Voi Cafe Phin ThiuThiet",
+    "name:en": "Felix Coffee",
+    "name:es": "Thu Gian Voi Cafe Phin ThiuThiet",
+    "website": "https://m.facebook.com/felixcoffee.vn"
+  }
+},
+{
+  "type": "node",
+  "id": 4409432003,
+  "lat": 10.7907291,
+  "lon": 106.7098540,
+  "tags": {
+    "addr:housenumber": "25",
+    "addr:street": "Nguyễn Công Trứ",
+    "amenity": "restaurant",
+    "name:en": "sushi nhi"
+  }
+},
+{
+  "type": "node",
+  "id": 4462610290,
+  "lat": 10.8016989,
+  "lon": 106.7115786,
+  "tags": {
+    "amenity": "cafe",
+    "brand": "Trung Nguyên",
+    "brand:wikidata": "Q3541154",
+    "cuisine": "coffee_shop;vietnamese",
+    "name": "Trung Nguyên Coffee",
+    "name:en": "Trung Nguyên Coffee",
+    "name:vi": "Cà phê Trung Nguyên",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4570083889,
+  "lat": 10.7918888,
+  "lon": 106.7049229,
+  "tags": {
+    "addr:housenumber": "3",
+    "addr:street": "Hoang Sa",
+    "amenity": "restaurant",
+    "cuisine": "lao",
+    "internet_access": "wlan",
+    "name:en": "Champa Quan Laos Grilled Chicken",
+    "phone": "0908189286"
+  }
+},
+{
+  "type": "node",
+  "id": 4577236192,
+  "lat": 10.7923047,
+  "lon": 106.7015974,
+  "tags": {
+    "addr:street": "Nguyễn Văn Thủ",
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Đùi Cừu Thuận Tuấn"
+  }
+},
+{
+  "type": "node",
+  "id": 4670564289,
+  "lat": 10.7889354,
+  "lon": 106.7156925,
+  "tags": {
+    "amenity": "restaurant",
+    "name:en": "The smoke house"
+  }
+},
+{
+  "type": "node",
+  "id": 4819864624,
+  "lat": 10.7964630,
+  "lon": 106.7037586,
+  "tags": {
+    "amenity": "cafe",
+    "internet_access": "wlan",
+    "name:en": "The Bamboo"
+  }
+},
+{
+  "type": "node",
+  "id": 4885457021,
+  "lat": 10.8122832,
+  "lon": 106.7047803,
+  "tags": {
+    "addr:housenumber": "138",
+    "addr:postcode": "+10000",
+    "addr:street": "Đường Nguyễn Xis",
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "email": "muahanoi210766@gmail.com",
+    "internet_access": "wlan",
+    "name": "Cà Phê Richy",
+    "opening_hours": "24/7",
+    "phone": "+84902246498",
+    "website": "http://www.richycaffe.com"
+  }
+},
+{
+  "type": "node",
+  "id": 4914233121,
+  "lat": 10.7939118,
+  "lon": 106.7083084,
+  "tags": {
+    "addr:housenumber": "phường 17",
+    "addr:street": "Xô Viết Nghệ Tĩnh",
+    "amenity": "cafe",
+    "name:en": "Nn store",
+    "website": "https://www.nn-store.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 5047421727,
+  "lat": 10.7903239,
+  "lon": 106.7100816,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Nippon Izakaya",
+    "name:vi": "Nippon izakaya"
+  }
+},
+{
+  "type": "node",
+  "id": 5142765821,
+  "lat": 10.8017439,
+  "lon": 106.7154276,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Quán Cơm Gà Da Giòn"
+  }
+},
+{
+  "type": "node",
+  "id": 5224210322,
+  "lat": 10.7976076,
+  "lon": 106.7040218,
+  "tags": {
+    "addr:housenumber": "157",
+    "addr:street": "Điện Biên Phủ",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "diet:vegan": "yes",
+    "internet_access": "wlan",
+    "name:en": "Khai Minh"
+  }
+},
+{
+  "type": "node",
+  "id": 5279616421,
+  "lat": 10.8049558,
+  "lon": 106.7147715,
+  "tags": {
+    "addr:housenumber": "94/8",
+    "addr:street": "Đường D3",
+    "amenity": "cafe",
+    "email": "linh9963@gmail.com",
+    "internet_access": "wlan",
+    "name": "Cà Phê Trúc Xinh",
+    "opening_hours": "24/7",
+    "phone": "0903238677"
+  }
+},
+{
+  "type": "node",
+  "id": 5350663705,
+  "lat": 10.8062989,
+  "lon": 106.6989101,
+  "tags": {
+    "amenity": "cafe"
+  }
+},
+{
+  "type": "node",
+  "id": 5350663709,
+  "lat": 10.8061392,
+  "lon": 106.6988633,
+  "tags": {
+    "amenity": "cafe"
+  }
+},
+{
+  "type": "node",
+  "id": 5350664330,
+  "lat": 10.8048972,
+  "lon": 106.6993349,
+  "tags": {
+    "amenity": "cafe",
+    "internet_access": "wlan",
+    "name": "Cà Phê Thanh Hồng"
+  }
+},
+{
+  "type": "node",
+  "id": 5433672124,
+  "lat": 10.7925900,
+  "lon": 106.7018900,
+  "tags": {
+    "amenity": "restaurant",
+    "check_date": "2026-11-18",
+    "name": "Nhà Hàng Kậu Ba Quân"
+  }
+},
+{
+  "type": "node",
+  "id": 5498965922,
+  "lat": 10.7980555,
+  "lon": 106.7159947,
+  "tags": {
+    "amenity": "restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 5579575825,
+  "lat": 10.8030402,
+  "lon": 106.7004654,
+  "tags": {
+    "addr:housenumber": "13",
+    "addr:street": "Phan Bội Châu",
+    "amenity": "restaurant",
+    "cuisine": "cambodian",
+    "name": "Nhà Hàng Minh Phát"
+  }
+},
+{
+  "type": "node",
+  "id": 5809753853,
+  "lat": 10.7905235,
+  "lon": 106.7050922,
+  "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "Sushi world",
+    "website": "http://www.sushiworld.com.vn"
+  }
+},
+{
+  "type": "node",
+  "id": 5881341086,
+  "lat": 10.7965515,
+  "lon": 106.7030517,
+  "tags": {
+    "addr:street": "Hẻm 117 Điện Biên Phủ",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "diet:vegetarian": "only",
+    "name": "Cơm Chay Ngọc Ý",
+    "name:en": "Ngoc Y vegetarian restaurant",
+    "opening_hours": "Mo-Su 06:30-21:00"
+  }
+},
+{
+  "type": "node",
+  "id": 5893970026,
+  "lat": 10.8091202,
+  "lon": 106.7093276,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:street": "Hẻm 549",
+    "addr:subdistrict": "Phường 26",
+    "amenity": "fast_food",
+    "brand": "Domino's",
+    "brand:wikidata": "Q839466",
+    "cuisine": "pizza",
+    "delivery": "yes",
+    "name": "Domino's",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "outdoor_seating": "no",
+    "smoking": "no",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5907777985,
+  "lat": 10.7962330,
+  "lon": 106.7055840,
+  "tags": {
+    "amenity": "restaurant",
+    "cuisine": "western",
+    "name": "Nhà Hàng Mujo"
+  }
+},
+{
+  "type": "node",
+  "id": 5950485585,
+  "lat": 10.7911712,
+  "lon": 106.7116765,
+  "tags": {
+    "addr:housenumber": "63/65",
+    "addr:street": "Huỳnh Tịnh Của",
+    "amenity": "cafe",
+    "internet_access": "wlan",
+    "name": "Cà Phê Milano 46",
+    "opening_hours": "24/7",
+    "operator": "Gia đình",
+    "phone": "0909107285"
+  }
+},
+{
+  "type": "node",
+  "id": 5950620788,
+  "lat": 10.7909955,
+  "lon": 106.7109055,
+  "tags": {
+    "amenity": "cafe"
+  }
+},
+{
+  "type": "node",
+  "id": 5950622385,
+  "lat": 10.7882506,
+  "lon": 106.7093550,
+  "tags": {
+    "amenity": "cafe"
+  }
+},
+{
+  "type": "node",
+  "id": 6010064885,
+  "lat": 10.7910656,
+  "lon": 106.7054032,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Pasta Box"
+  }
+},
+{
+  "type": "node",
+  "id": 6070394588,
+  "lat": 10.7894442,
+  "lon": 106.7143059,
+  "tags": {
+    "addr:housenumber": "23b",
+    "addr:street": "Nguyễn Hữu Cảnh",
+    "amenity": "restaurant",
+    "diet:vegan": "only",
+    "name": "Nhà Hàng Vegan Kitchen"
+  }
+},
+{
+  "type": "node",
+  "id": 6114280185,
+  "lat": 10.7922275,
+  "lon": 106.7175260,
+  "tags": {
+    "addr:housenumber": "16/6",
+    "addr:street": "Hẻm 113/4 Võ Duy Ninh",
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Pyra",
+    "name:en": "Pyra - polish restaurant",
+    "name:vi": "Pyra - quán ăn Ba Lan",
+    "phone": "+84 90 334 43 81"
+  }
+},
+{
+  "type": "node",
+  "id": 6154789587,
+  "lat": 10.7900979,
+  "lon": 106.7010543,
+  "tags": {
+    "amenity": "cafe",
+    "name:en": "Nomad Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 6182575986,
+  "lat": 10.7910453,
+  "lon": 106.7045317,
+  "tags": {
+    "addr:street": "3/5 Hoang Sa, Ward Dakao, District 1, Đa Kao, Quận 1, Hồ Chí Minh, Vietnam",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "diet:vegan": "yes",
+    "name:en": "BLOOM Saigon Restaurant",
+    "opening_hours": "Mo-Su 11:00-14:30,17:00-22:30",
+    "phone": "+84 28 3910 1277",
+    "website": "https://bloom-saigon.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 6220729003,
+  "lat": 10.7947358,
+  "lon": 106.7212314,
+  "tags": {
+    "amenity": "restaurant",
+    "artwork_type": "sculpture",
+    "cuisine": "italian",
+    "name": "Nhà Hàng Ý Capricciosa",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 6220747921,
+  "lat": 10.7950206,
+  "lon": 106.7215416,
+  "tags": {
+    "amenity": "fast_food",
+    "brand": "Lotteria",
+    "brand:wikidata": "Q249525",
+    "brand:wikipedia": "en:Lotteria",
+    "cuisine": "burger",
+    "name": "Lotteria",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6220755930,
+  "lat": 10.7949920,
+  "lon": 106.7213306,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê Runam Boutique"
+  }
+},
+{
+  "type": "node",
+  "id": 6235509186,
+  "lat": 10.7890658,
+  "lon": 106.7027182,
+  "tags": {
+    "addr:housenumber": "27/6",
+    "addr:street": "Nguyễn Bỉnh Khiêm",
+    "amenity": "restaurant",
+    "name:en": "Rehad café"
+  }
+},
+{
+  "type": "node",
+  "id": 6297142830,
+  "lat": 10.7923981,
+  "lon": 106.7061022,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê HMY"
+  }
+},
+{
+  "type": "node",
+  "id": 6297144850,
+  "lat": 10.7922653,
+  "lon": 106.7062850,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà Phê Su Su"
+  }
+},
+{
+  "type": "node",
+  "id": 6345475085,
+  "lat": 10.8105778,
+  "lon": 106.7175219,
+  "tags": {
+    "addr:street": "Đường D2",
+    "amenity": "cafe",
+    "name": "Cà Phê Mansion"
+  }
+},
+{
+  "type": "node",
+  "id": 6665817929,
+  "lat": 10.8061750,
+  "lon": 106.7145350,
+  "tags": {
+    "addr:housenumber": "47B",
+    "addr:street": "Đường D5",
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Lá Mía"
+  }
+},
+{
+  "type": "node",
+  "id": 6684340385,
+  "lat": 10.7943375,
+  "lon": 106.7096827,
+  "tags": {
+    "addr:housenumber": "27",
+    "addr:street": "Nguyễn Văn Lạc",
+    "amenity": "restaurant",
+    "name": "Cô Ba Quán"
+  }
+},
+{
+  "type": "node",
+  "id": 6712164386,
+  "lat": 10.7881998,
+  "lon": 106.7093352,
+  "tags": {
+    "amenity": "cafe",
+    "name:en": "Cỏ Cafe"
+  }
+},
+{
+  "type": "node",
+  "id": 6714793086,
+  "lat": 10.7913037,
+  "lon": 106.7112274,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Quán Nước Năm Hào"
+  }
+},
+{
+  "type": "node",
+  "id": 6997746585,
+  "lat": 10.7898332,
+  "lon": 106.7109547,
+  "tags": {
+    "addr:housenumber": "74/1",
+    "addr:street": "Phạm Viết Chánh",
+    "air_conditioning": "yes",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "diet:gluten_free": "no",
+    "diet:halal": "yes",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "yes",
+    "indoor_seating": "yes",
+    "name": "Nhà Hàng Here & Now",
+    "name:en": "Here & Now Vegetarian (Restaurant & coffee)",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "outdoor_seating": "no",
+    "smoking": "no",
+    "website": "https://hereandnowvietnam.com/vi/dat-ban",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7017888860,
+  "lat": 10.7923214,
+  "lon": 106.7089215,
+  "tags": {
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "84",
+    "addr:street": "Nguyễn Văn Lạc",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "name": "Tiệm Mì Hữu Ký"
+  }
+},
+{
+  "type": "node",
+  "id": 7018371481,
+  "lat": 10.7918935,
+  "lon": 106.7089558,
+  "tags": {
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "1",
+    "addr:street": "Huỳnh Mẫn Đạt",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "name": "Lương Ký Mì Gia",
+    "opening_hours": "Mo-Su 15:00-22:00"
+  }
+},
+{
+  "type": "node",
+  "id": 7095767785,
+  "lat": 10.7900228,
+  "lon": 106.7011029,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Bum Cha",
+    "opening_hours": "24/7"
+  }
+},
+{
+  "type": "node",
+  "id": 7098325786,
+  "lat": 10.7887402,
+  "lon": 106.7034522,
+  "tags": {
+    "addr:housenumber": "4a",
+    "addr:street": "Nguyễn Bỉnh Khiêm",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese;international",
+    "name:en": "Liu Do 2"
+  }
+},
+{
+  "type": "node",
+  "id": 7098326385,
+  "lat": 10.7918847,
+  "lon": 106.6999448,
+  "tags": {
+    "addr:housenumber": "121",
+    "addr:street": "Nguyễn Bỉnh Khiêm",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "name:en": "Phu24",
+    "phone": "02836365750",
+    "website": "https://www.pho24.com.vn"
+  }
+},
+{
+  "type": "node",
+  "id": 7098337385,
+  "lat": 10.7879681,
+  "lon": 106.7047146,
+  "tags": {
+    "addr:housenumber": "SO 2",
+    "addr:street": "Nguyễn Bỉnh Khiêm",
+    "amenity": "cafe",
+    "cuisine": "vietnamese;coffee_shop",
+    "name:en": "Museum Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 7144527854,
+  "lat": 10.7916599,
+  "lon": 106.7003624,
+  "tags": {
+    "amenity": "restaurant",
+    "name:en": "USSR",
+    "name:ru": "СССР",
+    "name:vi": "Nhà Hàng & Cà Phê CCCP"
+  }
+},
+{
+  "type": "node",
+  "id": 7783820686,
+  "lat": 10.7917374,
+  "lon": 106.7116321,
+  "tags": {
+    "addr:housenumber": "27",
+    "addr:street": "Đường Trần Quang Long, Phường 19, Bình Thạnh",
+    "amenity": "restaurant",
+    "name:fr": "Café Tartine Saigon"
+  }
+},
+{
+  "type": "node",
+  "id": 7793104522,
+  "lat": 10.7893608,
+  "lon": 106.7095502,
+  "tags": {
+    "addr:city": "Thành phố Hồ Chí Minh",
+    "addr:housenumber": "34",
+    "addr:street": "Mê Linh",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "cuisine": "sushi;sashimi;japanese",
+    "name": "Sushi Gõ",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "opening_hours:covid19": "restricted"
+  }
+},
+{
+  "type": "node",
+  "id": 7800081069,
+  "lat": 10.8016330,
+  "lon": 106.7188757,
+  "tags": {
+    "addr:city": "TP HCM",
+    "addr:housename": "Quán Chay Cát Huệ",
+    "addr:housenumber": "49",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "name": "Quán Chay Cát Huệ",
+    "website": "https://www.facebook.com/amthucchaycathue/"
+  }
+},
+{
+  "type": "node",
+  "id": 7874182385,
+  "lat": 10.8006097,
+  "lon": 106.7007502,
+  "tags": {
+    "addr:street": "Hẻm 282 Bùi Hữu Nghĩa",
+    "amenity": "restaurant",
+    "name": "Quán Ốc Mắm Sữa",
+    "name:en": "snail"
+  }
+},
+{
+  "type": "node",
+  "id": 8022703212,
+  "lat": 10.7901560,
+  "lon": 106.7105063,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "46",
+    "addr:postcode": "700000",
+    "addr:province": "ho chi minh",
+    "addr:street": "Phạm Viết Chánh",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "cuisine": "burger",
+    "name": "Nhà Hàng Chuck's Burgers PVC",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "phone": "+84902119530",
+    "website": "https://www.cburgers.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 8711169117,
+  "lat": 10.8122687,
+  "lon": 106.7103955,
+  "tags": {
+    "addr:street": "Nguyễn Xí",
+    "amenity": "cafe",
+    "name": "Cà Phê Milano"
+  }
+},
+{
+  "type": "node",
+  "id": 8995806253,
+  "lat": 10.8120888,
+  "lon": 106.7126575,
+  "tags": {
+    "addr:housenumber": "76",
+    "addr:street": "Quốc lộ 13",
+    "amenity": "restaurant",
+    "bench": "no",
+    "name": "Bún Đậu Mắm Tôm Mạc Văn Khoa",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9584833468,
+  "lat": 10.7904912,
+  "lon": 106.7012450,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Nhà Hàng Xẻng - Mồi & Bia"
+  }
+},
+{
+  "type": "node",
+  "id": 9585048360,
+  "lat": 10.8021043,
+  "lon": 106.7156969,
+  "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "name": "Three O'Clock - Nguyễn Gia Trí"
+  }
+},
+{
+  "type": "node",
+  "id": 9585149609,
+  "lat": 10.7878273,
+  "lon": 106.7038536,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Quán Ốc Khánh"
+  }
+},
+{
+  "type": "node",
+  "id": 9585591499,
+  "lat": 10.7938444,
+  "lon": 106.7179615,
+  "tags": {
+    "amenity": "cafe",
+    "branch": "The Manor 1",
+    "brand": "Highlands Coffee",
+    "brand:wikidata": "Q5759361",
+    "cuisine": "coffee_shop;vietnamese",
+    "name": "Highlands Coffee",
+    "name:en": "Highlands Coffee",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9587329646,
+  "lat": 10.8137277,
+  "lon": 106.7102166,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Guta Cafe - Bến Xe Miền Đông Cổng 3"
+  }
+},
+{
+  "type": "node",
+  "id": 9829539401,
+  "lat": 10.7921954,
+  "lon": 106.7128449,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "76",
+    "addr:province": "Hồ Chí Minh",
+    "addr:street": "Đường Ngô Tất Tố",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "internet_access:ssid": "Lone Square",
+    "name": "Vuông- Coffee & Booze",
+    "opening_hours": "24/7",
+    "outdoor_seating": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10548304054,
+  "lat": 10.7950370,
+  "lon": 106.7194332,
+  "tags": {
+    "addr:city": "Phường 22",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "208",
+    "addr:postcode": "700000",
+    "addr:province": "Hồ Chí Minh",
+    "addr:street": "Nguyễn Hữu Cảnh",
+    "addr:subdistrict": "22",
+    "amenity": "restaurant",
+    "cuisine": "french",
+    "diet:meat": "yes",
+    "flag": "EHC{533_h0w_much_1_l0v3_y0u}",
+    "name": "Nhà Hàng Bornga",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "status": "Good Job"
+  }
+},
+{
+  "type": "node",
+  "id": 10606258633,
+  "lat": 10.7882025,
+  "lon": 106.7089329,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "2C7",
+    "addr:postcode": "700000",
+    "addr:province": "Hồ Chí Minh",
+    "addr:street": "Đường Trường Sa",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "name": "Gió",
+    "opening_hours": "Mo-Su 16:00-1:00",
+    "phone": "+84989616306"
+  }
+},
+{
+  "type": "node",
+  "id": 10628423550,
+  "lat": 10.8057205,
+  "lon": 106.7145761,
+  "tags": {
+    "addr:housenumber": "157/36",
+    "addr:street": "Nguyên Gia Tri",
+    "amenity": "restaurant",
+    "name": "Com Nieu D2",
+    "phone": "+84934972727"
+  }
+},
+{
+  "type": "node",
+  "id": 10966356405,
+  "lat": 10.7963018,
+  "lon": 106.7185200,
+  "tags": {
+    "amenity": "cafe",
+    "name": "M",
+    "name:en": "Mộc coffee",
+    "name:vi": "Mộc coffee",
+    "opening_hours": "Mo-Su 04:00-16:00"
+  }
+},
+{
+  "type": "node",
+  "id": 10966356505,
+  "lat": 10.7964862,
+  "lon": 106.7184127,
+  "tags": {
+    "amenity": "fast_food",
+    "cuisine": "vietnamese",
+    "name": "Bà",
+    "name:en": "Bánh mì 135",
+    "name:vi": "Bánh mì 135",
+    "opening_hours": "Mo-Su 09:00-09:00"
+  }
+},
+{
+  "type": "node",
+  "id": 10982233705,
+  "lat": 10.7930786,
+  "lon": 106.7106341,
+  "tags": {
+    "amenity": "cafe",
+    "brand": "Mixue Ice Cream & Tea",
+    "brand:en": "MIXUEBINGCHENG",
+    "brand:wikidata": "Q107406476",
+    "brand:wikipedia": "zh:蜜雪冰城",
+    "brand:zh": "蜜雪冰城",
+    "cuisine": "ice_cream;bubble_tea",
+    "name": "Mixue",
+    "name:en": "Mixue",
+    "name:zh": "蜜雪冰城",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11056127407,
+  "lat": 10.7958025,
+  "lon": 106.7056011,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "125/13",
+    "addr:postcode": "70000",
+    "addr:street": "nguyễn cửu vân",
+    "addr:subdistrict": "17",
+    "amenity": "cafe",
+    "contact:facebook": "https://www.facebook.com/trungcafe.dessert",
+    "cuisine": "coffee_shop;sandwich;cake;dessert",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Trứng - Cafe & Dessert",
+    "name:ja": "Trung カフェ",
+    "phone": "‭0904378096‬",
+    "website": "https://www.instagram.com/trungcafe.dessert"
+  }
+},
+{
+  "type": "node",
+  "id": 11196010230,
+  "lat": 10.8084473,
+  "lon": 106.7167195,
+  "tags": {
+    "addr:city": "Thành phố Hồ Chí Minh",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "Lô 03/208",
+    "addr:postcode": "840000",
+    "addr:province": "Hồ Chí Minh",
+    "addr:street": "Đường Nguyễn Gia Trí",
+    "addr:subdistrict": "Phường 25",
+    "amenity": "restaurant",
+    "brewery": "yes",
+    "capacity": "100",
+    "cuisine": "grill;vietnamese;hotpot",
+    "delivery": "yes",
+    "diet:healthy": "yes",
+    "diet:local": "yes",
+    "diet:meat": "yes",
+    "name": "Tịệm Nướng Lẩu Cô Chủ Nhỏ",
+    "opening_hours": "Mo-Su 16:00-23:30",
+    "outdoor_seating": "yes",
+    "phone": "0936 349 991",
+    "reservation": "yes",
+    "website": "https://www.facebook.com/profile.php?id=100087260363280"
+  }
+},
+{
+  "type": "node",
+  "id": 11533134437,
+  "lat": 10.7900066,
+  "lon": 106.7023183,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "The Log Restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 11533134438,
+  "lat": 10.7898708,
+  "lon": 106.7025750,
+  "tags": {
+    "addr:housenumber": "8",
+    "addr:street": "Nguyễn Bỉnh Khiêm",
+    "amenity": "cafe",
+    "name": "The Log Restaurant"
+  }
+},
+{
+  "type": "node",
+  "id": 11569129211,
+  "lat": 10.7968734,
+  "lon": 106.7107967,
+  "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop"
+  }
+},
+{
+  "type": "node",
+  "id": 11690839969,
+  "lat": 10.7915744,
+  "lon": 106.7099576,
+  "tags": {
+    "addr:housenumber": "55B",
+    "addr:street": "Đường Nguyễn Công Trứ",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "name": "Bún thịt nướng cô Lan"
+  }
+},
+{
+  "type": "node",
+  "id": 11758037370,
+  "lat": 10.8016529,
+  "lon": 106.7123072,
+  "tags": {
+    "amenity": "cafe",
+    "brand": "Mixue Ice Cream & Tea",
+    "brand:wikidata": "Q107406476",
+    "cuisine": "ice_cream;bubble_tea",
+    "name": "Mixue",
+    "name:en": "Mixue",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11758037569,
+  "lat": 10.7890002,
+  "lon": 106.7037161,
+  "tags": {
+    "amenity": "fast_food",
+    "name": "Banh mi que",
+    "name:en": "Very small portions"
+  }
+},
+{
+  "type": "node",
+  "id": 11764230572,
+  "lat": 10.8040968,
+  "lon": 106.7214766,
+  "tags": {
+    "addr:housenumber": "262",
+    "addr:street": "Ung Văn Khiêm",
+    "amenity": "cafe",
+    "name": "Cú Trên Cây Coffee",
+    "opening_hours": "Mo-Su 07:30-22:30",
+    "website": "https://cutrencay.com/"
+  }
+},
+{
+  "type": "node",
+  "id": 12219002695,
+  "lat": 10.7966953,
+  "lon": 106.7190698,
+  "tags": {
+    "amenity": "restaurant",
+    "check_date": "2024-10-03",
+    "contact:facebook": "https://www.facebook.com/fryingfishclub/",
+    "contact:instagram": "https://www.instagram.com/fryingfishclub/?img_index=1",
+    "contact:twitter": "https://x.com/fryingfishclub",
+    "cuisine": "japanese",
+    "currency:XBT": "yes",
+    "name": "Frying Fish Club Vietnam",
+    "opening_hours": "Mo-Su 14:00-00:00",
+    "payment:lightning": "yes",
+    "payment:lightning_contactless": "no",
+    "payment:onchain": "yes",
+    "phone": "+84 092 333 31 73",
+    "website": "https://fryingfish.club/"
+  }
+},
+{
+  "type": "node",
+  "id": 12221944101,
+  "lat": 10.7881476,
+  "lon": 106.7039770,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Con soc Caffee",
+    "opening_hours": "Mo-Su 06:00-21:00"
+  }
+},
+{
+  "type": "node",
+  "id": 12498233578,
+  "lat": 10.7904871,
+  "lon": 106.7111196,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "8 Lô A",
+    "addr:street": "Phạm Viết Chánh",
+    "addr:subdistrict": "Phường 19",
+    "air_conditioning": "yes",
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "The Meeting Place",
+    "power_supply": "yes",
+    "toilets": "yes",
+    "toilets:access": "customers",
+    "toilets:unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12498233579,
+  "lat": 10.7915073,
+  "lon": 106.7099994,
+  "tags": {
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "name": "Bột Chiên Thị Nghè",
+    "street_vendor": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12498233580,
+  "lat": 10.7936944,
+  "lon": 106.7094807,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "45",
+    "addr:street": "Nguyễn Văn Lạc",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese;dumplings",
+    "name": "Há Cảo 45",
+    "street_vendor": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12498233581,
+  "lat": 10.7962397,
+  "lon": 106.7071763,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "13",
+    "addr:street": "Hẻm 32 Đường Nguyễn Cửu Vân",
+    "addr:subdistrict": "Phường 17",
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "Hợp",
+    "outdoor_seating": "yes",
+    "power_supply": "yes",
+    "toilets": "yes",
+    "toilets:access": "customers",
+    "toilets:unisex": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12498233582,
+  "lat": 10.7958447,
+  "lon": 106.7070856,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "32",
+    "addr:street": "Đường Nguyễn Cửu Vân",
+    "addr:subdistrict": "Phường 17",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "name": "Cơm Sinh Viên"
+  }
+},
+{
+  "type": "node",
+  "id": 12509423410,
+  "lat": 10.7900879,
+  "lon": 106.7120262,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "88",
+    "addr:street": "Phạm Viết Chánh",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "Muteki",
+    "opening_hours": "Th-Tu 11:00-14:00, 17:00-22:00"
+  }
+},
+{
+  "type": "node",
+  "id": 12513736286,
+  "lat": 10.7922056,
+  "lon": 106.7016222,
+  "tags": {
+    "addr:housenumber": "3/2",
+    "addr:street": "Nguyễn Văn Thủ",
+    "air_conditioning": "yes",
+    "amenity": "cafe",
+    "check_date": "2025-01-19",
+    "diet:vegan": "no",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "Mamoru",
+    "outdoor_seating": "patio",
+    "phone": "+84972953061",
+    "smoking": "outside",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 12526289178,
+  "lat": 10.7888591,
+  "lon": 106.7152234,
+  "tags": {
+    "addr:housenumber": "26",
+    "addr:street": "Nguyễn Hữu Cảnh",
+    "air_conditioning": "no",
+    "amenity": "restaurant",
+    "bar": "no",
+    "brewery": "various",
+    "check_date": "2025-06-30",
+    "check_date:diet:gluten_free": "2025-06-30",
+    "cuisine": "vietnamese;german;burger",
+    "diet:gluten_free": "no",
+    "diet:vegan": "only",
+    "diet:vegetarian": "only",
+    "indoor_seating": "no",
+    "internet_access": "no",
+    "name": "GBomb Cuisine",
+    "opening_hours": "Mo-Su 07:00-21:00",
+    "organic": "no",
+    "outdoor_seating": "parklet",
+    "phone": "+84586345626",
+    "reservation": "no",
+    "smoking": "outside",
+    "source": "local knowledge",
+    "takeaway": "yes",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12617688101,
+  "lat": 10.7912165,
+  "lon": 106.7021558,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Kom"
+  }
+},
+{
+  "type": "node",
+  "id": 12617701801,
+  "lat": 10.7920400,
+  "lon": 106.7042806,
+  "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "name": "Vua cafe sach"
+  }
+},
+{
+  "type": "node",
+  "id": 12623373801,
+  "lat": 10.7947277,
+  "lon": 106.7057131,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Everything 25k"
+  }
+},
+{
+  "type": "node",
+  "id": 12652732639,
+  "lat": 10.7914564,
+  "lon": 106.7049406,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Quận 1",
+    "addr:housenumber": "2/1i1",
+    "addr:province": "Thành phố Hồ Chí Minh",
+    "addr:street": "Nguyễn Thị Minh Khai",
+    "addr:subdistrict": "Phường Đa Kao",
+    "amenity": "restaurant",
+    "cuisine": "regional",
+    "diet:vegan": "yes",
+    "name": "Fingerprint Chay",
+    "phone": "+84 0357555063"
+  }
+},
+{
+  "type": "node",
+  "id": 12684298397,
+  "lat": 10.7920064,
+  "lon": 106.6983330,
+  "tags": {
+    "air_conditioning": "yes",
+    "amenity": "restaurant",
+    "changing_table": "no",
+    "cuisine": "vietnamese;international",
+    "diet:gluten_free": "yes",
+    "diet:halal": "yes",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "name": "Ẩm Thực Chay Tuệ",
+    "outdoor_seating": "no",
+    "phone": "+84907259988",
+    "smoking": "no",
+    "website": "https://amthucthaytue.com",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 12767970954,
+  "lat": 10.7891497,
+  "lon": 106.7087594,
+  "tags": {
+    "addr:housenumber": "8C",
+    "addr:street": "Nguyễn Ngọc Phương",
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "internet_access": "yes",
+    "internet_access:fee": "yes",
+    "name": "蕎麦処　美桜",
+    "name:en": "Soba Mio",
+    "opening_hours": "Mo-Su 11:30-14:00,17:00-19:00"
+  }
+},
+{
+  "type": "node",
+  "id": 12799703819,
+  "lat": 10.7986215,
+  "lon": 106.6956914,
+  "tags": {
+    "addr:housenumber": "107/15",
+    "addr:street": "Hẻm 107 Đường Lê Văn Duyệt",
+    "air_conditioning": "no",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "name": "Xôi Khúc Bắc Cô Thủy",
+    "opening_hours": "Mo-Sa",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12850785241,
+  "lat": 10.7886024,
+  "lon": 106.7089484,
+  "tags": {
+    "addr:housenumber": "74",
+    "addr:street": "Nguyễn Ngọc Phương",
+    "air_conditioning": "yes",
+    "amenity": "restaurant",
+    "changing_table": "no",
+    "check_date": "2026-05-28",
+    "check_date:diet:gluten_free": "2026-05-28",
+    "check_date:diet:halal": "2026-05-28",
+    "check_date:opening_hours": "2026-05-28",
+    "cuisine": "international",
+    "diet:gluten_free": "yes",
+    "diet:halal": "yes",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "name": "Santorini Coffee & Veggies",
+    "opening_hours": "Mo-Sa 08:00-21:30; Su 08:00-19:30",
+    "outdoor_seating": "no",
+    "phone": "+84889035858",
+    "smoking": "no",
+    "website": "https://santorino.org",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 12880501755,
+  "lat": 10.7922217,
+  "lon": 106.6997901,
+  "tags": {
+    "addr:housenumber": "58",
+    "addr:street": "Nguyễn Bỉnh Khiêm",
+    "amenity": "cafe",
+    "name": "Katinat - Nguyễn Bỉnh Khiêm 2",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "outdoor_seating": "yes",
+    "phone": "+84 028 7300 1065",
+    "website": "https://katinat.vn/"
+  }
+},
+{
+  "type": "node",
+  "id": 13083699202,
+  "lat": 10.7911503,
+  "lon": 106.7017976,
+  "tags": {
+    "amenity": "cafe",
+    "bar": "yes",
+    "check_date": "2025-08-20",
+    "contact:facebook": "https://www.facebook.com/kontumcafe/",
+    "name": "Hoa Tây Nguyên",
+    "website": "https://www.instagram.com/hoataynguyen.storiescoffee/",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13200465721,
+  "lat": 10.8040116,
+  "lon": 106.7146671,
+  "tags": {
+    "air_conditioning": "no",
+    "amenity": "restaurant",
+    "changing_table": "no",
+    "cuisine": "vietnamese",
+    "diet:gluten_free": "yes",
+    "diet:halal": "yes",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "name": "Nhàn Chay",
+    "outdoor_seating": "veranda",
+    "phone": "+84337292096",
+    "smoking": "no",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13236129501,
+  "lat": 10.7982519,
+  "lon": 106.7177100,
+  "tags": {
+    "addr:housenumber": "602/50",
+    "addr:street": "Điện Biên Phủ",
+    "amenity": "fast_food",
+    "cuisine": "bánh_mì",
+    "diet:non-vegetarian": "yes",
+    "name": "Bánh Mì 602",
+    "opening_hours": "Mo-Su 04:30-18:00",
+    "phone": "0936 155 549"
+  }
+},
+{
+  "type": "node",
+  "id": 13236132301,
+  "lat": 10.7972259,
+  "lon": 106.7179776,
+  "tags": {
+    "addr:postcode": "70000",
+    "addr:street": "Hẻm 135 Nguyễn Hữu Cảnh",
+    "amenity": "cafe",
+    "name": "2PM Coffee",
+    "opening_hours": "Mo-Su 06:00-23:00",
+    "phone": "0902 990 096"
+  }
+},
+{
+  "type": "node",
+  "id": 13289307751,
+  "lat": 10.7999587,
+  "lon": 106.7227082,
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Quận Bình Thạnh",
+    "addr:housenumber": "362/15",
+    "addr:postcode": "700000",
+    "addr:province": "Thành phố Hồ Chí Minh",
+    "addr:street": "Ung Văn Khiêm",
+    "addr:subdistrict": "Phường 25",
+    "amenity": "cafe",
+    "branch": "Ung Văn Khiêm",
+    "cuisine": "matcha;cafe;blacktea;bubble_tea;japanese",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Newdays Japanese Matcha Cafe Ung Văn Khiêm",
+    "opening_hours": "Mo-Su 08:00-22:00",
+    "outdoor_seating": "yes",
+    "phone": "+84348660385",
+    "website": "https://newdays.vn/"
+  }
+},
+{
+  "type": "node",
+  "id": 13383266214,
+  "lat": 10.7953034,
+  "lon": 106.7070100,
+  "tags": {
+    "amenity": "cafe",
+    "name": "TL Juice",
+    "opening_hours": "Mo-Su 09:00-23:00"
+  }
+},
+{
+  "type": "node",
+  "id": 13408007731,
+  "lat": 10.7933901,
+  "lon": 106.7024995,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Passio Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 13411795178,
+  "lat": 10.7941947,
+  "lon": 106.7039132,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Gia Hùng"
+  }
+},
+{
+  "type": "node",
+  "id": 13411795257,
+  "lat": 10.7942677,
+  "lon": 106.7039474,
+  "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "name": "Kim Ngân"
+  }
+},
+{
+  "type": "node",
+  "id": 13412677834,
+  "lat": 10.7954970,
+  "lon": 106.7070618,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Bún Bò Huế Quyên"
+  }
+},
+{
+  "type": "node",
+  "id": 13415251762,
+  "lat": 10.7931417,
+  "lon": 106.7035592,
+  "tags": {
+    "addr:housenumber": "42A",
+    "addr:street": "Trường Sa",
+    "amenity": "cafe",
+    "name": "Milano"
+  }
+},
+{
+  "type": "node",
+  "id": 13415286784,
+  "lat": 10.7933441,
+  "lon": 106.7029022,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Bò Né"
+  }
+},
+{
+  "type": "node",
+  "id": 13420752135,
+  "lat": 10.7962496,
+  "lon": 106.7037298,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Be U Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 13420752136,
+  "lat": 10.7941894,
+  "lon": 106.7016856,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Phở"
+  }
+},
+{
+  "type": "node",
+  "id": 13420752137,
+  "lat": 10.7940833,
+  "lon": 106.7016077,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Phở"
+  }
+},
+{
+  "type": "node",
+  "id": 13437083381,
+  "lat": 10.7941085,
+  "lon": 106.7042788,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Cơm Gà"
+  }
+},
+{
+  "type": "node",
+  "id": 13438056847,
+  "lat": 10.7933077,
+  "lon": 106.7034861,
+  "tags": {
+    "amenity": "cafe",
+    "name": "VTT Coffee",
+    "opening_hours": "Mo-Su 00:00-00:00"
+  }
+},
+{
+  "type": "node",
+  "id": 13439138546,
+  "lat": 10.7929111,
+  "lon": 106.7044750,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Hồng My Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 13525868088,
+  "lat": 10.7929054,
+  "lon": 106.7069827,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Cà phơ hơm"
+  }
+},
+{
+  "type": "node",
+  "id": 13531678171,
+  "lat": 10.7930451,
+  "lon": 106.7116379,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Bamos"
+  }
+},
+{
+  "type": "node",
+  "id": 13531914872,
+  "lat": 10.7944111,
+  "lon": 106.7087883,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Hanuri"
+  }
+},
+{
+  "type": "node",
+  "id": 13586164126,
+  "lat": 10.7917746,
+  "lon": 106.7099884,
+  "tags": {
+    "air_conditioning": "no",
+    "amenity": "restaurant",
+    "changing_table": "no",
+    "cuisine": "vietnamese",
+    "diet:gluten_free": "yes",
+    "diet:halal": "yes",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "name": "Quán Chay 59",
+    "outdoor_seating": "sidewalk",
+    "phone": "+84707522617",
+    "smoking": "no",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13611704106,
+  "lat": 10.7935393,
+  "lon": 106.7094388,
+  "tags": {
+    "amenity": "restaurant",
+    "name": "Bột chiên"
+  }
+},
+{
+  "type": "node",
+  "id": 13649449940,
+  "lat": 10.7901107,
+  "lon": 106.7112716,
+  "tags": {
+    "air_conditioning": "yes",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "diet:gluten_free": "yes",
+    "diet:halal": "yes",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "name": "Nhà Hàng Chay Tuệ Minh",
+    "outdoor_seating": "no",
+    "phone": "+84988169314",
+    "smoking": "no",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13703066334,
+  "lat": 10.7883975,
+  "lon": 106.7147214,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Terra Cotea - Matcha Tea & Coffee"
+  }
+},
+{
+  "type": "node",
+  "id": 13793620229,
+  "lat": 10.7897560,
+  "lon": 106.7009756,
+  "tags": {
+    "addr:district": "Thành Phố Hồ Chí Minh",
+    "addr:province": "Việt Nam",
+    "addr:street": "Passio Coffee Nguyễn Đình Chiểu, Phường Đa Kao, Quận 1, Thành Phố Hồ Chí Minh",
+    "addr:subdistrict": "Phường Sài Gòn",
+    "amenity": "cafe",
+    "name": "Passio Coffee Nguyễn Đình Chiểu"
+  }
+},
+{
+  "type": "node",
+  "id": 13870837501,
+  "lat": 10.7995052,
+  "lon": 106.6965062,
+  "tags": {
+    "addr:housenumber": "136A Gia Định",
+    "addr:street": "Lê Văn Duyệt",
+    "amenity": "cafe",
+    "cuisine": "japanese",
+    "internet_access": "wlan",
+    "name": "Đá bào kiểu Nhật Fuji-Saryo",
+    "opening_hours": "Mo-Fr 11:00-22:00; Sa-Su 09:00-23:00",
+    "phone": "0836 608 984"
+  }
+},
+{
+  "type": "node",
+  "id": 13966480124,
+  "lat": 10.7914156,
+  "lon": 106.7111523,
+  "tags": {
+    "amenity": "cafe",
+    "name": "Aquarius"
+  }
+},
+{
+  "type": "node",
+  "id": 14084143459,
+  "lat": 10.8037111,
+  "lon": 106.7096342,
+  "tags": {
+    "addr:city": "Saigon",
+    "addr:district": "Quận Bình Thạnh",
+    "addr:housenumber": "6A",
+    "addr:street": "Hẻm 6 Đinh Bộ Lĩnh",
+    "addr:subdistrict": "Phường 24",
+    "amenity": "cafe",
+    "cuisine": "tea",
+    "email": "lac.teahouse@gmail.com",
+    "facebook": "https://www.facebook.com/lac.teahouse",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Lạc Teahouse",
+    "phone": "097 825 80 42"
+  }
+},
+{
+  "type": "node",
+  "id": 14315483535,
+  "lat": 10.8037905,
+  "lon": 106.7163491,
+  "tags": {
+    "air_conditioning": "no",
+    "amenity": "restaurant",
+    "cuisine": "vietnamese",
+    "diet:gluten_free": "yes",
+    "diet:halal": "yes",
+    "diet:vegan": "only",
+    "diet:vegetarian": "only",
+    "indoor_seating": "yes",
+    "name": "Cơm Chay Cô Ba",
+    "outdoor_seating": "sidewalk",
+    "smoking": "no",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 14322397726,
+  "lat": 10.7966315,
+  "lon": 106.7189955,
+  "tags": {
+    "addr:city": "Thành phố Hồ Chí Minh",
+    "addr:district": "Quận Bình Thạnh",
+    "addr:housenumber": "155",
+    "addr:postcode": "70000",
+    "addr:province": "Thành phố Hồ Chí Minh",
+    "addr:street": "Nguyễn Hữu Cảnh",
+    "addr:subdistrict": "Phường Thạnh Mỹ Tây",
+    "air_conditioning": "yes",
+    "amenity": "restaurant",
+    "capacity": "100",
+    "cuisine": "chinese",
+    "delivery": "yes",
+    "description": "81东北原味烧烤 | BBQ kiểu Đông Bắc Trung Quốc tại 155 Nguyễn Hữu Cảnh, Bình Thạnh. Chuyên xiên nướng Trung Hoa, thịt bò, cừu, hải sản và món nướng đậm vị Đông Bắc. Lựa chọn lý tưởng khi tìm nhà hàng Trung Quốc, quán nướng BBQ gần Landmark 81.",
+    "diet:local": "yes",
+    "diet:meat": "yes",
+    "diet:organic": "yes",
+    "diet:seafood": "yes",
+    "level": "1",
+    "name": "81东北原味烧烤 | BBQ Kiểu Đông Bắc",
+    "note": "81东北原味烧烤 | BBQ kiểu Đông Bắc Trung Quốc tại 155 Nguyễn Hữu Cảnh, Bình Thạnh. Chuyên xiên nướng Trung Hoa, thịt bò, cừu, hải sản và món nướng đậm vị Đông Bắc. Lựa chọn lý tưởng khi tìm nhà hàng Trung Quốc, quán nướng BBQ gần Landmark 81.",
+    "opening_hours": "Mo-SU 15:00-02:00",
+    "outdoor_seating": "yes",
+    "payment:account_cards": "yes",
+    "payment:app": "yes",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:notes": "yes",
+    "payment:visa": "yes",
+    "phone": "+84337547879",
+    "reservation": "yes",
+    "smoking": "outside",
+    "toilets": "yes",
+    "website": "https://www.facebook.com/Nhahangnuongbbq.kieudongbactrungquoc/"
+  }
+},
+{
+  "type": "way",
+  "id": 39622223,
+  "center": {
+    "lat": 10.7959480,
+    "lon": 106.7034598
+  },
+  "tags": {
+    "amenity": "cafe",
+    "brand": "Cộng Cà Phê",
+    "brand:wikidata": "Q63864181",
+    "building": "yes",
+    "cuisine": "coffee_shop;vietnamese",
+    "name": "Cộng Cà Phê",
+    "name:vi": "Cộng Cà Phê",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 77183580,
+  "center": {
+    "lat": 10.7884127,
+    "lon": 106.7066300
+  },
+  "tags": {
+    "amenity": "cafe",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 366265645,
+  "center": {
+    "lat": 10.8016038,
+    "lon": 106.7144255
+  },
+  "tags": {
+    "addr:housenumber": "475",
+    "addr:street": "Điện Biên Phủ",
+    "amenity": "cafe",
+    "contact:email": "tienhuongfreshtra@gmail.com",
+    "contact:phone": "08.6254.4499",
+    "cuisine": "Taiwanese Milk Tea",
+    "name": "Trà Tiên Hưởng",
+    "opening_hours": "Mo-Su 07:00-23:00",
+    "operator": "Trà Tiên Hưởng",
+    "website": "http://tratienhuong.vn/"
+  }
+},
+{
+  "type": "way",
+  "id": 410390689,
+  "center": {
+    "lat": 10.7925984,
+    "lon": 106.6987537
+  },
+  "tags": {
+    "amenity": "fast_food",
+    "brand": "McDonald's",
+    "brand:wikidata": "Q38076",
+    "brand:wikipedia": "en:McDonald's",
+    "building": "yes",
+    "cuisine": "burger",
+    "internet_access": "wlan",
+    "name": "McDonald's",
+    "name:de": "McDonald's",
+    "opening_hours": "24/7",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 469361864,
+  "center": {
+    "lat": 10.7937240,
+    "lon": 106.7120102
+  },
+  "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "mediterranean",
+    "name": "The Beach Club"
+  }
+},
+{
+  "type": "way",
+  "id": 472077614,
+  "center": {
+    "lat": 10.7985465,
+    "lon": 106.7165452
+  },
+  "tags": {
+    "amenity": "cafe",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 750565569,
+  "center": {
+    "lat": 10.7901371,
+    "lon": 106.7087847
+  },
+  "tags": {
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "2",
+    "addr:street": "Phạm Viết Chánh",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "cafe",
+    "building": "yes",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "outdoor_seating": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 750622142,
+  "center": {
+    "lat": 10.7918566,
+    "lon": 106.7089938
+  },
+  "tags": {
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "1",
+    "addr:street": "Huỳnh Mẫn Đạt",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "chinese",
+    "name": "Lương ký Mì gia",
+    "opening_hours": "Mo-Su 15:00-22:00"
+  }
+},
+{
+  "type": "way",
+  "id": 843883886,
+  "center": {
+    "lat": 10.7994254,
+    "lon": 106.7211916
+  },
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:housenumber": "1",
+    "addr:province": "Ho Chi Minh",
+    "addr:street": "Hẻm 649/20 Điện Biên Phủ",
+    "addr:subdistrict": "Phường 25",
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "Smart Meal"
+  }
+},
+{
+  "type": "way",
+  "id": 1042126278,
+  "center": {
+    "lat": 10.7881096,
+    "lon": 106.7110316
+  },
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "12/67",
+    "addr:postcode": "700000",
+    "addr:province": "Ho Chi Minh",
+    "addr:street": "Nguyễn Hữu Cảnh",
+    "addr:subdistrict": "Phường 19",
+    "amenity": "restaurant",
+    "building": "yes",
+    "building:levels": "0",
+    "cuisine": "french;fine_dining;japanese",
+    "name": "Dompéri Restaurant",
+    "phone": "+84 862700676",
+    "website": "https://www.facebook.com/domperi.restaurant"
+  }
+},
+{
+  "type": "way",
+  "id": 1042566572,
+  "center": {
+    "lat": 10.8007225,
+    "lon": 106.7069903
+  },
+  "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "Nhâm Coffee"
+  }
+},
+{
+  "type": "way",
+  "id": 1156553866,
+  "center": {
+    "lat": 10.7912796,
+    "lon": 106.7128335
+  },
+  "tags": {
+    "amenity": "fast_food",
+    "delivery": "yes",
+    "indoor": "room",
+    "level": "0",
+    "room": "shop",
+    "smoking": "yes",
+    "takeaway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1156649475,
+  "center": {
+    "lat": 10.7911713,
+    "lon": 106.7128141
+  },
+  "tags": {
+    "access": "permissive",
+    "amenity": "fast_food",
+    "indoor": "room",
+    "level": "1",
+    "room": "shop"
+  }
+},
+{
+  "type": "way",
+  "id": 1227147496,
+  "center": {
+    "lat": 10.8031198,
+    "lon": 106.7153052
+  },
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "69/1/1",
+    "addr:postcode": "700000",
+    "addr:province": "Ho Chi Minh City",
+    "addr:street": "Nguyễn Gia Trí",
+    "addr:subdistrict": "25",
+    "amenity": "restaurant",
+    "brewery": "tiger;_saigon;heneikeno9",
+    "building": "house",
+    "capacity": "80",
+    "contact:facebook": "https://www.facebook.com/ocditoan",
+    "cuisine": "seafood;vietnamese",
+    "delivery": "yes",
+    "description": "Quán phục vụ các loại nghêu sò ốc, hải sản tươi mỗi ngày kết hợp các loại sốt đặc biệt thơm ngon giá từ 39K/phần. Thêm cơm chiên trưa văn phòng với giá 49K/phần. Bếp chuẩn nhà hàng với tiêu chuẩn vệ sinh an toàn thực phẩm. Bạn sẽ yên tâm hơn cho sức khỏe",
+    "diet:local": "yes",
+    "email": "ocditoan@gmail.com",
+    "highchair": "no",
+    "image": "https://sites.google.com/view/oc-ngon-hutech/hinh-anh",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "internet_access:ssid": "Oc Di Toan",
+    "layer": "1",
+    "mobile": "+84336030090",
+    "name": "Ốc Dì Toàn",
+    "opening_hours": "Mo-Su 11:00-22:00",
+    "phone": "+84336030090",
+    "reservation": "recommended",
+    "stars": "5",
+    "takeaway": "yes",
+    "toilets": "yes",
+    "website": "https://sites.google.com/view/oc-ngon-hutech",
+    "website:menu": "https://sites.google.com/view/oc-ngon-hutech/oc-ngon-nguyen-gia-tri"
+  }
+},
+{
+  "type": "way",
+  "id": 1244567324,
+  "center": {
+    "lat": 10.7949120,
+    "lon": 106.7091880
+  },
+  "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "Cheese Coffee"
+  }
+},
+{
+  "type": "way",
+  "id": 1349710004,
+  "center": {
+    "lat": 10.7987189,
+    "lon": 106.7203760
+  },
+  "tags": {
+    "addr:city": "Ho Chi Minh City",
+    "addr:district": "Bình Thạnh",
+    "addr:housenumber": "635",
+    "addr:street": "Điện Biên Phủ",
+    "addr:subdistrict": "Phường 25",
+    "air_conditioning": "yes",
+    "amenity": "cafe",
+    "building": "retail",
+    "building:levels": "1",
+    "cuisine": "coffee_shop",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "Neo Cafe",
+    "opening_hours": "Mo-Su 06:30-23:00",
+    "outdoor_seating": "yes",
+    "phone": "+84358525558",
+    "power_supply": "yes",
+    "smoking": "outside",
+    "toilets": "yes",
+    "toilets:access": "customers",
+    "toilets:unisex": "yes",
+    "toilets:wheelchair": "no",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 1461766434,
+  "center": {
+    "lat": 10.7945852,
+    "lon": 106.7021673
+  },
+  "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "Cafe Muối"
+  }
+},
+{
+  "type": "way",
+  "id": 1461783321,
+  "center": {
+    "lat": 10.7946279,
+    "lon": 106.7022018
+  },
+  "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Cơm Tấm 68"
+  }
+},
+{
+  "type": "way",
+  "id": 1462539616,
+  "center": {
+    "lat": 10.7934301,
+    "lon": 106.7031269
+  },
+  "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Bạn Tôi"
+  }
+},
+{
+  "type": "way",
+  "id": 1473763451,
+  "center": {
+    "lat": 10.7968439,
+    "lon": 106.6963927
+  },
+  "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "korean",
+    "name": "Kokoria"
+  }
+},
+{
+  "type": "way",
+  "id": 1523952920,
+  "center": {
+    "lat": 10.7966328,
+    "lon": 106.7189947
+  },
+  "tags": {
+    "addr:city": "Thành phố Hồ Chí Minh",
+    "addr:district": "Quận Bình Thạnh",
+    "addr:housenumber": "155",
+    "addr:postcode": "700000",
+    "addr:province": "Thành phố Hồ Chí Minh",
+    "addr:street": "Nguyễn Hữu Cảnh",
+    "addr:subdistrict": "Phường Thạnh Mỹ Tây",
+    "amenity": "restaurant",
+    "building": "house",
+    "cuisine": "chinese;asian",
+    "delivery": "yes",
+    "diet:fish": "yes",
+    "diet:gluten_free": "yes",
+    "diet:local": "yes",
+    "diet:meat": "yes",
+    "image": "https://maps.app.goo.gl/hiHWdnj5XmFeMFLR8",
+    "internet_access": "wlan",
+    "name": "81东北原味烧烤 | BBQ Kiểu Đông Bắc",
+    "name:vi": "81东北原味烧烤 - 附近中国餐厅 | BBQ Đông Bắc Trung Quốc - Nhà Hàng Nướng Trung Hoa Landmark 81",
+    "name:zh-Hant": "81东北原味烧烤 - 附近中国餐厅 - Nha Hang BBQ Kieu Dong Bac Trung Quoc - Nha Hang Nuong Landmark 81 Binh Thanh",
+    "opening_hours": "Mo-Su 15:00-02:00",
+    "outdoor_seating": "yes",
+    "phone": "+84337547879",
+    "reservation": "yes",
+    "smoking": "outside",
+    "source": "microsoft/BuildingFootprints",
+    "toilets": "yes",
+    "website": "https://www.facebook.com/Nhahangnuongbbq.kieudongbactrungquoc/"
+  }
+},
+{
+  "type": "way",
+  "id": 1532516092,
+  "center": {
+    "lat": 10.8028144,
+    "lon": 106.7148433
+  },
+  "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "Cà Kê Café"
+  }
+}
+
+  ]
+}
