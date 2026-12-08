@@ -59,6 +59,9 @@ class OrderLifecycleTests {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    org.springframework.data.redis.core.StringRedisTemplate redis;
+
     String seller;
     UUID sellerId;
     UUID vendorId;
@@ -242,6 +245,37 @@ class OrderLifecycleTests {
         call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "DELIVERED"));
         call(seller, get("/api/orders/" + id + "/route"), null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ROUTE_NOT_AVAILABLE"));
+    }
+
+    @Test
+    void theCustomerFollowsTheCourierOnlyWhileTheOrderIsOnItsWay() throws Exception {
+        String id = place(1);
+        call(seller, post("/api/merchant/orders/" + id + "/confirm"), null);
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "PREPARING"));
+        call(seller, put("/api/orders/" + id + "/courier"), Map.of("lat", 21.0, "lng", 105.8)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COURIER_NOT_AVAILABLE")).andExpect(jsonPath("$.status").value("PREPARING"));
+        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COURIER_NOT_AVAILABLE"));
+
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "OUT_FOR_DELIVERY"));
+        // before the first report: the way from the shop
+        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.courier").doesNotExist()).andExpect(jsonPath("$.shop.lat").isNumber())
+                .andExpect(jsonPath("$.destination.lat").isNumber()).andExpect(jsonPath("$.durationMinutes").isNumber())
+                .andExpect(jsonPath("$.path.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)));
+
+        var shopNode = JSON.readTree(call(customer, get("/api/orders/" + id + "/courier"), null).andReturn().getResponse().getContentAsString()).path("shop");
+        double[] shop = {shopNode.path("lat").asDouble(), shopNode.path("lng").asDouble()};
+        call(seller, put("/api/orders/" + id + "/courier"), Map.of("lat", shop[0], "lng", shop[1])).andExpect(status().isNoContent());
+        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.courier.lat").value(shop[0])).andExpect(jsonPath("$.courier.at").isString());
+
+        call(customer, put("/api/orders/" + id + "/courier"), Map.of("lat", 21.0, "lng", 105.8)).andExpect(status().isForbidden());
+        call(seller, put("/api/orders/" + id + "/courier"), Map.of("lat", 91, "lng", 105.8)).andExpect(status().isBadRequest());
+
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "DELIVERED"));
+        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isConflict());
+        org.assertj.core.api.Assertions.assertThat(redis.hasKey("courier:position:" + id)).isFalse();
     }
 
     @Test

@@ -129,4 +129,19 @@ public final class OrderViews {
             @Schema(description = "Thời gian đi ước tính (phút); vắng mặt khi dịch vụ tính đường không phản hồi.") Double durationMinutes,
             @Schema(description = "Các điểm của tuyến đường theo thứ tự từ quán tới khách, để vẽ lên bản đồ; rỗng khi không tính được đường.") List<MapPoint> path) {
     }
+
+    @Schema(name = "OrderCourierPosition", description = "Vị trí người đi giao gửi lên gần nhất.")
+    public record CourierPosition(double lat, double lng,
+            @Schema(description = "Lúc điện thoại gửi vị trí này; quá một phút thì nên báo khách là chưa nhận được vị trí mới.") Instant at) {
+    }
+
+    @Schema(name = "OrderCourierTrack", description = "Bản đồ theo dõi đơn đang giao, cho khách.")
+    public record CourierTrack(
+            @Schema(description = "Người đi giao đang ở đâu; vắng mặt khi chưa nhận được vị trí nào (hoặc vị trí đã cũ hơn 2 phút).") CourierPosition courier,
+            @Schema(description = "Vị trí quán; vắng mặt khi quán chưa có toạ độ.") MapPoint shop,
+            @Schema(description = "Vị trí giao hàng khách đã chọn khi đặt.") MapPoint destination,
+            @Schema(description = "Quãng đường còn lại theo đường bộ (km), từ người giao, hoặc từ quán khi chưa có vị trí; vắng mặt khi không tính được đường.") Double distanceKm,
+            @Schema(description = "Thời gian còn lại ước tính (phút); vắng mặt khi không tính được đường.") Double durationMinutes,
+            @Schema(description = "Phần đường còn lại, từ người giao (hoặc quán) tới khách, để vẽ lên bản đồ; rỗng khi không tính được đường.") List<MapPoint> path) {
+    }
 }

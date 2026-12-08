@@ -6,7 +6,9 @@ import java.util.Map;
 
 import com.bonbon.backend.engagement.messaging.events.MessageSent;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
+import com.bonbon.backend.commerce.order.events.CourierMoved;
 import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -46,6 +48,19 @@ class OrderSocketBroadcaster {
         message.put("conversationId", event.conversationId());
         message.put("messageId", event.messageId());
         deliver(toShop ? OrderSocketHandler.vendorChannel(event.vendorId()) : OrderSocketHandler.customerChannel(event.customerId()), message);
+    }
+
+    /** Where the person delivering is: only the order's customer hears it (the shop is the one sending it). */
+    @EventListener
+    void onCourier(CourierMoved event) {
+        Map<String, Object> message = new LinkedHashMap<>();
+        message.put("type", "courier");
+        message.put("channel", "customer");
+        message.put("orderId", event.orderId());
+        message.put("lat", event.lat());
+        message.put("lng", event.lng());
+        message.put("at", event.at().toString());
+        deliver(OrderSocketHandler.customerChannel(event.customerId()), message);
     }
 
     private void push(String channel, String audience, OrderStatusChanged event) {

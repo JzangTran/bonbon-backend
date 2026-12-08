@@ -3,6 +3,7 @@ package com.bonbon.backend.commerce.order.controller;
 import java.util.List;
 
 import com.bonbon.backend.commerce.order.dto.OrderViews;
+import com.bonbon.backend.commerce.order.services.CourierTrackingService;
 import com.bonbon.backend.commerce.order.services.ShopOrdersService;
 
 /** A shop reads orders through the same shapes a customer does: the shop's own view, laid into {@link OrderViews}. */
@@ -21,6 +22,14 @@ final class OrderViewMapper {
     static OrderViews.DeliveryRoute of(ShopOrdersService.DeliveryRoute r) {
         return new OrderViews.DeliveryRoute(point(r.shop()), point(r.customer()), r.distanceKm(), r.durationMinutes(),
                 r.path().stream().map(OrderViewMapper::point).toList());
+    }
+
+    static OrderViews.CourierTrack of(CourierTrackingService.Track t) {
+        var c = t.courier();
+        return new OrderViews.CourierTrack(c == null ? null : new OrderViews.CourierPosition(c.lat(), c.lng(), c.at()),
+                t.shop() == null ? null : new OrderViews.MapPoint(t.shop().lat(), t.shop().lng()),
+                new OrderViews.MapPoint(t.destination().lat(), t.destination().lng()), t.distanceKm(), t.durationMinutes(),
+                t.path().stream().map(p -> new OrderViews.MapPoint(p.lat(), p.lng())).toList());
     }
 
     private static OrderViews.MapPoint point(ShopOrdersService.RoutePoint p) {
