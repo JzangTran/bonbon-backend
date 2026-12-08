@@ -119,6 +119,8 @@ bonbon:
     # the same secret insight reads as INSIGHT_INTERNAL_TOKEN (deploy/.env.prod)
     token: ${INSIGHT_INTERNAL_TOKEN:}
     timeout: ${BONBON_INSIGHT_TIMEOUT:PT0.8S}
+    # reports a person asked for, such as a shop's trends over a period
+    report-timeout: ${BONBON_INSIGHT_REPORT_TIMEOUT:PT10S}
   ai:
     # The dish assistant ("Hỏi AI"): ollama (default, a local Ollama; pull the model first), none (off) or fake (tests).
     provider: ${BONBON_AI_PROVIDER:ollama}

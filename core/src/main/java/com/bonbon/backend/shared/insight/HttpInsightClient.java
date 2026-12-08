@@ -23,12 +23,39 @@ class HttpInsightClient implements InsightClient {
     private static final Logger log = LoggerFactory.getLogger(HttpInsightClient.class);
 
     private final RestClient http;
+    private final RestClient reports;
     private final Clock clock;
     private volatile Instant pausedUntil = Instant.MIN;
 
-    HttpInsightClient(RestClient http, Clock clock) {
+    /** {@code http} for what a page waits on (short timeout), {@code reports} for reports a person asked for (longer). */
+    HttpInsightClient(RestClient http, RestClient reports, Clock clock) {
         this.http = http;
+        this.reports = reports;
         this.clock = clock;
+    }
+
+    record TrendsRequest(UUID shopId, Instant from, Instant to, Instant previousFrom, Instant previousTo) {
+    }
+
+    /** No pause here: a report is asked for rarely and the person is told when it fails. */
+    @Override
+    public Optional<ShopTrends> shopTrends(UUID shopId, Instant from, Instant to, Instant previousFrom, Instant previousTo) {
+        try {
+            ShopTrends found = reports.post().uri("/trends/shop").body(new TrendsRequest(shopId, from, to, previousFrom, previousTo)).retrieve()
+                    .body(ShopTrends.class);
+            if (found == null || found.current() == null || found.previous() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new ShopTrends(found.current(), found.previous(), listOf(found.dishes()), listOf(found.dayparts()),
+                    listOf(found.sources()), listOf(found.terms())));
+        } catch (RuntimeException e) {
+            log.warn("Insight did not answer the shop trends ({})", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static <T> List<T> listOf(List<T> items) {
+        return items == null ? List.of() : List.copyOf(items);
     }
 
     record RankRequest(UUID customerId, List<UUID> shopIds, Instant at) {

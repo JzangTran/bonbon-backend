@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import com.bonbon.backend.shared.insight.InsightClient;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public final class StatsViews {
@@ -55,5 +56,19 @@ public final class StatsViews {
             @Schema(description = "Tên món lúc khách đặt (món đã đổi tên hoặc xoá vẫn hiện tên cũ).") String name,
             @Schema(description = "Số phần đã bán.") long quantity,
             @Schema(description = "Tiền món của các phần đó (gồm lựa chọn thêm, không gồm phí giao).") long revenue) {
+    }
+
+    @Schema(name = "ShopTrends", description = "Khách đã làm gì với quán trong khoảng đã chọn, cạnh khoảng dài bằng thế ngay trước đó. Chỉ là số đếm, không kèm nhận định.")
+    public record Trends(
+            LocalDate from,
+            LocalDate to,
+            @Schema(description = "Ngày đầu của khoảng so sánh (dài bằng khoảng đã chọn, ngay trước nó).") LocalDate previousFrom,
+            LocalDate previousTo,
+            InsightClient.Funnel current,
+            InsightClient.Funnel previous,
+            @Schema(description = "Tối đa 30 món có nhiều người xem hoặc bán nhiều nhất, kể cả món chỉ có số liệu ở kỳ trước.") List<InsightClient.DishTrend> dishes,
+            @Schema(description = "Năm buổi trong ngày, sáng trước.") List<InsightClient.Daypart> dayparts,
+            @Schema(description = "Nơi khách mở trang quán, nhiều nhất trước.") List<InsightClient.Source> sources,
+            @Schema(description = "Tối đa 10 từ được nhiều người quanh quán tìm nhất trong kỳ.") List<InsightClient.Term> terms) {
     }
 }

@@ -17,6 +17,7 @@ import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.shared.geo.Geocoder;
+import com.bonbon.backend.shared.insight.InsightClient;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
@@ -36,6 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -43,6 +45,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -84,6 +90,9 @@ class StatisticsTests {
 
     @Autowired
     PlatformTransactionManager transactionManager;
+
+    @MockitoBean
+    InsightClient insight;
 
     String admin;
     String seller;
@@ -218,6 +227,35 @@ class StatisticsTests {
     }
 
     @Test
+    void trendsComeFromInsightForTheShopNextToThePeriodJustBefore() throws Exception {
+        UUID dish = UUID.fromString(dishId);
+        when(insight.shopTrends(eq(vendorId), any(), any(), any(), any())).thenReturn(java.util.Optional.of(new InsightClient.ShopTrends(
+                new InsightClient.Funnel(120, 40, 12, 9, 7, 8), new InsightClient.Funnel(100, 30, 10, 8, 6, 6),
+                List.of(new InsightClient.DishTrend(dish, "Cơm sườn", 25, 9, 11, 20, 7, 8)),
+                List.of(new InsightClient.Daypart("LUNCH", 30, 6, 20, 4)), List.of(new InsightClient.Source("HOME", 28, 20)),
+                List.of(new InsightClient.Term("com suon", 5, 2, 1)))));
+
+        call(seller, get("/api/merchant/stats/trends?from=2026-11-08&to=2026-11-14"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.from").value("2026-11-08")).andExpect(jsonPath("$.previousFrom").value("2026-11-01"))
+                .andExpect(jsonPath("$.previousTo").value("2026-11-07")).andExpect(jsonPath("$.current.viewed").value(40))
+                .andExpect(jsonPath("$.previous.orders").value(6)).andExpect(jsonPath("$.dishes[0].previousSold").value(8))
+                .andExpect(jsonPath("$.dayparts[0].part").value("LUNCH")).andExpect(jsonPath("$.terms[0].matchingDishes").value(1));
+        java.time.ZoneId vn = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+        verify(insight).shopTrends(vendorId, java.time.LocalDate.parse("2026-11-08").atStartOfDay(vn).toInstant(),
+                java.time.LocalDate.parse("2026-11-15").atStartOfDay(vn).toInstant(), java.time.LocalDate.parse("2026-11-01").atStartOfDay(vn).toInstant(),
+                java.time.LocalDate.parse("2026-11-08").atStartOfDay(vn).toInstant());
+    }
+
+    @Test
+    void trendsSayWhenInsightCannotAnswer() throws Exception {
+        when(insight.shopTrends(any(), any(), any(), any(), any())).thenReturn(java.util.Optional.empty());
+        call(seller, get("/api/merchant/stats/trends"), null).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("TRENDS_UNAVAILABLE"));
+        call(seller, get("/api/merchant/stats/trends?from=2026-01-01&to=2026-06-01"), null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RANGE_TOO_LONG"));
+        call(seller, get("/api/merchant/stats/trends?from=2026-02-01&to=2026-01-01"), null).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aShopOnlySeesItsOwnNumbers() throws Exception {
         deliver(placeCod(1));
         UUID otherOwner = newUser("seller2", Role.SELLER);
@@ -233,7 +271,8 @@ class StatisticsTests {
     @Test
     void onlyAShopWithAnApprovedShopCanReadStatistics() throws Exception {
         String fresh = tokenOf(newUser("seller3", Role.SELLER), Role.SELLER);
-        for (String path : List.of("/api/merchant/stats/revenue", "/api/merchant/stats/best-selling-dishes", "/api/merchant/stats/dish-trends")) {
+        for (String path : List.of("/api/merchant/stats/revenue", "/api/merchant/stats/best-selling-dishes", "/api/merchant/stats/dish-trends",
+                "/api/merchant/stats/trends")) {
             call(fresh, get(path), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHOP_NOT_APPROVED"));
             call(customer, get(path), null).andExpect(status().isForbidden());
             call(admin, get(path), null).andExpect(status().isForbidden());

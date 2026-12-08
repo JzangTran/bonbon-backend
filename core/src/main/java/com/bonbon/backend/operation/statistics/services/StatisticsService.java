@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.insight.InsightClient;
 import com.bonbon.backend.shared.security.CurrentPrincipal;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
 import com.bonbon.backend.commerce.order.services.OrderSalesService;
@@ -34,10 +35,43 @@ public class StatisticsService {
 
     private final ShopOrderingService shops;
     private final OrderSalesService sales;
+    private final InsightClient insight;
 
-    StatisticsService(ShopOrderingService shops, OrderSalesService sales) {
+    StatisticsService(ShopOrderingService shops, OrderSalesService sales, InsightClient insight) {
         this.shops = shops;
         this.sales = sales;
+        this.insight = insight;
+    }
+
+    /** The longest period a trends report covers; the one before it is as long. */
+    static final int MAX_TREND_DAYS = 92;
+
+    /**
+     * What the shop's customers did over [from, to] next to the same number of days just before, worked out by insight from the
+     * app activity and the orders. Insight off or not answering: 503, the rest of the statistics still work.
+     */
+    public StatsViews.Trends trends(CurrentPrincipal caller, LocalDate from, LocalDate to) {
+        LocalDate end = to == null ? LocalDate.now(VIETNAM) : to;
+        LocalDate start = from == null ? end.minusDays(6) : from;
+        if (start.isAfter(end)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_RANGE", "`from` không được sau `to`.");
+        }
+        long days = java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1;
+        if (days > MAX_TREND_DAYS) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "RANGE_TOO_LONG", "Xu hướng xem được tối đa " + MAX_TREND_DAYS + " ngày một lần.");
+        }
+        UUID vendor = vendorOf(caller);
+        LocalDate previousStart = start.minusDays(days);
+        LocalDate previousEnd = start.minusDays(1);
+        InsightClient.ShopTrends found = insight.shopTrends(vendor, startOf(start), startOf(end.plusDays(1)), startOf(previousStart), startOf(start))
+                .orElseThrow(() -> new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "TRENDS_UNAVAILABLE",
+                        "Chưa xem được xu hướng lúc này, hãy thử lại sau ít phút."));
+        return new StatsViews.Trends(start, end, previousStart, previousEnd, found.current(), found.previous(), found.dishes(), found.dayparts(),
+                found.sources(), found.terms());
+    }
+
+    private static Instant startOf(LocalDate day) {
+        return day.atStartOfDay(VIETNAM).toInstant();
     }
 
     @Transactional(readOnly = true)

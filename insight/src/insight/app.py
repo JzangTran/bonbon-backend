@@ -1,12 +1,14 @@
 import hmac
+import re
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from insight import data, db, ranking
+from insight import data, db, ranking, trends
 from insight.config import settings
 
 
@@ -90,3 +92,35 @@ def rank_home(request: HomeRankRequest) -> HomeRankResponse:
         dishes = data.orderable_dishes(conn, shop_ids)
     ranked = ranking.rank(shop_ids, dishes, signals)
     return HomeRankResponse(shops=[RankedShopView(id=r.id, score=r.score, dishes=r.dishes[:10]) for r in ranked])
+
+
+class ShopTrendsRequest(BaseModel):
+    shop_id: UUID = Field(alias="shopId")
+    start: datetime = Field(alias="from")
+    end: datetime = Field(alias="to")
+    previous_start: datetime = Field(alias="previousFrom")
+    previous_end: datetime = Field(alias="previousTo")
+
+
+@app.post("/trends/shop", dependencies=[internal])
+def shop_trends(request: ShopTrendsRequest) -> dict:
+    """
+    What the shop's customers did between from and to (end exclusive), next to the previous period core chose: people who saw,
+    opened, added to cart and ordered; dishes; times of day; where the views came from; what people around the shop searched for.
+    """
+    if request.end <= request.start or request.previous_end <= request.previous_start:
+        raise HTTPException(status_code=422, detail="empty period")
+    with db.connection() as conn:
+        found = trends.shop_trends(
+            conn, str(request.shop_id), (request.start, request.end), (request.previous_start, request.previous_end)
+        )
+    return camel(asdict(found))
+
+
+def camel(value):
+    """snake_case keys to the camelCase core reads."""
+    if isinstance(value, dict):
+        return {re.sub(r"_([a-z])", lambda m: m.group(1).upper(), k): camel(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [camel(v) for v in value]
+    return value

@@ -55,4 +55,15 @@ class MerchantStatsController {
     StatsViews.DishTrends dishTrends(CurrentPrincipal principal) {
         return statistics.dishTrends(principal);
     }
+
+    @Operation(operationId = "getShopTrends", summary = "Xu hướng khách của quán", description = "Trong khoảng `from`–`to` (ngày, gồm cả hai đầu, giờ Việt Nam; mặc định 7 ngày gần nhất, tối đa 92 ngày), so với khoảng dài bằng thế ngay trước: bao nhiêu người thấy quán trong danh sách, mở quán, thêm món vào giỏ, bắt đầu đặt và đã đặt; từng món được xem, thêm giỏ và bán bao nhiêu; theo buổi trong ngày; khách mở quán từ đâu; khách quanh quán tìm gì. Người được đếm theo máy cài app. Đơn tính mọi đơn đã đặt trừ đơn bị huỷ, theo lúc đặt. Chỉ là số đếm: không có nhận định hay gợi ý.")
+    @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "`from` sau `to`.")
+    @ApiError(status = 400, code = "RANGE_TOO_LONG", when = "Khoảng dài hơn 92 ngày.")
+    @ApiError(status = 503, code = "TRENDS_UNAVAILABLE", when = "Dịch vụ phân tích đang tắt hoặc không trả lời kịp; doanh thu và món bán chạy vẫn xem được.")
+    @GetMapping("/trends")
+    StatsViews.Trends trends(CurrentPrincipal principal, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return statistics.trends(principal, from, to);
+    }
 }
