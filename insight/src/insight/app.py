@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from insight import data, db, ranking, trends
+from insight import anomalies, data, db, ranking, trends
 from insight.config import settings
 
 
@@ -114,6 +114,19 @@ def shop_trends(request: ShopTrendsRequest) -> dict:
         found = trends.shop_trends(
             conn, str(request.shop_id), (request.start, request.end), (request.previous_start, request.previous_end)
         )
+    return camel(asdict(found))
+
+
+class AnomaliesRequest(BaseModel):
+    at: datetime | None = None
+
+
+@app.post("/anomalies", dependencies=[internal])
+def find_anomalies(request: AnomaliesRequest) -> dict:
+    """What left its usual range over the last full week (and shared accounts over 30 days), for the administrators to look at."""
+    now = (request.at or datetime.now(UTC)).astimezone(UTC)
+    with db.connection() as conn:
+        found = anomalies.report(conn, now)
     return camel(asdict(found))
 
 

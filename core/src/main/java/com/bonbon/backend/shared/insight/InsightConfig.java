@@ -55,5 +55,10 @@ class InsightConfig {
         public Optional<ShopTrends> shopTrends(UUID shopId, Instant from, Instant to, Instant previousFrom, Instant previousTo) {
             return Optional.empty();
         }
+
+        @Override
+        public Optional<Anomalies> anomalies(Instant at) {
+            return Optional.empty();
+        }
     }
 }

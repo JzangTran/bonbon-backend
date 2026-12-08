@@ -256,6 +256,24 @@ class StatisticsTests {
     }
 
     @Test
+    void administratorsSeeTheAnomaliesInsightFoundAndNobodyElseDoes() throws Exception {
+        UUID account = UUID.randomUUID();
+        when(insight.anomalies(any())).thenReturn(java.util.Optional.of(new InsightClient.Anomalies(java.time.LocalDate.parse("2026-12-01"),
+                java.time.LocalDate.parse("2026-12-07"), List.of(
+                        new InsightClient.Anomaly("PLATFORM_METRIC", "PLATFORM", null, null, "ORDERS", java.time.LocalDate.parse("2026-12-05"), 90, 40.5, 0, List.of()),
+                        new InsightClient.Anomaly("SHARED_PHONE", "PHONE", null, "•••••••678", "ACCOUNTS", null, 3, null, 1, List.of(account))))));
+
+        call(admin, get("/api/stats/anomalies"), null).andExpect(status().isOk()).andExpect(jsonPath("$.since").value("2026-12-01"))
+                .andExpect(jsonPath("$.findings[0].expected").value(40.5)).andExpect(jsonPath("$.findings[1].subjectName").value("•••••••678"))
+                .andExpect(jsonPath("$.findings[1].accounts[0]").value(account.toString()));
+        call(seller, get("/api/stats/anomalies"), null).andExpect(status().isForbidden());
+        call(customer, get("/api/stats/anomalies"), null).andExpect(status().isForbidden());
+
+        when(insight.anomalies(any())).thenReturn(java.util.Optional.empty());
+        call(admin, get("/api/stats/anomalies"), null).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("ANOMALIES_UNAVAILABLE"));
+    }
+
+    @Test
     void aShopOnlySeesItsOwnNumbers() throws Exception {
         deliver(placeCod(1));
         UUID otherOwner = newUser("seller2", Role.SELLER);
