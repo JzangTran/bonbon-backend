@@ -174,7 +174,7 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<FeedCard> feedCards(List<UUID> ids, Double lat, Double lng) {
+    public List<FeedCard> feedCards(List<UUID> ids, Double lat, Double lng, List<UUID> firstDishes) {
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -183,12 +183,14 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
                 select * from (
                     select i.id, i.vendor_id, i.name, i.photo_key, i.price, i.original_price,
                            row_number() over (partition by i.vendor_id
-                                              order by (%s) desc, coalesce(s.sort_order, 0), i.sort_order, i.name) as rn
+                                              order by array_position(cast(:first as uuid[]), i.id) nulls last,
+                                                       (%s) desc, coalesce(s.sort_order, 0), i.sort_order, i.name) as rn
                     from menu_items i left join menu_sections s on s.id = i.section_id
                     where i.vendor_id in (:ids) and %s) t
                 where rn <= 10
                 order by vendor_id, rn""".formatted(DISCOUNT_SQL, ORDERABLE_SQL))
                 .param("ids", ids)
+                .param("first", "{" + String.join(",", firstDishes.stream().map(UUID::toString).toList()) + "}")
                 .query((rs, n) -> {
                     String photo = rs.getString("photo_key");
                     int price = rs.getInt("price");

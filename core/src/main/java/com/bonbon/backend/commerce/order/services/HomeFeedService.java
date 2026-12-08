@@ -2,6 +2,7 @@ package com.bonbon.backend.commerce.order.services;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -14,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.bonbon.backend.shared.exception.BusinessException;
 import com.bonbon.backend.shared.geo.GeoDistance;
+import com.bonbon.backend.shared.insight.InsightClient;
 import com.bonbon.backend.marketplace.category.services.CategoryService;
 import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService;
 import com.bonbon.backend.marketplace.merchant.services.ShopCatalogService.FeedEntry;
@@ -33,6 +35,11 @@ import org.springframework.stereotype.Service;
  * cached list for its exact point in memory (Haversine), sorts it and loads the 10 cards of its page. Without a position (a guest
  * who has not typed an address) there is one list for everyone, best rated first, cached the same way. The filters of the home
  * page work on that same cached list, so a filter costs no extra query beyond two short-lived sets of shop ids.
+ *
+ * <p>For a signed-in customer with a delivery point and nothing narrowed, the insight service reorders the list for them (what they
+ * looked at lately, what they pay at this time of day, what they order at this hour): the first page asks insight and keeps that order
+ * for the next pages, so loading more never repeats or skips a shop, and pulling the list down asks again. Held-back shops stay last,
+ * equal scores keep the usual order (nearest first), and when insight cannot answer the list is simply the usual one.
  */
 @Service
 public class HomeFeedService {
@@ -55,11 +62,16 @@ public class HomeFeedService {
     private static final int BEST_SELLER_ORDERS = 10;
     private static final Duration BEST_SELLER_WINDOW = Duration.ofDays(30);
     private static final Duration BEST_SELLER_TTL = Duration.ofMinutes(10);
+    /** How many shops insight orders (the rest follow in the usual order), and how long a customer's order is kept for "load more". */
+    static final int MAX_PERSONAL = 300;
+    private static final Duration PERSONAL_TTL = Duration.ofMinutes(15);
 
     private final ShopCatalogService shops;
     private final CategoryService categories;
     private final VoucherService vouchers;
     private final OrderRepository orders;
+    private final InsightClient insight;
+    private final Map<String, Personal> personal = new ConcurrentHashMap<>();
     private final Map<String, CachedIds> idSets = new ConcurrentHashMap<>();
     private final Map<String, Cached> cache = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
@@ -68,11 +80,12 @@ public class HomeFeedService {
         }
     };
 
-    HomeFeedService(ShopCatalogService shops, CategoryService categories, VoucherService vouchers, OrderRepository orders) {
+    HomeFeedService(ShopCatalogService shops, CategoryService categories, VoucherService vouchers, OrderRepository orders, InsightClient insight) {
         this.shops = shops;
         this.categories = categories;
         this.vouchers = vouchers;
         this.orders = orders;
+        this.insight = insight;
     }
 
     /**
@@ -89,6 +102,12 @@ public class HomeFeedService {
      * a guest's, kept on the phone).
      */
     public FeedPage page(Double lat, Double lng, Set<UUID> displayCategoryIds, boolean deals, Filters filters, Set<UUID> excluded, int page, Instant now) {
+        return page(lat, lng, displayCategoryIds, deals, filters, excluded, page, null, now);
+    }
+
+    /** The same for a signed-in customer ({@code customerId}), whose plain list insight may order for them. */
+    public FeedPage page(Double lat, Double lng, Set<UUID> displayCategoryIds, boolean deals, Filters filters, Set<UUID> excluded, int page,
+            UUID customerId, Instant now) {
         if ((lat == null) != (lng == null)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_POSITION", "Cần cả vĩ độ và kinh độ.");
         }
@@ -132,10 +151,67 @@ public class HomeFeedService {
                     .sorted(Comparator.comparing(FeedEntry::restricted).thenComparing(Comparator.comparingInt(FeedEntry::maxDiscountPercent).reversed()));
         }
         List<FeedEntry> ordered = stream.toList();
+        Personal mine = null;
+        if (customerId != null && lat != null && chosen == null && !deals && filters.equals(Filters.NONE) && !outOfArea && ordered.size() > 1) {
+            mine = personal(customerId, lat, lng, ordered, page, now);
+            if (mine != null) {
+                ordered = mine.apply(ordered);
+            }
+        }
         int from = Math.min(page * PAGE_SIZE, ordered.size());
         int to = Math.min(from + PAGE_SIZE, ordered.size());
         List<UUID> ids = ordered.subList(from, to).stream().map(FeedEntry::id).toList();
-        return new FeedPage(shops.feedCards(ids, lat, lng), page, PAGE_SIZE, to < ordered.size(), ordered.size(), dealMax, outOfArea);
+        Map<UUID, List<UUID>> fits = mine == null ? Map.of() : mine.dishes();
+        List<UUID> firstDishes = ids.stream().flatMap(id -> fits.getOrDefault(id, List.of()).stream()).toList();
+        return new FeedPage(shops.feedCards(ids, lat, lng, firstDishes), page, PAGE_SIZE, to < ordered.size(), ordered.size(), dealMax, outOfArea);
+    }
+
+    /**
+     * The customer's own order of this list: asked of insight on the first page, reused for the pages after it while the customer
+     * stays at the same point. Null when insight has nothing to say.
+     */
+    private Personal personal(UUID customerId, double lat, double lng, List<FeedEntry> ordered, int page, Instant now) {
+        String key = "%s:%.4f:%.4f".formatted(customerId, lat, lng);
+        Personal kept = personal.get(key);
+        if (page > 0 && kept != null && kept.until().isAfter(now)) {
+            return kept;
+        }
+        List<FeedEntry> head = ordered.subList(0, Math.min(MAX_PERSONAL, ordered.size()));
+        var ranking = insight.rankHome(customerId, head.stream().map(FeedEntry::id).toList(), now).orElse(null);
+        if (ranking == null) {
+            personal.remove(key);
+            return null;
+        }
+        Map<UUID, Integer> usual = new java.util.HashMap<>();
+        for (int i = 0; i < head.size(); i++) {
+            usual.put(head.get(i).id(), i);
+        }
+        List<UUID> order = head.stream()
+                .sorted(Comparator.comparing(FeedEntry::restricted)
+                        .thenComparing(Comparator.comparingDouble((FeedEntry e) -> ranking.scores().getOrDefault(e.id(), 0.0)).reversed())
+                        .thenComparingInt(e -> usual.get(e.id())))
+                .map(FeedEntry::id).toList();
+        Personal fresh = new Personal(order, ranking.dishes(), now.plus(PERSONAL_TTL));
+        if (personal.size() > MAX_CACHED_LISTS) {
+            personal.values().removeIf(p -> !p.until().isAfter(now));
+        }
+        personal.put(key, fresh);
+        return fresh;
+    }
+
+    /** A customer's order of their list: shops in {@code order} first in that order, any other after in the usual order. */
+    private record Personal(List<UUID> order, Map<UUID, List<UUID>> dishes, Instant until) {
+
+        List<FeedEntry> apply(List<FeedEntry> entries) {
+            Map<UUID, Integer> rank = new java.util.HashMap<>();
+            for (int i = 0; i < order.size(); i++) {
+                rank.put(order.get(i), i);
+            }
+            List<FeedEntry> ranked = new ArrayList<>(entries.stream().filter(e -> rank.containsKey(e.id())).toList());
+            ranked.sort(Comparator.comparingInt(e -> rank.get(e.id())));
+            entries.stream().filter(e -> !rank.containsKey(e.id())).forEach(ranked::add);
+            return ranked;
+        }
     }
 
     /** Shops whose own radius covers the exact point: held-back shops last, then nearest first. */
@@ -206,6 +282,7 @@ public class HomeFeedService {
             cache.clear();
         }
         idSets.clear();
+        personal.clear();
     }
 
     private record Cached(List<FeedEntry> entries, Instant until) {

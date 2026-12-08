@@ -6,6 +6,9 @@ spring:
     password: ${BONBON_DB_PASSWORD}
 
 bonbon:
+  insight:
+    # the insight container of deploy/compose.prod.yaml
+    url: ${BONBON_INSIGHT_URL:http://insight:8000}
   payment:
     # Bonbon's receiving account and the SePay webhook key have no defaults in production.
     bank:

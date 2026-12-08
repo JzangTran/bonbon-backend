@@ -71,12 +71,15 @@ class HomeFeedController {
         }
         Instant now = Instant.now();
         Set<UUID> excluded = new HashSet<>(hide == null ? List.of() : hide);
+        UUID customer = null;
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
-            excluded.addAll(preferences.hiddenIds(CurrentPrincipal.from(jwt).id(), now));
+            CurrentPrincipal principal = CurrentPrincipal.from(jwt);
+            excluded.addAll(preferences.hiddenIds(principal.id(), now));
+            customer = principal.can("order:create") ? principal.id() : null;
         }
         Set<UUID> categories = displayCategoryId == null ? null : new HashSet<>(displayCategoryId);
         var filters = new HomeFeedService.Filters(sort.equals("RATING"), highlyRated, promotions, bestSellers, nearby);
-        return feed.page(lat, lng, categories, deals, filters, excluded, page, now);
+        return feed.page(lat, lng, categories, deals, filters, excluded, page, customer, now);
     }
 }
