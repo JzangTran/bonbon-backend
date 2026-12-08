@@ -116,7 +116,11 @@ public class NotificationService {
                     }
                 }
                 case CANCELLED -> {
-                    if (customerActed) {
+                    if (customerActed && e.from() == OrderStatus.OUT_FOR_DELIVERY) {
+                        // allowed on the way only when it was late or the shop reported a problem; the food has already left
+                        shop(e).ifPresent(owner -> drafts.add(draft(owner, SHOP, "ORDER_CANCELLED", e, "Khách đã huỷ đơn " + n + " đang giao",
+                                "Khách huỷ vì đơn giao trễ hoặc gặp sự cố. Lần huỷ này tính vào tỷ lệ đơn lỗi của quán.")));
+                    } else if (customerActed) {
                         shop(e).ifPresent(owner -> drafts.add(draft(owner, SHOP, "ORDER_CANCELLED", e, "Khách đã huỷ đơn " + n, "Hãy dừng chuẩn bị đơn này.")));
                     } else if (by == ActorType.ADMIN) {
                         // only a delivery stuck on the way (DeliveryProblemService.cancelStuck)

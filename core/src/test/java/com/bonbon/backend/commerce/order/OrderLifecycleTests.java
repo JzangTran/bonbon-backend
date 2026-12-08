@@ -295,6 +295,9 @@ class OrderLifecycleTests {
                 .andExpect(jsonPath("$.deliveryWatch.incident.delayMinutes").value(15));
 
         call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        // the shop hears it was cancelled on the way and counts against it, not "stop preparing"
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("select body from communication.notifications where order_id = :o::uuid and type = 'ORDER_CANCELLED'")
+                .param("o", id).query(String.class).single()).contains("tỷ lệ đơn lỗi");
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("select count(*) from ordering.shop_fault_events where order_id = :o::uuid and type = 'DELIVERY_FAILED'")
                 .param("o", id).query(Integer.class).single()).isEqualTo(1);
         call(seller, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "VEHICLE", "delayMinutes", 15)).andExpect(status().isConflict())
