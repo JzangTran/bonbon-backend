@@ -15,13 +15,16 @@ import org.springframework.stereotype.Component;
 class OrderTimerJob {
 
     private final OrderTimers timers;
+    private final DeliveryProblemService problems;
 
-    OrderTimerJob(OrderTimers timers) {
+    OrderTimerJob(OrderTimers timers, DeliveryProblemService problems) {
         this.timers = timers;
+        this.problems = problems;
     }
 
     @Scheduled(fixedDelayString = "${bonbon.order.timers.interval:PT1M}", initialDelayString = "PT30S")
     void run() {
         timers.runOnce(Instant.now());
+        problems.watch(Instant.now());
     }
 }

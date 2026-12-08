@@ -20,11 +20,20 @@ public class MerchantOrderService {
     private final ShopOrderingService shops;
     private final ShopOrdersService orders;
     private final CourierTrackingService courier;
+    private final DeliveryProblemService problems;
 
-    MerchantOrderService(ShopOrderingService shops, ShopOrdersService orders, CourierTrackingService courier) {
+    MerchantOrderService(ShopOrderingService shops, ShopOrdersService orders, CourierTrackingService courier, DeliveryProblemService problems) {
         this.shops = shops;
         this.orders = orders;
         this.courier = courier;
+        this.problems = problems;
+    }
+
+    /** The shop says the order is held up on the way; the customer is told and may cancel for free. Answers with the updated order. */
+    public ShopOrdersService.ShopOrderDetail reportDeliveryIncident(CurrentPrincipal caller, UUID orderId, String reason, String note, int delayMinutes) {
+        UUID vendorId = vendorOf(caller);
+        problems.report(vendorId, orderId, reason, note, delayMinutes, caller.id(), Instant.now());
+        return orders.get(vendorId, orderId);
     }
 
     public ShopOrdersService.ShopOrderPage list(CurrentPrincipal caller, Collection<OrderStatus> statuses, LocalDate from, LocalDate to,

@@ -76,6 +76,7 @@ class CourierTrackingServiceImpl implements CourierTrackingService {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", "Gửi vị trí quá dày, vui lòng thử lại sau.");
         }
         redis.opsForValue().set(positionKey(orderId), lat + "," + lng + "," + now.toEpochMilli(), POSITION_TTL);
+        redis.opsForValue().set(seenKey(orderId), Long.toString(now.toEpochMilli()), ROUTE_TTL);
         events.publishEvent(new CourierMoved(orderId, order.getCustomerId(), lat, lng, now));
     }
 
@@ -114,11 +115,17 @@ class CourierTrackingServiceImpl implements CourierTrackingService {
         return new Track(courier, shop, destination, round(route.distanceKm() * share), round(route.durationMinutes() * share), way);
     }
 
+    @Override
+    public java.util.Optional<Instant> lastSeen(UUID orderId) {
+        String value = redis.opsForValue().get(seenKey(orderId));
+        return value == null ? java.util.Optional.empty() : java.util.Optional.of(Instant.ofEpochMilli(Long.parseLong(value)));
+    }
+
     /** Once the order is delivered, cancelled or given up on, where the courier was is forgotten. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onStatusChanged(OrderStatusChanged event) {
         if (event.to() != null && event.to().isTerminal()) {
-            redis.delete(List.of(positionKey(event.orderId()), routeKey(event.orderId())));
+            redis.delete(List.of(positionKey(event.orderId()), routeKey(event.orderId()), seenKey(event.orderId())));
         }
     }
 
@@ -208,6 +215,10 @@ class CourierTrackingServiceImpl implements CourierTrackingService {
 
     private static String positionKey(UUID orderId) {
         return "courier:position:" + orderId;
+    }
+
+    private static String seenKey(UUID orderId) {
+        return "courier:seen:" + orderId;
     }
 
     private static String routeKey(UUID orderId) {

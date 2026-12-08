@@ -45,7 +45,7 @@ public interface ShopOrdersService {
     record ShopOrderDetail(UUID id, long number, OrderStatus status, String paymentMethod, String paymentStatus,
             String customerName, String customerPhone, String deliveryAddress, String note, boolean contactMasked,
             List<Line> items, Totals totals, Instant placedAt, Instant responseDeadline, Instant handoverDeadline,
-            List<Step> timeline) {
+            List<Step> timeline, DeliveryProblemService.Watch deliveryWatch) {
     }
 
     /** {@code menuItemId} lets the shop mark the dish sold out from the order; null for a dish since deleted. */

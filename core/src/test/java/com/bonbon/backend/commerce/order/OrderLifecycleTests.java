@@ -62,6 +62,9 @@ class OrderLifecycleTests {
     @Autowired
     org.springframework.data.redis.core.StringRedisTemplate redis;
 
+    @Autowired
+    com.bonbon.backend.commerce.order.services.DeliveryProblemService problems;
+
     String seller;
     UUID sellerId;
     UUID vendorId;
@@ -180,12 +183,9 @@ class OrderLifecycleTests {
         call(seller, post("/api/merchant/orders/" + id + "/cancel"), Map.of()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
         call(seller, post("/api/merchant/orders/" + id + "/cancel"), Map.of("reason", "Hỏng bếp")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
         assertThat(stock()).isEqualTo(10);
-        // From the door there is no cancel.
-        String out = place(1);
-        call(seller, post("/api/merchant/orders/" + out + "/confirm"), null);
-        call(seller, post("/api/merchant/orders/" + out + "/status"), Map.of("to", "PREPARING"));
-        call(seller, post("/api/merchant/orders/" + out + "/status"), Map.of("to", "OUT_FOR_DELIVERY"));
-        call(seller, post("/api/merchant/orders/" + out + "/cancel"), Map.of("reason", "x")).andExpect(status().isConflict());
+        // on the way the shop may still give up (theShopMayGiveUpOnTheWayWithAReason), never without a reason
+        String out = onTheWay();
+        call(seller, post("/api/merchant/orders/" + out + "/cancel"), Map.of()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REASON_REQUIRED"));
     }
 
     @Test
@@ -276,6 +276,67 @@ class OrderLifecycleTests {
         call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "DELIVERED"));
         call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isConflict());
         org.assertj.core.api.Assertions.assertThat(redis.hasKey("courier:position:" + id)).isFalse();
+    }
+
+    @Test
+    void aProblemOnTheWayLetsTheCustomerCancelForFreeAndCountsAgainstTheShop() throws Exception {
+        String id = onTheWay();
+        call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_TRANSITION"));
+        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.deliveryWatch.late").value(false))
+                .andExpect(jsonPath("$.deliveryWatch.customerMayCancel").value(false)).andExpect(jsonPath("$.deliveryWatch.expectedBy").isString());
+
+        call(seller, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "SPACESHIP", "delayMinutes", 15)).andExpect(status().isBadRequest());
+        call(customer, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "VEHICLE", "delayMinutes", 15)).andExpect(status().isForbidden());
+        call(seller, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "VEHICLE", "note", "Thủng lốp", "delayMinutes", 15))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.deliveryWatch.incident.reason").value("VEHICLE"));
+        org.assertj.core.api.Assertions.assertThat(notifications(id, "DELIVERY_INCIDENT")).isEqualTo(1);
+        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.deliveryWatch.customerMayCancel").value(true))
+                .andExpect(jsonPath("$.deliveryWatch.incident.delayMinutes").value(15));
+
+        call(customer, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("select count(*) from ordering.shop_fault_events where order_id = :o::uuid and type = 'DELIVERY_FAILED'")
+                .param("o", id).query(Integer.class).single()).isEqualTo(1);
+        call(seller, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "VEHICLE", "delayMinutes", 15)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_OUT_FOR_DELIVERY"));
+    }
+
+    @Test
+    void theSystemNoticesALateOrderAndASilentCourierOnce() throws Exception {
+        String id = onTheWay();
+        java.time.Instant now = java.time.Instant.now();
+        problems.watch(now);
+        org.assertj.core.api.Assertions.assertThat(notifications(id, "DELIVERY_LATE")).isZero();
+
+        jdbc.sql("update ordering.orders set out_for_delivery_at = now() - interval '40 minutes' where id = :o::uuid").param("o", id).update();
+        redis.opsForValue().set("courier:seen:" + id, Long.toString(now.minusSeconds(600).toEpochMilli()));
+        problems.watch(now);
+        problems.watch(now.plusSeconds(60));
+        // one to the customer and one to the shop, and only once
+        org.assertj.core.api.Assertions.assertThat(notifications(id, "DELIVERY_LATE")).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(notifications(id, "COURIER_SIGNAL_LOST")).isEqualTo(1);
+        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.deliveryWatch.late").value(true))
+                .andExpect(jsonPath("$.deliveryWatch.customerMayCancel").value(true));
+    }
+
+    @Test
+    void theShopMayGiveUpOnTheWayWithAReason() throws Exception {
+        String id = onTheWay();
+        call(seller, post("/api/orders/" + id + "/cancel"), Map.of("reason", "Người giao gặp tai nạn")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    private String onTheWay() throws Exception {
+        String id = place(1);
+        call(seller, post("/api/merchant/orders/" + id + "/confirm"), null);
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "PREPARING"));
+        call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "OUT_FOR_DELIVERY"));
+        return id;
+    }
+
+    private int notifications(String orderId, String type) {
+        return jdbc.sql("select count(*) from communication.notifications where order_id = :o::uuid and type = :t")
+                .param("o", orderId).param("t", type).query(Integer.class).single();
     }
 
     @Test

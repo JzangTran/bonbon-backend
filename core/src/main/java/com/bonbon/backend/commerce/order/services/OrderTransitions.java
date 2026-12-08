@@ -62,12 +62,14 @@ public class OrderTransitions {
                 PENDING_PAYMENT, Set.of(CANCELLED),
                 PLACED, Set.of(CANCELLED),
                 CONFIRMED, Set.of(CANCELLED),
-                OUT_FOR_DELIVERY, Set.of(DELIVERED, NOT_DELIVERED)));
+                // cancelling on the way only when it is late or the shop reported a problem (DeliveryProblemService)
+                OUT_FOR_DELIVERY, Set.of(DELIVERED, NOT_DELIVERED, CANCELLED)));
         ALLOWED.put(Actor.SHOP, Map.of(
                 PLACED, Set.of(CONFIRMED, REJECTED),
                 CONFIRMED, Set.of(PREPARING, CANCELLED),
                 PREPARING, Set.of(OUT_FOR_DELIVERY, CANCELLED),
-                OUT_FOR_DELIVERY, Set.of(DELIVERED)));
+                // giving up on the way (accident, lost the food), with a reason; counts against the shop
+                OUT_FOR_DELIVERY, Set.of(DELIVERED, CANCELLED)));
         ALLOWED.put(Actor.SYSTEM, Map.of(
                 // Payment arrived (PLACED) or the payment window ran out (CANCELLED).
                 PENDING_PAYMENT, Set.of(PLACED, CANCELLED),

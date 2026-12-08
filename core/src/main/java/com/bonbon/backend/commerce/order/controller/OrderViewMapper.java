@@ -45,6 +45,6 @@ final class OrderViewMapper {
         return new OrderViews.Detail(d.id(), d.number(), d.status(), d.paymentMethod(), d.paymentStatus(), null,
                 new OrderViews.Delivery(d.customerName(), d.customerPhone(), d.deliveryAddress(), d.note()), lines,
                 new OrderViews.Totals(t.itemsTotal(), t.discount(), t.deliveryFee(), t.grandTotal()), d.placedAt(), timeline, null, null, null,
-                d.responseDeadline(), d.handoverDeadline(), d.contactMasked());
+                d.responseDeadline(), d.handoverDeadline(), d.contactMasked(), OrderViews.DeliveryWatch.of(d.deliveryWatch()));
     }
 }

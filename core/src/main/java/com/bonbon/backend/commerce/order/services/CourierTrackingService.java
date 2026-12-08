@@ -18,6 +18,9 @@ public interface CourierTrackingService {
     /** What the customer's map shows: where the courier is (null before the first report), the shop, the drop-off and the way left. */
     Track track(UUID customerId, UUID orderId, Instant now);
 
+    /** When the courier's phone last sent a position for the order (kept 3 hours), empty if it never did. */
+    java.util.Optional<Instant> lastSeen(UUID orderId);
+
     @io.swagger.v3.oas.annotations.media.Schema(name = "CourierTrackPoint")
     record Point(double lat, double lng) {
     }

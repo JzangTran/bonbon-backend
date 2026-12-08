@@ -13,6 +13,8 @@ public class OrderSettings {
     static final String HANDOVER_MINUTES = "order.handover_minutes";
     static final String AUTO_DELIVERED_HOURS = "order.auto_delivered_hours";
     static final String PAYMENT_MINUTES = "order.payment_minutes";
+    static final String DELIVERY_EXPECTED_MINUTES = "order.delivery_expected_minutes";
+    static final String COURIER_LOST_MINUTES = "order.courier_lost_minutes";
 
     private final SystemSettingsService settings;
 
@@ -38,5 +40,15 @@ public class OrderSettings {
     /** How long an online order may wait for its payment before the system cancels it. */
     public Duration paymentWindow() {
         return Duration.ofMinutes(settings.getLong(PAYMENT_MINUTES, 15));
+    }
+
+    /** How long the way from the shop should take inside one area; later than that (plus any delay the shop reported) is late. */
+    public Duration expectedDelivery() {
+        return Duration.ofMinutes(settings.getLong(DELIVERY_EXPECTED_MINUTES, 30));
+    }
+
+    /** How long the courier's phone may stay silent, after it has sent a position, before the shop is told. */
+    public Duration courierLost() {
+        return Duration.ofMinutes(settings.getLong(COURIER_LOST_MINUTES, 5));
     }
 }
