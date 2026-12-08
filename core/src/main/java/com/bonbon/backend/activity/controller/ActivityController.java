@@ -41,6 +41,7 @@ class ActivityController {
     @ApiError(status = 400, code = "VALIDATION_FAILED", when = "Thiếu `deviceId`, `sessionId`, không có sự kiện, hơn 50 sự kiện, hoặc một trường sai kiểu, quá dài.")
     @ApiError(status = 429, code = "TOO_MANY_REQUESTS", when = "Hơn 30 lô trong một phút từ cùng thiết bị.")
     @PostMapping("/events")
+    @PreAuthorize("permitAll()") // guests too: they are told apart by the install id
     ActivityViews.Receipt record(@AuthenticationPrincipal Jwt jwt, @RequestHeader(value = "X-App-Platform", required = false) String platform,
             @RequestHeader(value = "X-App-Version", required = false) String version, @Valid @RequestBody ActivityRequests.Batch batch) {
         UUID customer = null;
