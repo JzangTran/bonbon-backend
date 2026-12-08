@@ -99,6 +99,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/help-articles/ask").permitAll()
                         // SePay reports each transfer into Bonbon's account server to server; it carries no token, the API key is the trust (SepayService).
                         .requestMatchers(HttpMethod.POST, "/api/payments/sepay").permitAll()
+                        // The app reports activity before login too; guests are told apart by the install id (ActivityService).
+                        .requestMatchers(HttpMethod.POST, "/api/activity/events").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(permissionsConverter()))
