@@ -95,6 +95,24 @@ orders are dated from the run, so a run some weeks later adds the newer weeks. I
 docker compose exec -T postgres psql -U bonbon -d bonbon -v ON_ERROR_STOP=1 < demo-data/sales-trends.sql
 ```
 
+## Neighbourhood shops from OpenStreetMap (SQL)
+
+`osm-shops.sql` adds 174 approved shops around Bình Thạnh (within 1.5 km of 10.8003, 106.7090), one at each eatery
+OpenStreetMap lists there. Only the position comes from OpenStreetMap: names, menus, prices and opening hours are made up
+per kind of place (cơm, phở, bánh mì, cà phê, trà sữa…), and logos, covers and dish photos are reused from the shops
+already in the database, so seed those first. Every shop gets an owner account `osm-quanNNN@seed.bonbon.test`. Ids
+start with `f00d` and rows that exist are skipped, so a second run adds nothing.
+
+```bash
+docker compose exec -T postgres psql -U bonbon -d bonbon -v ON_ERROR_STOP=1 < demo-data/osm-shops.sql
+```
+
+`osm-shops-remove.sql` deletes them again, and refuses while any of them has orders.
+
+To regenerate, `osm/places-binh-thanh.json` is the Overpass result and `python demo-data/osm/make_sql.py demo-data/osm/places-binh-thanh.json > demo-data/osm-shops.sql` writes the SQL.
+Positions are © OpenStreetMap contributors, available under the
+[Open Database Licence](https://www.openstreetmap.org/copyright).
+
 ## Start over
 
 ```bash
