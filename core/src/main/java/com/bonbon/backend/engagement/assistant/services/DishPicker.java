@@ -40,7 +40,7 @@ class DishPicker {
             "nguoi", "muon", "nao", "co", "khong", "di", "nhe", "nha", "mot", "va", "la", "voi", "it", "nhieu", "goi", "y", "ban", "do",
             "thi", "de", "hom", "dang", "them", "can", "duoc", "ma", "hay", "hoac", "tren", "khoang", "re", "ngon", "quan", "uong",
             "bua", "nen", "dat", "oi", "em", "anh", "chi", "nghin", "ngan", "dong", "vnd", "tien", "gia", "tro", "lai", "xiu", "chut",
-            "luon", "nua", "ok", "vay", "the", "sao", "ne", "dem", "khuya", "giup", "tim", "xem", "nhat", "hon", "gium", "dum");
+            "luon", "nua", "ok", "vay", "the", "sao", "ne", "dem", "khuya", "giup", "tim", "xem", "nhat", "hon", "gium", "dum", "may", "bang", "bao");
     private static final Map<String, Object> SCHEMA = Map.of(
             "type", "object",
             "properties", Map.of(
@@ -68,7 +68,9 @@ class DishPicker {
     /** The customer's words that could name a dish: folded, without the filler. */
     static Set<String> dishWords(String text) {
         Set<String> words = new LinkedHashSet<>(Folding.words(text));
-        words.removeIf(w -> w.length() < 2 || FILLER.contains(w) || w.chars().anyMatch(Character::isDigit));
+        // "tầm" (about) folds like "tấm": kept in "cơm tấm"
+        boolean comTam = Folding.padded(text).contains(" com tam ");
+        words.removeIf(w -> w.length() < 2 || (FILLER.contains(w) && !(comTam && w.equals("tam"))) || w.chars().anyMatch(Character::isDigit));
         return words;
     }
 

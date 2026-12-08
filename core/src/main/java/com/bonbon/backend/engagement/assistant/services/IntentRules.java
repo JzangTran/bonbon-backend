@@ -24,7 +24,8 @@ final class IntentRules {
 
     private static final List<String> ABOUT = List.of("ban la ai", "ban ten gi", "ban lam duoc gi", "ban giup duoc gi", "ban co the lam gi",
             "ban biet lam gi", "ban lam gi", "ban giup gi", "ban la gi", "ban la bot", "ban co phai nguoi", "tro ly la gi", "huong dan dung tro ly",
-            "hoi duoc gi", "hoi gi duoc", "giup duoc gi", "lam duoc nhung gi", "co the hoi gi");
+            "hoi duoc gi", "hoi gi duoc", "giup duoc gi", "lam duoc nhung gi", "co the hoi gi", "chatgpt", "gpt", "gemini", "ai tao ra ban",
+            "ban co phai la", "ban la robot", "ban la ai a");
     private static final List<String> HISTORY = List.of("hoi gi", "hoi nhung gi", "hoi cai gi", "cau truoc", "cau hoi truoc", "nhac lai cau",
             "vua hoi", "da hoi", "nay hoi", "luc nay hoi", "ban nay hoi", "hoi luc nay", "hoi ban nay");
     private static final List<String> ORDER_WORDS = List.of("don", "don hang", "giao", "ship", "shipper");
@@ -39,6 +40,11 @@ final class IntentRules {
     static final List<String> SHOP_RATING = List.of("danh gia", "bao nhieu sao", "may sao", "review", "uy tin", "chat luong");
     static final List<String> SHOP_DISTANCE = List.of("gan nhat", "gan day", "xa khong", "bao xa", "bao nhieu km", "cach bao", "o dau",
             "dia chi");
+    /** Size and portion: "size L", "pizza mấy inch", "ly bao nhiêu ml", "đủ mấy người ăn". */
+    static final List<String> SIZE = List.of("size", "kich thuoc", "kich co", "co lon", "co nho", "co vua", "inch", "ml", "lit", "gram",
+            "gam", "kg", "dinh luong", "khoi luong", "phan lon", "phan nho", "lon hay nho", "to hay nho", "lon khong", "to khong",
+            "may nguoi an", "bao nhieu nguoi an", "du may nguoi", "an du khong", "du no khong", "bao nhieu mieng", "may mieng",
+            "bao nhieu cai", "may cai", "bao nhieu cuon", "may cuon", "bao nhieu xien", "may xien");
     static final List<String> SHOP_DEALS = List.of("khuyen mai", "voucher", "ma giam", "giam gia", "uu dai", "sale");
     private static final List<String> SHOP_WORDS = List.of("quan", "quan nao", "cua hang", "tiem", "shop");
     private static final List<String> FOOD = List.of("an", "uong", "mon", "them", "doi", "bung", "goi y", "nen an", "bua", "do an",
@@ -89,6 +95,10 @@ final class IntentRules {
 
     static boolean aboutShops(String padded) {
         return Folding.hasAny(padded, SHOP_WORDS);
+    }
+
+    static boolean size(String padded) {
+        return Folding.hasAny(padded, SIZE);
     }
 
     static boolean food(String padded) {

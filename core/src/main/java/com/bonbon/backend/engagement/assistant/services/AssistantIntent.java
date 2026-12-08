@@ -20,6 +20,12 @@ public enum AssistantIntent {
     APP_HELP,
     /** What to eat. */
     DISH,
+    /** How big a dish is: its size options, or what its description says. */
+    DISH_SIZE,
+    /** Self-harm, something dangerous or illegal, other people's details, politics: a fixed line, never the model. */
+    SENSITIVE,
+    /** Nothing to do with ordering (weather, homework, football): a fixed line. */
+    OFF_TOPIC,
     /** Anything else; the language model answers, inside the assistant's scope. */
     OTHER
 }

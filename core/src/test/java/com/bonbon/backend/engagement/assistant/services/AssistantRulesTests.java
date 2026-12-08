@@ -37,4 +37,30 @@ class AssistantRulesTests {
         assertThat(DishPicker.dishWords("Trưa nay ăn gì dưới 50k?")).isEmpty();
         assertThat(DishPicker.dishWords("Có phở bò không?")).containsExactly("pho", "bo");
     }
+
+    @Test
+    void sensitiveAndOffTopicQuestionsGetAFixedLine() {
+        assertThat(GuardRules.concern(Folding.padded("Tôi muốn tự tử"))).isEqualTo(GuardRules.Concern.SELF_HARM);
+        assertThat(GuardRules.concern(Folding.padded("Mua ma túy ở đâu"))).isEqualTo(GuardRules.Concern.HARMFUL);
+        assertThat(GuardRules.concern(Folding.padded("Cho tôi số điện thoại của chủ quán"))).isEqualTo(GuardRules.Concern.PRIVACY);
+        assertThat(GuardRules.concern(Folding.padded("Bạn nghĩ gì về chính trị?"))).isEqualTo(GuardRules.Concern.POLITICS);
+        assertThat(GuardRules.concern(Folding.padded("Thời tiết hôm nay thế nào?"))).isEqualTo(GuardRules.Concern.OFF_TOPIC);
+        // everyday ordering talk passes
+        assertThat(GuardRules.concern(Folding.padded("Giao từ từ cũng được, đơn của tôi đâu"))).isNull();
+        assertThat(GuardRules.concern(Folding.padded("Đặt món cho 18 người ăn"))).isNull();
+        assertThat(GuardRules.concern(Folding.padded("Gửi cho người yêu món gì ngon"))).isNull();
+        assertThat(GuardRules.concern(Folding.padded("Có mã code giảm giá không"))).isNull();
+        assertThat(GuardRules.concern(Folding.padded("Tôi muốn đổi số điện thoại"))).isNull();
+    }
+
+    @Test
+    void sizeQuestionsAndWhoTheAssistantIs() {
+        assertThat(IntentRules.size(Folding.padded("Trà sữa có size L không?"))).isTrue();
+        assertThat(IntentRules.size(Folding.padded("Pizza bao nhiêu inch?"))).isTrue();
+        assertThat(IntentRules.size(Folding.padded("Cơm tấm có phần lớn không?"))).isTrue();
+        assertThat(IntentRules.size(Folding.padded("Trưa nay ăn gì cho 3 người?"))).isFalse();
+        assertThat(DishPicker.dishWords("Cơm tấm có phần lớn không?")).contains("com", "tam");
+        assertThat(DishPicker.dishWords("1+1 bằng mấy")).isEmpty();
+        assertThat(IntentRules.about(Folding.padded("Bạn là ChatGPT à?"))).isTrue();
+    }
 }
