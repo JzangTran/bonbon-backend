@@ -27,7 +27,12 @@ public interface ShopCatalogService {
     List<FeedEntry> feedEntries(Double lat, Double lng, double reachKm, java.util.Set<UUID> categoryIds);
 
     /** The cards of a page of the home page, in the order of {@code ids}: the shop and up to 10 dishes it has now, discounted first. */
-    List<FeedCard> feedCards(List<UUID> ids, Double lat, Double lng);
+    default List<FeedCard> feedCards(List<UUID> ids, Double lat, Double lng) {
+        return feedCards(ids, lat, lng, List.of());
+    }
+
+    /** The same, with {@code firstDishes} (best first, any shop) ahead of the others in each card: the dishes that fit the customer. */
+    List<FeedCard> feedCards(List<UUID> ids, Double lat, Double lng, List<UUID> firstDishes);
 
     /**
      * {@code restricted}: the shop is held back (unpaid commission, performance) and goes last. {@code maxDiscountPercent} is the

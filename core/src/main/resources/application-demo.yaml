@@ -8,6 +8,9 @@ spring:
     password: ${BONBON_DB_PASSWORD}
 
 bonbon:
+  insight:
+    # the insight container of deploy/compose.prod.yaml
+    url: ${BONBON_INSIGHT_URL:http://insight:8000}
   payment:
     # The demo's own receiving account; the dev webhook key lets the demo post a transfer by hand.
     sepay:

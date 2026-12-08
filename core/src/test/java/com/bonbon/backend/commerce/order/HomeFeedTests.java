@@ -13,6 +13,7 @@ import com.bonbon.backend.identity.authentication.entity.User;
 import com.bonbon.backend.identity.authentication.repository.UserRepository;
 import com.bonbon.backend.identity.authentication.services.TokenService;
 import com.bonbon.backend.commerce.order.services.HomeFeedService;
+import com.bonbon.backend.shared.insight.InsightClient;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -68,6 +70,10 @@ class HomeFeedTests {
 
     @Autowired
     HomeFeedService feed;
+
+    /** Insight is a separate service; here it answers what each test says (nothing by default: the usual order). */
+    @MockitoBean
+    InsightClient insight;
 
     String leaf;
     String display;
@@ -331,6 +337,58 @@ class HomeFeedTests {
             jdbc.sql(ORDER_SQL).param("c", owner).param("v", UUID.fromString(shopId)).param("s", status)
                     .param("at", java.sql.Timestamp.from(Instant.now().minusSeconds(daysAgo * 86_400L))).update();
         }
+    }
+
+    @Test
+    void insightOrdersASignedInCustomersPlainListAndPutsTheDishesThatFitFirst() throws Exception {
+        double lng = 140.3;   // a meridian no other test uses
+        List<String> shops = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            shops.add(shop("Riêng " + i, baseLat + (0.1 + i * 0.05) * KM, lng, 2, 30_000, null));
+        }
+        // the farthest shop has a second dish, the one that fits the customer
+        String fits = secondDish(shops.get(11), "Bún bò hợp ý");
+        Map<UUID, Double> scores = new java.util.HashMap<>();
+        for (int i = 0; i < 12; i++) {
+            scores.put(UUID.fromString(shops.get(i)), (double) i);   // the reverse of nearest first
+        }
+        org.mockito.Mockito.when(insight.rankHome(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.Optional.of(new InsightClient.HomeRanking(scores, Map.of(UUID.fromString(shops.get(11)), List.of(UUID.fromString(fits))))));
+
+        call(customer, plainFeed(lng, 0), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].shop.id").value(shops.get(11)))
+                .andExpect(jsonPath("$.items[0].dishes[0].id").value(fits))
+                .andExpect(jsonPath("$.items[9].shop.id").value(shops.get(2)));
+        // "load more" keeps that order without asking again: nothing repeated, nothing skipped
+        call(customer, plainFeed(lng, 1), null)
+                .andExpect(jsonPath("$.items[*].shop.id", contains(shops.get(1), shops.get(0))));
+        org.mockito.Mockito.verify(insight, org.mockito.Mockito.times(1)).rankHome(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any());
+
+        // a guest, or a list narrowed by the customer, keeps the usual order and insight is not asked
+        mvc.perform(plainFeed(lng, 0)).andExpect(jsonPath("$.items[0].shop.id").value(shops.get(0)));
+        call(customer, plainFeed(lng, 0).param("sort", "RATING"), null).andExpect(status().isOk());
+        org.mockito.Mockito.verify(insight, org.mockito.Mockito.times(1)).rankHome(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void whenInsightCannotAnswerTheListIsTheUsualOne() throws Exception {
+        double lng = 141.3;
+        String near = shop("Gần riêng", baseLat + 0.1 * KM, lng, 2, 30_000, null);
+        shop("Xa riêng", baseLat + 0.5 * KM, lng, 2, 30_000, null);
+        call(customer, plainFeed(lng, 0), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].shop.id").value(near));
+    }
+
+    private MockHttpServletRequestBuilder plainFeed(double lng, int page) {
+        return get("/api/feed").param("lat", String.valueOf(baseLat)).param("lng", String.valueOf(lng)).param("page", String.valueOf(page));
+    }
+
+    private String secondDish(String shopId, String name) throws Exception {
+        String section = jdbc.sql("select id from menu_sections where vendor_id = :v limit 1").param("v", UUID.fromString(shopId)).query(UUID.class).single().toString();
+        call(tokenOf(shopId), post("/api/merchant/menu-items"), Map.of("sectionId", section, "categoryId", leaf, "name", name, "price", 45_000))
+                .andExpect(status().isCreated());
+        feed.clearCache();
+        return jdbc.sql("select id from menu_items where vendor_id = :v and name = :n").param("v", UUID.fromString(shopId)).param("n", name)
+                .query(UUID.class).single().toString();
     }
 
     private final Map<String, String> tokensByShop = new java.util.HashMap<>();
