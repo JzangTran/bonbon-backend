@@ -219,9 +219,9 @@ class OrderController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(operationId = "getCourierTrack", summary = "Theo dõi người đi giao", description = "Dành cho khách, khi đơn đang giao (`OUT_FOR_DELIVERY`). Vị trí người đi giao (nếu đã có), quán, chỗ giao, phần đường còn lại và thời gian ước tính. Mở màn hình thì gọi một lần, sau đó nghe tin `courier` trên socket và gọi lại khi cần vẽ lại đường (vd. mỗi 30 giây).")
+    @Operation(operationId = "getCourierTrack", summary = "Theo dõi đơn trên bản đồ", description = "Dành cho khách, từ lúc đặt tới khi giao xong (`PENDING_PAYMENT` tới `OUT_FOR_DELIVERY`). Quán, chỗ giao và đường đi giữa hai nơi; khi đơn đang giao thì thêm vị trí người đi giao (nếu đã có), phần đường còn lại và thời gian ước tính. Mở màn hình thì gọi một lần, sau đó nghe tin `courier` trên socket và gọi lại khi cần vẽ lại đường (vd. mỗi 30 giây).")
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của khách.")
-    @ApiError(status = 409, code = "COURIER_NOT_AVAILABLE", when = "Đơn không ở bước đang giao; `status` là trạng thái hiện tại.")
+    @ApiError(status = 409, code = "COURIER_NOT_AVAILABLE", when = "Đơn đã kết thúc (giao xong, huỷ, từ chối); `status` là trạng thái hiện tại.")
     @GetMapping("/{id}/courier")
     @PreAuthorize("hasAuthority('order:create')")
     OrderViews.CourierTrack courierTrack(CurrentPrincipal principal, @PathVariable UUID id) {

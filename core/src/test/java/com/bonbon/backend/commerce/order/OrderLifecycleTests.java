@@ -248,14 +248,16 @@ class OrderLifecycleTests {
     }
 
     @Test
-    void theCustomerFollowsTheCourierOnlyWhileTheOrderIsOnItsWay() throws Exception {
+    void theCustomerFollowsTheOrderOnAMapAndTheCourierOnlyWhileItIsOnItsWay() throws Exception {
         String id = place(1);
+        // from the moment it is placed: the shop, the drop-off and the road, without a courier
+        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isOk()).andExpect(jsonPath("$.courier").doesNotExist())
+                .andExpect(jsonPath("$.shop.lat").isNumber()).andExpect(jsonPath("$.destination.lat").isNumber());
         call(seller, post("/api/merchant/orders/" + id + "/confirm"), null);
         call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "PREPARING"));
         call(seller, put("/api/orders/" + id + "/courier"), Map.of("lat", 21.0, "lng", 105.8)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("COURIER_NOT_AVAILABLE")).andExpect(jsonPath("$.status").value("PREPARING"));
-        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("COURIER_NOT_AVAILABLE"));
+        call(customer, get("/api/orders/" + id + "/courier"), null).andExpect(status().isOk()).andExpect(jsonPath("$.courier").doesNotExist());
 
         call(seller, post("/api/merchant/orders/" + id + "/status"), Map.of("to", "OUT_FOR_DELIVERY"));
         // before the first report: the way from the shop
