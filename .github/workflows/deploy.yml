@@ -19,6 +19,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/jzangtran/bonbon-backend
+  INSIGHT_IMAGE: ghcr.io/jzangtran/bonbon-insight
 
 jobs:
   deploy:
@@ -47,8 +48,24 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.event.workflow_run.head_sha || github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=core
+          cache-to: type=gha,mode=max,scope=core
+      # insight: the Python service behind core (only core calls it); commits from before the split have none
+      - name: Find the insight service
+        id: insight
+        run: echo "present=$([ -f insight/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Build and push insight
+        if: steps.insight.outputs.present == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: insight
+          push: true
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: |
+            ${{ env.INSIGHT_IMAGE }}:latest
+            ${{ env.INSIGHT_IMAGE }}:${{ github.event.workflow_run.head_sha || github.sha }}
+          cache-from: type=gha,scope=insight
+          cache-to: type=gha,mode=max,scope=insight
       - name: Roll out on the server
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -59,3 +76,9 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           # the server's key only runs the deploy script, which takes the service to update
           ssh -i ~/.ssh/deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" backend
+          # core first: that run also fetches the newest deploy.sh, which knows insight
+          # (exit 2 is the usage error of a server whose stack does not have insight yet: the image is pushed, Deploy config starts it)
+          if [ "${{ steps.insight.outputs.present }}" = true ]; then
+            ssh -i ~/.ssh/deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" insight || {
+              code=$?; [ "$code" -eq 2 ] || exit "$code"; echo "::warning::the server does not run insight yet"; }
+          fi
