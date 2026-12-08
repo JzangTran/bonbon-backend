@@ -1,4 +1,4 @@
-package com.bonbon.backend.commerce.order.dto;
+package com.bonbon.backend.engagement.assistant.dto;
 
 import java.util.List;
 
@@ -30,4 +30,10 @@ public final class AssistantRequests {
     }
 
     public enum Role { USER, ASSISTANT }
+
+    @Schema(name = "AssistantSavedAnswerRequest", description = "Câu trả lời mẫu cho một câu hỏi hay gặp; câu hỏi so khớp không dấu, không phân biệt hoa thường, bỏ dấu câu.")
+    public record SaveAnswer(
+            @Schema(description = "Câu hỏi, tối đa 200 ký tự.") @NotBlank @Size(max = 200) String question,
+            @Schema(description = "Câu trả lời trợ lý sẽ đưa nguyên văn, tối đa 1000 ký tự.") @NotBlank @Size(max = 1000) String answer) {
+    }
 }

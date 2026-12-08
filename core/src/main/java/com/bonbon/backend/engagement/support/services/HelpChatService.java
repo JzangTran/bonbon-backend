@@ -75,6 +75,21 @@ public class HelpChatService {
         return new HelpChatDtos.Answer(true, best.article().id(), best.article().title(), best.article().body(), more);
     }
 
+    /** An article that answers a question, for the "Hỏi AI" assistant. */
+    public record Match(UUID id, String title, String body, int score) {
+    }
+
+    /** The article that best answers {@code question} for this audience, by the same scoring as the help chat; nothing is logged. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Match> bestArticle(String question, String audience) {
+        List<Scored> ranked = rank(question, audience);
+        if (ranked.isEmpty() || ranked.get(0).score() < MIN_SCORE) {
+            return java.util.Optional.empty();
+        }
+        Article a = ranked.get(0).article();
+        return java.util.Optional.of(new Match(a.id(), a.title(), a.body(), ranked.get(0).score()));
+    }
+
     /** Recent questions nothing answered, the same question (folded) counted once with how often it was asked. */
     @Transactional(readOnly = true)
     public List<HelpChatDtos.Unanswered> unanswered(int days, int limit) {
