@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import com.bonbon.backend.shared.openapi.ApiError;
 import com.bonbon.backend.shared.openapi.ApiTags;
 import com.bonbon.backend.operation.statistics.dto.PlatformStatsViews;
+import com.bonbon.backend.operation.statistics.services.AnomalyService;
 import com.bonbon.backend.operation.statistics.services.PlatformStatisticsService;
+import com.bonbon.backend.shared.insight.InsightClient;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 class PlatformStatsController {
 
     private final PlatformStatisticsService statistics;
+    private final AnomalyService anomalies;
 
-    PlatformStatsController(PlatformStatisticsService statistics) {
+    PlatformStatsController(PlatformStatisticsService statistics, AnomalyService anomalies) {
         this.statistics = statistics;
+        this.anomalies = anomalies;
     }
 
     @Operation(operationId = "getPlatformOverview", summary = "Tổng quan hệ thống", description = "Số đơn đã giao, doanh thu gộp, hoa hồng, số cửa hàng và khách hoạt động trong khoảng `from`–`to` (mặc định 30 ngày gần nhất, gồm cả hai đầu), chia theo `granularity`: `day` (mặc định), `week` (từ thứ Hai) hoặc `month`. \"Hoạt động\" là có ít nhất một đơn đã giao trong khoảng. Trả mọi kỳ, kỳ không có đơn là 0.")
@@ -56,5 +60,12 @@ class PlatformStatsController {
     PlatformStatsViews.UserGrowth userGrowth(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(required = false) String granularity) {
         return statistics.userGrowth(from, to, granularity);
+    }
+
+    @Operation(operationId = "getAnomalies", summary = "Điểm bất thường", description = "Những con số tuần qua (hôm qua và 6 ngày trước, giờ Việt Nam) lệch xa mức thường thấy: chỉ số toàn sàn theo ngày so với cùng thứ của 4 tuần trước; cửa hàng có số đơn tăng vọt, giảm mạnh, tỷ lệ đơn hỏng tăng hoặc một khách chiếm phần lớn đơn; một máy cài app hay một số điện thoại nhận hàng dùng cho nhiều tài khoản khách (30 ngày); từ khoá nhiều người tìm mà không ra kết quả. Mỗi mục chỉ nêu cái gì lệch và so với gì, không kết luận vi phạm: quản trị viên mở cửa hàng hoặc tài khoản để xem và tự quyết.")
+    @ApiError(status = 503, code = "ANOMALIES_UNAVAILABLE", when = "Dịch vụ phân tích đang tắt hoặc không trả lời kịp.")
+    @GetMapping("/anomalies")
+    InsightClient.Anomalies anomalies() {
+        return anomalies.anomalies();
     }
 }

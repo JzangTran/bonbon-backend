@@ -54,6 +54,26 @@ class HttpInsightClient implements InsightClient {
         }
     }
 
+    record AnomaliesRequest(Instant at) {
+    }
+
+    @Override
+    public Optional<Anomalies> anomalies(Instant at) {
+        try {
+            Anomalies found = reports.post().uri("/anomalies").body(new AnomaliesRequest(at)).retrieve().body(Anomalies.class);
+            if (found == null || found.since() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new Anomalies(found.since(), found.until(), listOf(found.findings()).stream()
+                    .map(f -> new Anomaly(f.kind(), f.subjectType(), f.subjectId(), f.subjectName(), f.metric(), f.day(), f.value(), f.expected(),
+                            f.count(), listOf(f.accounts())))
+                    .toList()));
+        } catch (RuntimeException e) {
+            log.warn("Insight did not answer the anomalies ({})", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     private static <T> List<T> listOf(List<T> items) {
         return items == null ? List.of() : List.copyOf(items);
     }
