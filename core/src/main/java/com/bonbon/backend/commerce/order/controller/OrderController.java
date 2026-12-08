@@ -1,5 +1,6 @@
 package com.bonbon.backend.commerce.order.controller;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,6 +10,7 @@ import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.dto.MerchantOrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderRequests;
 import com.bonbon.backend.commerce.order.dto.OrderViews;
+import com.bonbon.backend.commerce.order.services.CourierTrackingService;
 import com.bonbon.backend.commerce.order.services.MerchantOrderService;
 import com.bonbon.backend.commerce.order.services.OrderService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -24,6 +26,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,9 +51,12 @@ class OrderController {
 
     private final MerchantOrderService shopOrders;
 
-    OrderController(OrderService orders, MerchantOrderService shopOrders) {
+    private final CourierTrackingService courier;
+
+    OrderController(OrderService orders, MerchantOrderService shopOrders, CourierTrackingService courier) {
         this.orders = orders;
         this.shopOrders = shopOrders;
+        this.courier = courier;
     }
 
     /** The caller works a shop (the seller role); everyone else is a customer. Both see the same resource, scoped by who they are. */
@@ -187,6 +193,28 @@ class OrderController {
     @PreAuthorize("hasAuthority('order:read')")
     OrderViews.DeliveryRoute route(CurrentPrincipal principal, @PathVariable UUID id) {
         return OrderViewMapper.of(shopOrders.route(principal, id));
+    }
+
+    @Operation(operationId = "reportCourierPosition", summary = "Người đi giao gửi vị trí", description = "Dành cho quán. App của người đi giao gửi vị trí điện thoại khoảng 10 giây một lần trong lúc đơn `OUT_FOR_DELIVERY`; khách của đơn nhận ngay qua socket (`type: courier`). Chỉ giữ vị trí mới nhất trong 2 phút, không lưu lại, và xoá khi đơn kết thúc.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @ApiError(status = 409, code = "COURIER_NOT_AVAILABLE", when = "Đơn không ở bước đang giao; `status` là trạng thái hiện tại.")
+    @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
+    @ApiError(status = 429, code = "TOO_MANY_REQUESTS", when = "Gửi dày hơn 30 lần một phút cho một đơn.")
+    @ApiResponse(responseCode = "204", description = "Đã nhận vị trí.")
+    @PutMapping("/{id}/courier")
+    @PreAuthorize("hasAuthority('order:write')")
+    ResponseEntity<Void> reportCourier(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody OrderRequests.CourierPosition request) {
+        shopOrders.reportCourier(principal, id, request.lat(), request.lng(), Instant.now());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(operationId = "getCourierTrack", summary = "Theo dõi người đi giao", description = "Dành cho khách, khi đơn đang giao (`OUT_FOR_DELIVERY`). Vị trí người đi giao (nếu đã có), quán, chỗ giao, phần đường còn lại và thời gian ước tính. Mở màn hình thì gọi một lần, sau đó nghe tin `courier` trên socket và gọi lại khi cần vẽ lại đường (vd. mỗi 30 giây).")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của khách.")
+    @ApiError(status = 409, code = "COURIER_NOT_AVAILABLE", when = "Đơn không ở bước đang giao; `status` là trạng thái hiện tại.")
+    @GetMapping("/{id}/courier")
+    @PreAuthorize("hasAuthority('order:create')")
+    OrderViews.CourierTrack courierTrack(CurrentPrincipal principal, @PathVariable UUID id) {
+        return OrderViewMapper.of(courier.track(principal.id(), id, Instant.now()));
     }
 
     @Operation(operationId = "moveOrder", summary = "Quán chuyển đơn sang bước tiếp theo", description = "Dành cho quán. Từng bước một: `CONFIRMED` sang `PREPARING`, rồi `OUT_FOR_DELIVERY`, rồi `DELIVERED`.")

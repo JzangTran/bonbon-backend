@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -37,6 +39,12 @@ public final class OrderRequests {
             @NotNull @Min(1) @Max(99) Integer quantity,
             @Size(max = 30) List<@NotNull UUID> optionIds,
             @Size(max = 200) String note) {
+    }
+
+    @Schema(name = "CourierPosition", description = "Vị trí điện thoại của người đi giao (WGS84).")
+    public record CourierPosition(
+            @NotNull @DecimalMin("-90") @DecimalMax("90") Double lat,
+            @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng) {
     }
 
     @Schema(name = "CancelOrderRequest")

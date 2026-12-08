@@ -1,6 +1,7 @@
 package com.bonbon.backend.commerce.order.services;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -18,10 +19,12 @@ public class MerchantOrderService {
 
     private final ShopOrderingService shops;
     private final ShopOrdersService orders;
+    private final CourierTrackingService courier;
 
-    MerchantOrderService(ShopOrderingService shops, ShopOrdersService orders) {
+    MerchantOrderService(ShopOrderingService shops, ShopOrdersService orders, CourierTrackingService courier) {
         this.shops = shops;
         this.orders = orders;
+        this.courier = courier;
     }
 
     public ShopOrdersService.ShopOrderPage list(CurrentPrincipal caller, Collection<OrderStatus> statuses, LocalDate from, LocalDate to,
@@ -39,6 +42,10 @@ public class MerchantOrderService {
 
     public ShopOrdersService.ShopOrderDetail move(CurrentPrincipal caller, UUID orderId, OrderStatus to, String reason) {
         return orders.transition(vendorOf(caller), orderId, to, reason, caller.actorType(), caller.id());
+    }
+
+    public void reportCourier(CurrentPrincipal caller, UUID orderId, double lat, double lng, Instant now) {
+        courier.report(vendorOf(caller), orderId, lat, lng, now);
     }
 
     private UUID vendorOf(CurrentPrincipal caller) {
