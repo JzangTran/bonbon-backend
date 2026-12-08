@@ -1,9 +1,12 @@
 import hmac
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
 
-from insight import db
+from insight import data, db, ranking
 from insight.config import settings
 
 
@@ -45,3 +48,45 @@ def activity_summary(days: int = 7) -> dict:
             (days,),
         ).fetchall()
     return {"days": days, "events": {t: n for t, n in rows}}
+
+
+class HomeRankRequest(BaseModel):
+    customer_id: UUID = Field(alias="customerId")
+    shop_ids: list[UUID] = Field(alias="shopIds", max_length=1000)
+    at: datetime | None = None
+
+
+class RankedShopView(BaseModel):
+    id: str
+    score: float
+    dishes: list[str]
+
+
+class HomeRankResponse(BaseModel):
+    shops: list[RankedShopView]
+
+
+@app.post("/rank/home", dependencies=[internal])
+def rank_home(request: HomeRankRequest) -> HomeRankResponse:
+    """
+    Scores the shops of a customer's home page from what they did lately, what they usually pay at this time of day, the shops they
+    order from at this hour and what everyone orders now. Core sorts by the score (keeping its own order among equals) and puts each
+    shop's best fitting dishes first. A customer with no history gets the time-of-day popularity only.
+    """
+    now = (request.at or datetime.now(UTC)).astimezone(UTC)
+    shop_ids = [str(s) for s in request.shop_ids]
+    customer = str(request.customer_id)
+    if not shop_ids:
+        return HomeRankResponse(shops=[])
+    with db.connection() as conn:
+        signals = ranking.signals_from(
+            now,
+            data.recent_events(conn, customer, now),
+            data.last_orders(conn, customer, now),
+            data.usual_prices(conn, customer, now),
+            data.shops_ordered_at_this_hour(conn, customer, now),
+            data.popular_at_this_hour(conn, now),
+        )
+        dishes = data.orderable_dishes(conn, shop_ids)
+    ranked = ranking.rank(shop_ids, dishes, signals)
+    return HomeRankResponse(shops=[RankedShopView(id=r.id, score=r.score, dishes=r.dishes[:10]) for r in ranked])
