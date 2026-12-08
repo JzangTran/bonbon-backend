@@ -320,6 +320,37 @@ class OrderLifecycleTests {
     }
 
     @Test
+    void aDeliveryLongPastItsTimeGoesToTheAdministratorsWhoMayCancelIt() throws Exception {
+        String id = onTheWay();
+        String admin = tokenOf(newUser("admin", Role.ADMIN), Role.ADMIN);
+        java.time.Instant now = java.time.Instant.now();
+        // late (40 minutes out, 30 expected) but not yet stuck (30 more past that)
+        jdbc.sql("update ordering.orders set out_for_delivery_at = now() - interval '40 minutes' where id = :o::uuid").param("o", id).update();
+        problems.watch(now);
+        call(admin, get("/api/stuck-deliveries"), null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        jdbc.sql("update ordering.orders set out_for_delivery_at = now() - interval '70 minutes' where id = :o::uuid").param("o", id).update();
+        problems.watch(now);
+        problems.watch(now.plusSeconds(60));
+        org.assertj.core.api.Assertions.assertThat(notifications(id, "DELIVERY_STUCK")).isEqualTo(2);
+        call(admin, get("/api/stuck-deliveries"), null).andExpect(status().isOk()).andExpect(jsonPath("$[0].orderId").value(id))
+                .andExpect(jsonPath("$[0].vendorName").value("Quán Vòng Đời")).andExpect(jsonPath("$[0].minutesLate").value(org.hamcrest.Matchers.greaterThanOrEqualTo(39)));
+        call(customer, get("/api/stuck-deliveries"), null).andExpect(status().isForbidden());
+
+        // a new estimate from the shop takes it out of the queue
+        call(seller, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "TRAFFIC", "delayMinutes", 15)).andExpect(status().isOk());
+        call(admin, get("/api/stuck-deliveries"), null).andExpect(jsonPath("$.length()").value(0));
+
+        call(admin, post("/api/stuck-deliveries/" + id + "/cancel"), Map.of()).andExpect(status().isBadRequest());
+        call(admin, post("/api/stuck-deliveries/" + id + "/cancel"), Map.of("reason", "Quán không liên lạc được")).andExpect(status().isNoContent());
+        call(customer, get("/api/orders/" + id), null).andExpect(jsonPath("$.status").value("CANCELLED"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("select count(*) from ordering.shop_fault_events where order_id = :o::uuid and type = 'DELIVERY_FAILED'")
+                .param("o", id).query(Integer.class).single()).isEqualTo(1);
+        call(admin, post("/api/stuck-deliveries/" + id + "/cancel"), Map.of("reason", "lần nữa")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_OUT_FOR_DELIVERY"));
+    }
+
+    @Test
     void theShopMayGiveUpOnTheWayWithAReason() throws Exception {
         String id = onTheWay();
         call(seller, post("/api/orders/" + id + "/cancel"), Map.of("reason", "Người giao gặp tai nạn")).andExpect(status().isOk())

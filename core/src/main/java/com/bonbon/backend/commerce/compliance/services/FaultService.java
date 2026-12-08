@@ -53,8 +53,9 @@ public class FaultService {
             if (shop) {
                 return "SHOP_CANCELLED";
             }
-            if (e.by() == ActorType.CUSTOMER && e.from() == OrderStatus.OUT_FOR_DELIVERY) {
-                return "DELIVERY_FAILED";   // allowed only when it was late or the shop reported a problem on the way
+            if ((e.by() == ActorType.CUSTOMER || e.by() == ActorType.ADMIN) && e.from() == OrderStatus.OUT_FOR_DELIVERY) {
+                // the customer may only when it was late or the shop reported a problem; an administrator only for a stuck delivery
+                return "DELIVERY_FAILED";
             }
             if (e.by() == ActorType.SYSTEM && e.from() == OrderStatus.OUT_FOR_DELIVERY) {
                 return "NO_SHOW_SHOP_AT_FAULT";
