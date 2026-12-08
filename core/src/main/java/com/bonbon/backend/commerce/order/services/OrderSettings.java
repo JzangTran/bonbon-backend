@@ -15,6 +15,7 @@ public class OrderSettings {
     static final String PAYMENT_MINUTES = "order.payment_minutes";
     static final String DELIVERY_EXPECTED_MINUTES = "order.delivery_expected_minutes";
     static final String COURIER_LOST_MINUTES = "order.courier_lost_minutes";
+    static final String DELIVERY_STUCK_MINUTES = "order.delivery_stuck_minutes";
 
     private final SystemSettingsService settings;
 
@@ -50,5 +51,10 @@ public class OrderSettings {
     /** How long the courier's phone may stay silent, after it has sent a position, before the shop is told. */
     public Duration courierLost() {
         return Duration.ofMinutes(settings.getLong(COURIER_LOST_MINUTES, 5));
+    }
+
+    /** How long past its expected time an order on its way may go, with nothing done about it, before an administrator steps in. */
+    public Duration stuckAfter() {
+        return Duration.ofMinutes(settings.getLong(DELIVERY_STUCK_MINUTES, 30));
     }
 }

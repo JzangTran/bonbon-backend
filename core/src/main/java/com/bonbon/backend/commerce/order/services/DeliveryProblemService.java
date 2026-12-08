@@ -10,9 +10,11 @@ import com.bonbon.backend.commerce.order.entity.Order;
 import com.bonbon.backend.commerce.order.events.CourierSignalLost;
 import com.bonbon.backend.commerce.order.events.DeliveryIncidentReported;
 import com.bonbon.backend.commerce.order.events.DeliveryLate;
+import com.bonbon.backend.commerce.order.events.DeliveryStuck;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.repository.OrderRepository;
 import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.persistence.ActorType;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -36,14 +38,16 @@ public class DeliveryProblemService {
     private final OrderSettings settings;
     private final CourierTrackingService courier;
     private final ApplicationEventPublisher events;
+    private final OrderTransitions transitions;
 
     DeliveryProblemService(JdbcClient jdbc, OrderRepository orders, OrderSettings settings, CourierTrackingService courier,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, OrderTransitions transitions) {
         this.jdbc = jdbc;
         this.orders = orders;
         this.settings = settings;
         this.courier = courier;
         this.events = events;
+        this.transitions = transitions;
     }
 
     /** The newest problem the shop reported for an order. */
@@ -77,8 +81,8 @@ public class DeliveryProblemService {
                 .param("id", UUID.randomUUID()).param("o", order.getId()).param("r", reason).param("n", note == null || note.isBlank() ? null : note.strip())
                 .param("d", delayMinutes).param("b", by).param("at", java.sql.Timestamp.from(now)).update();
         Instant expectedBy = now.plus(Duration.ofMinutes(delayMinutes));
-        // a new estimate starts the clock again: lateness is judged against it
-        jdbc.sql("update ordering.orders set delivery_late_at = null where id = :o").param("o", order.getId()).update();
+        // a new estimate starts the clock again: lateness is judged against it, and a stuck order leaves the administrators' queue
+        jdbc.sql("update ordering.orders set delivery_late_at = null, delivery_stuck_at = null where id = :o").param("o", order.getId()).update();
         events.publishEvent(new DeliveryIncidentReported(order.getId(), order.getNumber(), order.getCustomerId(), order.getVendorId(), reason,
                 note, delayMinutes, expectedBy));
         return watchOf(order, now);
@@ -102,14 +106,17 @@ public class DeliveryProblemService {
         return watch != null && watch.customerMayCancel();
     }
 
-    /** Every minute: tells the customer and the shop once when an order turns late, and the shop once when the courier's phone went quiet. */
+    /**
+     * Every minute: tells the customer and the shop once when an order turns late, the shop once when the courier's phone went quiet,
+     * and puts an order in the administrators' queue once it is {@link OrderSettings#stuckAfter()} past its expected time.
+     */
     @Transactional
     public void watch(Instant now) {
         record Row(UUID id, long number, UUID customerId, UUID vendorId, java.sql.Timestamp outForDeliveryAt, java.sql.Timestamp deliveryLateAt,
-                java.sql.Timestamp courierLostAlertedAt, java.sql.Timestamp reportedAt, Integer delayMinutes) {
+                java.sql.Timestamp courierLostAlertedAt, java.sql.Timestamp deliveryStuckAt, java.sql.Timestamp reportedAt, Integer delayMinutes) {
         }
         List<Row> rows = jdbc.sql("""
-                select o.id, o.number, o.customer_id, o.vendor_id, o.out_for_delivery_at, o.delivery_late_at, o.courier_lost_alerted_at,
+                select o.id, o.number, o.customer_id, o.vendor_id, o.out_for_delivery_at, o.delivery_late_at, o.courier_lost_alerted_at, o.delivery_stuck_at,
                        i.reported_at, i.delay_minutes
                 from ordering.orders o
                 left join lateral (select reported_at, delay_minutes from ordering.order_delivery_incidents d
@@ -124,6 +131,11 @@ public class DeliveryProblemService {
                             .param("t", java.sql.Timestamp.from(now)).param("o", r.id()).update() == 1) {
                 events.publishEvent(new DeliveryLate(r.id(), r.number(), r.customerId(), r.vendorId(), expectedBy));
             }
+            if (r.deliveryStuckAt() == null && now.isAfter(expectedBy.plus(settings.stuckAfter()))
+                    && jdbc.sql("update ordering.orders set delivery_stuck_at = :t where id = :o and delivery_stuck_at is null")
+                            .param("t", java.sql.Timestamp.from(now)).param("o", r.id()).update() == 1) {
+                events.publishEvent(new DeliveryStuck(r.id(), r.number(), r.customerId(), r.vendorId(), expectedBy));
+            }
             if (r.courierLostAlertedAt() == null) {
                 Optional<Instant> seen = courier.lastSeen(r.id());
                 if (seen.isPresent() && now.isAfter(seen.get().plus(settings.courierLost()))
@@ -133,6 +145,44 @@ public class DeliveryProblemService {
                 }
             }
         }
+    }
+
+    /** One order in the administrators' queue: who, since when, what the shop said, and when the courier's phone was last heard from. */
+    @io.swagger.v3.oas.annotations.media.Schema(name = "StuckDelivery")
+    public record Stuck(UUID orderId, long orderNumber, UUID vendorId, String vendorName, Instant outForDeliveryAt, Instant expectedBy,
+            Instant stuckAt, int minutesLate, Incident incident, Instant courierLastSeen) {
+    }
+
+    /** The administrators' queue, longest-waiting first. */
+    @Transactional(readOnly = true)
+    public List<Stuck> stuck(Instant now) {
+        record Row(UUID id, long number, UUID vendorId, String vendorName, java.sql.Timestamp outForDeliveryAt, java.sql.Timestamp deliveryStuckAt) {
+        }
+        List<Row> rows = jdbc.sql("""
+                select id, number, vendor_id, vendor_name, out_for_delivery_at, delivery_stuck_at from ordering.orders
+                where status = 'OUT_FOR_DELIVERY' and delivery_stuck_at is not null order by delivery_stuck_at limit :n""")
+                .param("n", BATCH).query(Row.class).list();
+        return rows.stream().map(r -> {
+            Optional<Incident> incident = latest(r.id());
+            Instant expectedBy = incident.map(i -> i.reportedAt().plus(Duration.ofMinutes(i.delayMinutes())))
+                    .orElse(r.outForDeliveryAt().toInstant().plus(settings.expectedDelivery()));
+            int late = (int) Math.max(0, Duration.between(expectedBy, now).toMinutes());
+            return new Stuck(r.id(), r.number(), r.vendorId(), r.vendorName(), r.outForDeliveryAt().toInstant(), expectedBy,
+                    r.deliveryStuckAt().toInstant(), late, incident.orElse(null), courier.lastSeen(r.id()).orElse(null));
+        }).toList();
+    }
+
+    /**
+     * An administrator cancels a stuck order for the customer: online money goes back in full, the shop carries the failure
+     * ({@code DELIVERY_FAILED}), and the reason shows in the order's history next to who did it.
+     */
+    @Transactional
+    public void cancelStuck(UUID adminId, UUID orderId, String reason) {
+        Order order = orders.findById(orderId).orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
+        if (order.getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
+            throw BusinessException.conflict("NOT_OUT_FOR_DELIVERY", "Đơn không còn đang giao.").withProperty("status", order.getStatus().name());
+        }
+        transitions.move(order, OrderStatus.CANCELLED, ActorType.ADMIN, adminId, reason.strip());
     }
 
     private Optional<Incident> latest(UUID orderId) {

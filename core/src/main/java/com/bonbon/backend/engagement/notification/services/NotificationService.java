@@ -118,6 +118,12 @@ public class NotificationService {
                 case CANCELLED -> {
                     if (customerActed) {
                         shop(e).ifPresent(owner -> drafts.add(draft(owner, SHOP, "ORDER_CANCELLED", e, "Khách đã huỷ đơn " + n, "Hãy dừng chuẩn bị đơn này.")));
+                    } else if (by == ActorType.ADMIN) {
+                        // only a delivery stuck on the way (DeliveryProblemService.cancelStuck)
+                        toCustomer(drafts, e, "ORDER_CANCELLED", "bonbon đã huỷ đơn " + n + " giúp bạn",
+                                "Đơn giao quá trễ nên quản trị viên đã huỷ. Nếu bạn đã trả trước, tiền được hoàn đủ.");
+                        shop(e).ifPresent(owner -> drafts.add(draft(owner, SHOP, "ORDER_CANCELLED", e, "Quản trị viên đã huỷ đơn " + n,
+                                "Đơn giao quá trễ mà quán chưa xử lý. Lần huỷ này tính vào tỷ lệ đơn lỗi của quán.")));
                     } else {
                         toCustomer(drafts, e, "ORDER_CANCELLED", "Đơn " + n + " đã bị huỷ", systemActed ? "Quán chưa giao món trong thời hạn." : "Quán đã huỷ đơn của bạn.");
                         if (systemActed) {
@@ -205,6 +211,15 @@ public class NotificationService {
                 "Đơn chưa tới dù đã quá " + clock(e.expectedBy()) + ". Bạn có thể nhắn quán, hoặc huỷ đơn miễn phí nếu không muốn chờ.");
         toShop(e.vendorId(), "DELIVERY_LATE", e.orderId(), e.orderNumber(), "Đơn #" + e.orderNumber() + " đang bị trễ",
                 "Khách giờ có thể huỷ miễn phí. Nếu đang gặp sự cố, hãy báo sự cố kèm giờ giao mới cho khách.");
+    }
+
+    /** Long past its time and nothing done: an administrator now follows it; both sides are told once. */
+    @EventListener
+    void onDeliveryStuck(com.bonbon.backend.commerce.order.events.DeliveryStuck e) {
+        raise(e.customerId(), "DELIVERY_STUCK", e.orderId(), e.orderNumber(), "bonbon đang theo dõi đơn #" + e.orderNumber(),
+                "Đơn trễ nhiều so với dự kiến (" + clock(e.expectedBy()) + "). Quản trị viên sẽ liên hệ quán; bạn vẫn có thể huỷ đơn miễn phí.");
+        toShop(e.vendorId(), "DELIVERY_STUCK", e.orderId(), e.orderNumber(), "Đơn #" + e.orderNumber() + " đã chuyển cho quản trị viên",
+                "Đơn trễ nhiều mà chưa có cập nhật. Hãy giao xong, báo sự cố kèm giờ mới, hoặc huỷ đơn; nếu không, quản trị viên có thể huỷ giúp khách.");
     }
 
     /** The courier's phone stopped sending its position: only the shop, so it can check the app is still open. */
