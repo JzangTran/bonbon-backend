@@ -39,8 +39,7 @@ class OllamaChatModel implements ChatModel {
                     "model", model,
                     "stream", false,
                     "format", schema,
-                    "keep_alive", "30m",
-                    "options", Map.of("temperature", 0.2, "num_ctx", 8192),
+                    "options", Map.of("temperature", 0.2, "num_ctx", 4096),
                     "messages", messages.stream().map(m -> Map.of("role", m.role().name().toLowerCase(), "content", m.content())).toList());
             ChatResponse response = http.post().uri("/api/chat").body(body).retrieve().body(ChatResponse.class);
             if (response == null || response.message() == null || response.message().content() == null) {
