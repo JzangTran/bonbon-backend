@@ -125,6 +125,10 @@ public class AssistantService {
 
     private Answer route(UUID customerId, String question, List<Turn> turns, double lat, double lng, Instant now) {
         String padded = Folding.padded(question);
+        GuardRules.Concern concern = GuardRules.concern(padded);
+        if (concern != null) {
+            return Answer.rule(concern == GuardRules.Concern.OFF_TOPIC ? AssistantIntent.OFF_TOPIC : AssistantIntent.SENSITIVE, concern.reply);
+        }
         Optional<String> saved = records.savedAnswer(question);
         if (saved.isPresent()) {
             return new Answer(saved.get(), List.of(), false, roughIntent(question, padded), AssistantSource.SAVED, null);
@@ -150,6 +154,9 @@ public class AssistantService {
         AssistantLookups.Nearby nearby = lookups.nearby(customerId, lat, lng, now);
         boolean food = IntentRules.food(padded) || DishPicker.budget(question) != null;
         Shop named = namedShop(nearby.shops(), padded);
+        if (IntentRules.size(padded)) {
+            return nearby.outOfArea() ? outOfArea(AssistantIntent.DISH_SIZE) : dishSize(question, nearby, named, lat, lng);
+        }
         if (named != null && (IntentRules.shopFacts(padded) || !food)) {
             return shopInfo(named, padded);
         }
@@ -165,6 +172,82 @@ public class AssistantService {
             return dishes(customerId, question, turns, nearby, now);
         }
         return chat(customerId, question, turns, now);
+    }
+
+    /** Words that ask about size rather than name the dish. */
+    private static final Set<String> SIZE_WORDS = Set.of("size", "kich", "thuoc", "co", "lon", "nho", "vua", "to", "inch", "ml", "lit",
+            "gram", "gam", "kg", "dinh", "luong", "khoi", "phan", "suat", "ly", "coc", "hop", "du", "no", "mieng", "cai", "cuon", "xien", "s", "m",
+            "l", "xl", "hay");
+
+    /**
+     * "Trà sữa có size L không", "pizza mấy inch": the dish the question names, looked up in full in its shop's menu (the named shop's,
+     * else the shops whose home-page dishes match, else every shop around), answered with its size options and what its description
+     * says. The model is never asked: a size it made up could be ordered by mistake.
+     */
+    private Answer dishSize(String question, AssistantLookups.Nearby nearby, Shop named, double lat, double lng) {
+        Set<String> words = DishPicker.dishWords(question);
+        words.removeAll(SIZE_WORDS);
+        if (words.isEmpty()) {
+            return Answer.rule(AssistantIntent.DISH_SIZE, "Bạn hỏi kích thước món nào? Gõ cả tên món, ví dụ \"trà sữa có size L không\" "
+                    + "hay \"pizza bao nhiêu inch\" nhé.");
+        }
+        List<Shop> shops;
+        if (named != null) {
+            shops = List.of(named);
+        } else {
+            // shops whose home-page dishes look like it first, then the rest (a dish need not be among a shop's first five)
+            List<Shop> likely = nearby.dishes().stream().filter(d -> DishPicker.matches(d, words) > 0).map(Dish::shop).distinct().toList();
+            Set<UUID> seen = likely.stream().map(Shop::id).collect(Collectors.toSet());
+            shops = new ArrayList<>(likely);
+            nearby.shops().stream().filter(shop -> !seen.contains(shop.id())).forEach(shops::add);
+        }
+        // every word must be in the dish's name ("cơm tấm" is not "cơm gà"); the name holding them in order and dishes with sizes first
+        String phrase = " " + String.join(" ", words) + " ";
+        record Found(ShopCatalogService.Item item, Shop shop, boolean inOrder, boolean sized) {
+        }
+        List<Found> found = new ArrayList<>();
+        for (Shop shop : shops.stream().limit(20).toList()) {
+            catalog.menu(shop.id(), lat, lng).ifPresent(menu -> menu.sections().stream().flatMap(section -> section.items().stream())
+                    .filter(item -> Folding.words(item.name()).containsAll(words))
+                    .forEach(item -> found.add(new Found(item, shop, Folding.padded(item.name()).contains(phrase),
+                            item.optionGroups().stream().anyMatch(AssistantService::looksLikeSize)))));
+        }
+        if (found.isEmpty()) {
+            return Answer.rule(AssistantIntent.DISH_SIZE, "Mình chưa thấy món này ở các quán quanh bạn. Bạn gõ đúng tên món như trên thực đơn "
+                    + "giúp mình nhé.");
+        }
+        List<Found> picks = found.stream().sorted(Comparator.comparing((Found f) -> !f.inOrder()).thenComparing(f -> !f.sized())).limit(3).toList();
+        String reply = picks.size() == 1 ? sizeOf(picks.getFirst().item(), picks.getFirst().shop(), true)
+                : picks.stream().map(f -> sizeOf(f.item(), f.shop(), false)).collect(Collectors.joining(" "));
+        Shop first = picks.getFirst().shop();
+        return new Answer(reply, List.of(), false, AssistantIntent.DISH_SIZE, AssistantSource.RULE,
+                new Link(LinkKind.SHOP, first.id(), "Xem " + first.name()));
+    }
+
+    /** One dish's sizes, or what its description says, or that the shop did not say; {@code alone} adds the description and a hint. */
+    private static String sizeOf(ShopCatalogService.Item item, Shop shop, boolean alone) {
+        String dish = "%s (%s, %s)".formatted(item.name(), shop.name(), DishPicker.price(item.price()));
+        List<String> sizes = item.optionGroups().stream().filter(AssistantService::looksLikeSize).map(g -> g.name() + ": "
+                + g.options().stream().filter(ShopCatalogService.MenuOption::available)
+                        .map(o -> o.priceDelta() > 0 ? o.name() + " (+" + DishPicker.price(o.priceDelta()) + ")" : o.name())
+                        .collect(Collectors.joining(", "))).toList();
+        String description = item.description() == null ? "" : item.description().strip();
+        if (!sizes.isEmpty()) {
+            return dish + " có " + String.join("; ", sizes) + "." + (alone && !description.isEmpty() ? " Mô tả: " + clip(description, 140) : "");
+        }
+        if (!description.isEmpty()) {
+            return dish + " chỉ có một cỡ" + (alone ? ", quán ghi: " + clip(description, 160) : ".");
+        }
+        return dish + " chỉ có một cỡ, quán chưa ghi định lượng." + (alone ? " Bạn nhắn tin cho quán trong app để hỏi rõ nhé." : "");
+    }
+
+    private static final List<String> SIZE_GROUP = List.of("size", "co", "kich co", "kich thuoc", "loai", "phan", "ly", "coc", "dinh luong");
+    private static final Set<String> SIZE_OPTION = Set.of("s", "m", "l", "xl", "lon", "nho", "vua", "to", "inch", "ml", "nguoi");
+
+    /** An option group about size: named so ("Size", "Cỡ", "Phần"), or its options are ("M", "L", "Lớn", "9 inch"). */
+    private static boolean looksLikeSize(ShopCatalogService.MenuOptionGroup group) {
+        return Folding.hasAny(Folding.padded(group.name()), SIZE_GROUP) || (!group.options().isEmpty() && group.options().stream()
+                .allMatch(o -> Folding.words(o.name()).stream().anyMatch(SIZE_OPTION::contains)));
     }
 
     /** What a saved answer was about, for the log: the same rules without the data. */
