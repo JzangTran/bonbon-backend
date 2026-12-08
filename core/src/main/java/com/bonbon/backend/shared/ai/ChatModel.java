@@ -9,8 +9,15 @@ import java.util.Map;
  */
 public interface ChatModel {
 
-    /** The model's JSON answer, as text. Throws {@link ChatModelUnavailableException} when the model is off, busy or fails. */
-    String answer(List<Message> messages, Map<String, Object> schema);
+    /**
+     * The model's JSON answer, as text, at most {@code maxTokens} long (a CPU writes a few tokens a second, so short answers are
+     * fast answers). Throws {@link ChatModelUnavailableException} when the model is off, busy or fails.
+     */
+    String answer(List<Message> messages, Map<String, Object> schema, int maxTokens);
+
+    default String answer(List<Message> messages, Map<String, Object> schema) {
+        return answer(messages, schema, 200);
+    }
 
     enum Role { SYSTEM, USER, ASSISTANT }
 

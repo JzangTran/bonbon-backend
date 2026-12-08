@@ -312,14 +312,28 @@ class HomeFeedTests {
         double lng = 95.3;   // a meridian no other test uses
         String shop = shop("Quán AI", baseLat, lng, 2, 35_000, null);
         Map<String, Object> ask = Map.of("lat", baseLat, "lng", lng, "messages", List.of(Map.of("role", "USER", "text", "Trưa nay ăn gì?")));
+        // nothing narrows the choice: the home page's first dishes, at once, without the model
         call(customer, post("/api/assistant/chat"), ask).andExpect(status().isOk())
                 .andExpect(jsonPath("$.outOfArea").value(false))
-                .andExpect(jsonPath("$.reply").value("Bạn thử món này nhé."))   // the dish code is taken out of the text
+                .andExpect(jsonPath("$.intent").value("DISH")).andExpect(jsonPath("$.source").value("RULE"))
                 .andExpect(jsonPath("$.dishes.length()").value(1))
                 .andExpect(jsonPath("$.dishes[0].dish.name").value("Quán AI món"))
                 .andExpect(jsonPath("$.dishes[0].shop.id").value(shop));
 
-        // nobody delivers 50 km away: no model call, no dishes
+        // a dish named with a budget: matched by words, no model
+        call(customer, post("/api/assistant/chat"), say(lng, "Có món AI nào dưới 50k không?")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("RULE"))
+                .andExpect(jsonPath("$.reply").value("Có mấy món hợp ý bạn nè: Quán AI món (35k, Quán AI)."));
+
+        // a vague wish goes to the model (the fake one picks the first code), and the same question again is answered from the cache
+        call(customer, post("/api/assistant/chat"), say(lng, "Món gì nóng hổi?")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("MODEL"))
+                .andExpect(jsonPath("$.reply").value("Bạn thử món này nhé."))   // the dish code is taken out of the text
+                .andExpect(jsonPath("$.dishes[0].shop.id").value(shop));
+        call(customer, post("/api/assistant/chat"), say(lng, "món gì NÓNG hổi")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("CACHE")).andExpect(jsonPath("$.dishes[0].shop.id").value(shop));
+
+        // nobody delivers 50 km away: no dishes
         call(customer, post("/api/assistant/chat"), Map.of("lat", baseLat + 50 * KM, "lng", lng, "messages", ask.get("messages")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.outOfArea").value(true)).andExpect(jsonPath("$.dishes.length()").value(0));
 
@@ -329,6 +343,47 @@ class HomeFeedTests {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_CONVERSATION"));
         mvc.perform(post("/api/assistant/chat").contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(ask)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theAssistantAnswersSmallTalkOrdersAndShopsByRules() throws Exception {
+        double lng = 95.7;
+        String shop = shop("Bún Chả Hương Liên", baseLat, lng, 2, 40_000, null);
+        call(customer, post("/api/assistant/chat"), say(lng, "Xin chào bạn ơi!")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("GREETING")).andExpect(jsonPath("$.source").value("RULE"));
+        call(customer, post("/api/assistant/chat"), say(lng, "cảm ơn nhé")).andExpect(jsonPath("$.intent").value("THANKS"));
+        call(customer, post("/api/assistant/chat"), say(lng, "Bạn làm được gì?")).andExpect(jsonPath("$.intent").value("ABOUT"));
+        call(customer, post("/api/assistant/chat"), Map.of("lat", baseLat, "lng", lng, "messages", List.of(
+                Map.of("role", "USER", "text", "Có bún chả không?"), Map.of("role", "ASSISTANT", "text", "Có nè."),
+                Map.of("role", "USER", "text", "Nãy tôi hỏi gì vậy?"))))
+                .andExpect(jsonPath("$.intent").value("HISTORY")).andExpect(jsonPath("$.reply").value("Bạn đã hỏi: “Có bún chả không?”."));
+        call(customer, post("/api/assistant/chat"), say(lng, "Đơn của tôi đâu rồi?"))
+                .andExpect(jsonPath("$.intent").value("MY_ORDER")).andExpect(jsonPath("$.link").doesNotExist());
+        call(customer, post("/api/assistant/chat"), say(lng, "Bún chả Hương Liên phí ship bao nhiêu?")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("SHOP_INFO"))
+                .andExpect(jsonPath("$.reply").value("Bún Chả Hương Liên: phí giao 10k."))
+                .andExpect(jsonPath("$.link.kind").value("SHOP")).andExpect(jsonPath("$.link.id").value(shop));
+        call(customer, post("/api/assistant/chat"), say(lng, "Quán nào gần nhất?"))
+                .andExpect(jsonPath("$.intent").value("SHOP_INFO")).andExpect(jsonPath("$.link.id").value(shop));
+    }
+
+    @Test
+    void administratorsSeeWhatIsAskedAndSaveAnswers() throws Exception {
+        double lng = 96.1;
+        shop("Quán Mẫu", baseLat, lng, 2, 30_000, null);
+        String question = "Bonbon giao tới mấy giờ " + System.nanoTime();
+        call(admin, put("/api/assistant/saved-answers"), Map.of("question", question, "answer", "Tuỳ quán bạn nhé.")).andExpect(status().isOk());
+        call(customer, post("/api/assistant/chat"), say(lng, question.toUpperCase() + "?")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("SAVED")).andExpect(jsonPath("$.reply").value("Tuỳ quán bạn nhé."));
+        call(admin, get("/api/assistant/usage").param("days", "1"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").isNumber())
+                .andExpect(jsonPath("$.topQuestions[?(@.question == '%s?')].saved".formatted(question.toUpperCase())).value(contains(true)));
+        call(customer, get("/api/assistant/usage"), null).andExpect(status().isForbidden());
+        call(admin, get("/api/assistant/usage").param("days", "91"), null).andExpect(status().isBadRequest());
+    }
+
+    private Map<String, Object> say(double lng, String text) {
+        return Map.of("lat", baseLat, "lng", lng, "messages", List.of(Map.of("role", "USER", "text", text)));
     }
 
     private void orders(String shopId, int count, String status, int daysAgo) {

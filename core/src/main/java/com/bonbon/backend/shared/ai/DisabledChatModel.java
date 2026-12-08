@@ -7,7 +7,7 @@ import java.util.Map;
 class DisabledChatModel implements ChatModel {
 
     @Override
-    public String answer(List<Message> messages, Map<String, Object> schema) {
+    public String answer(List<Message> messages, Map<String, Object> schema, int maxTokens) {
         throw new ChatModelUnavailableException();
     }
 }

@@ -128,7 +128,8 @@ bonbon:
     model: ${BONBON_AI_MODEL:qwen2.5:3b}
     # Requests sent to the model at once; more get 503 straight away. A CPU box answers about one at a time.
     parallel: ${BONBON_AI_PARALLEL:2}
-    timeout-seconds: ${BONBON_AI_TIMEOUT_SECONDS:90}
+    # past this a rule answers instead of the model, so keep it short
+    timeout-seconds: ${BONBON_AI_TIMEOUT_SECONDS:40}
   oauth:
     google:
       # OAuth client IDs (comma-separated) whose Google ID tokens are accepted: web, Android, iOS.

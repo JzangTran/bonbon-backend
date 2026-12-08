@@ -10,7 +10,7 @@ class FakeChatModel implements ChatModel {
     private static final Pattern CODE = Pattern.compile("^(d\\d+) \\|", Pattern.MULTILINE);
 
     @Override
-    public String answer(List<Message> messages, Map<String, Object> schema) {
+    public String answer(List<Message> messages, Map<String, Object> schema, int maxTokens) {
         var code = messages.stream().filter(m -> m.role() == Role.SYSTEM).map(m -> CODE.matcher(m.content()))
                 .filter(java.util.regex.Matcher::find).map(m -> m.group(1)).findFirst();
         return code.map(c -> "{\"reply\":\"Bạn thử món này nhé (%s).\",\"dishIds\":[\"%s\"]}".formatted(c, c))
