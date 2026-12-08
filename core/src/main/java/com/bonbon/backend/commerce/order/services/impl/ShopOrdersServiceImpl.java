@@ -51,9 +51,12 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
     private final ShopOrderingService shops;
     private final RoutePlanner roads;
     private final RateLimiter rateLimiter;
+    private final DeliveryProblemService problems;
 
     ShopOrdersServiceImpl(OrderRepository orders, OrderStatusHistoryRepository history, OrderTransitions transitions,
-            OrderSettings timers, SystemSettingsService settings, ShopOrderingService shops, RoutePlanner roads, RateLimiter rateLimiter) {
+            OrderSettings timers, SystemSettingsService settings, ShopOrderingService shops, RoutePlanner roads, RateLimiter rateLimiter,
+            DeliveryProblemService problems) {
+        this.problems = problems;
         this.orders = orders;
         this.history = history;
         this.transitions = transitions;
@@ -182,7 +185,7 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
                 masked ? maskPhone(o.getDeliveryPhone()) : o.getDeliveryPhone(),
                 masked ? "Địa chỉ đã được ẩn sau khi đơn hoàn tất." : o.getDeliveryAddress(), o.getNote(), masked, lines,
                 new Totals(o.getItemsTotal(), o.getDiscount(), o.getDeliveryFee(), o.getGrandTotal()), o.getPlacedAt(), responseDeadline(o),
-                handoverDeadline(o), timeline);
+                handoverDeadline(o), timeline, problems.watchOf(o, java.time.Instant.now()));
     }
 
     /** 0901234678 becomes 090xxxx678. */

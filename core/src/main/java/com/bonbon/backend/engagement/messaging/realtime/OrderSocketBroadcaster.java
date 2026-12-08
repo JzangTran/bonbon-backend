@@ -7,6 +7,8 @@ import java.util.Map;
 import com.bonbon.backend.engagement.messaging.events.MessageSent;
 import com.bonbon.backend.commerce.order.models.OrderStatus;
 import com.bonbon.backend.commerce.order.events.CourierMoved;
+import com.bonbon.backend.commerce.order.events.DeliveryIncidentReported;
+import com.bonbon.backend.commerce.order.events.DeliveryLate;
 import com.bonbon.backend.commerce.order.events.OrderStatusChanged;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -48,6 +50,31 @@ class OrderSocketBroadcaster {
         message.put("conversationId", event.conversationId());
         message.put("messageId", event.messageId());
         deliver(toShop ? OrderSocketHandler.vendorChannel(event.vendorId()) : OrderSocketHandler.customerChannel(event.customerId()), message);
+    }
+
+    /** A problem on the way changes what the order screens show without a status change: both sides re-read the order. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onDeliveryIncident(DeliveryIncidentReported event) {
+        hint(event.orderId(), event.orderNumber(), event.customerId(), event.vendorId());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onDeliveryLate(DeliveryLate event) {
+        hint(event.orderId(), event.orderNumber(), event.customerId(), event.vendorId());
+    }
+
+    private void hint(java.util.UUID orderId, long number, java.util.UUID customerId, java.util.UUID vendorId) {
+        for (var side : java.util.List.of(java.util.Map.entry("customer", OrderSocketHandler.customerChannel(customerId)),
+                java.util.Map.entry("shop", OrderSocketHandler.vendorChannel(vendorId)))) {
+            Map<String, Object> message = new LinkedHashMap<>();
+            message.put("type", "order");
+            message.put("channel", side.getKey());
+            message.put("orderId", orderId);
+            message.put("number", number);
+            message.put("from", OrderStatus.OUT_FOR_DELIVERY);
+            message.put("to", OrderStatus.OUT_FOR_DELIVERY);
+            deliver(side.getValue(), message);
+        }
     }
 
     /** Where the person delivering is: only the order's customer hears it (the shop is the one sending it). */

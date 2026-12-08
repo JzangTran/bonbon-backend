@@ -33,7 +33,31 @@ public final class OrderViews {
             @Schema(description = "Đánh giá của khách cho đơn này; vắng mặt khi chưa đánh giá.") Reviewed review,
             @Schema(description = "Chỉ khi người xem là quán: hạn quán phải trả lời đơn mới; đếm ngược khi đơn còn mới.") Instant responseDeadline,
             @Schema(description = "Chỉ khi người xem là quán: hạn giao đơn cho khách, từ lúc nhận đơn đến lúc rời bếp.") Instant handoverDeadline,
-            @Schema(description = "Chỉ khi người xem là quán: điện thoại và địa chỉ của khách đã bị che vì đơn đã xong và hết thời hạn khiếu nại.") Boolean contactMasked) {
+            @Schema(description = "Chỉ khi người xem là quán: điện thoại và địa chỉ của khách đã bị che vì đơn đã xong và hết thời hạn khiếu nại.") Boolean contactMasked,
+            @Schema(description = "Chỉ khi đơn đang giao: giờ dự kiến tới, đã trễ chưa, sự cố quán báo gần nhất, và khách có được huỷ không.") DeliveryWatch deliveryWatch) {
+    }
+
+    @Schema(name = "OrderDeliveryIncident", description = "Sự cố quán báo gần nhất khi đang giao.")
+    public record DeliveryIncident(
+            @Schema(description = "`VEHICLE` xe hỏng, `ACCIDENT` tai nạn, `TRAFFIC` kẹt đường, `WEATHER` thời tiết, `LOST` lạc đường hoặc không tìm thấy địa chỉ, `OTHER` khác.") String reason,
+            String note, int delayMinutes, Instant reportedAt) {
+    }
+
+    @Schema(name = "OrderDeliveryWatch", description = "Tình hình đơn đang giao.")
+    public record DeliveryWatch(
+            @Schema(description = "Vắng mặt khi quán chưa báo sự cố.") DeliveryIncident incident,
+            @Schema(description = "Giờ dự kiến tới: thời gian giao thường lệ trong khu, hoặc theo sự cố quán báo gần nhất.") Instant expectedBy,
+            @Schema(description = "Đã quá giờ dự kiến.") boolean late,
+            @Schema(description = "Khách được huỷ miễn phí (đơn trễ hoặc quán đã báo sự cố); tiền đã trả online được hoàn đủ.") boolean customerMayCancel) {
+
+        public static DeliveryWatch of(com.bonbon.backend.commerce.order.services.DeliveryProblemService.Watch w) {
+            if (w == null) {
+                return null;
+            }
+            var i = w.incident();
+            return new DeliveryWatch(i == null ? null : new DeliveryIncident(i.reason(), i.note(), i.delayMinutes(), i.reportedAt()),
+                    w.expectedBy(), w.late(), w.customerMayCancel());
+        }
     }
 
     /**

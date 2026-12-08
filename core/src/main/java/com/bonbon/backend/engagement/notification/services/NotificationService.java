@@ -186,6 +186,38 @@ public class NotificationService {
                 "Quán sẽ trả lời sớm. Nếu hai bên không đồng ý, quản trị viên sẽ xem xét.");
     }
 
+    private static final java.util.Map<String, String> DELIVERY_REASONS = java.util.Map.of("VEHICLE", "xe hỏng", "ACCIDENT", "gặp tai nạn",
+            "TRAFFIC", "kẹt đường", "WEATHER", "thời tiết xấu", "LOST", "chưa tìm được địa chỉ", "OTHER", "gặp sự cố");
+
+    /** The shop says the order is held up: the customer learns why, the new time, and that cancelling is now free. */
+    @EventListener
+    void onDeliveryIncident(com.bonbon.backend.commerce.order.events.DeliveryIncidentReported e) {
+        String why = DELIVERY_REASONS.getOrDefault(e.reason(), "gặp sự cố");
+        raise(e.customerId(), "DELIVERY_INCIDENT", e.orderId(), e.orderNumber(), "Đơn #" + e.orderNumber() + " bị chậm: người giao " + why,
+                "Quán dự kiến giao tới lúc " + clock(e.expectedBy()) + (e.note() == null || e.note().isBlank() ? "" : " (" + e.note().strip() + ")")
+                        + ". Bạn có thể chờ thêm, nhắn quán, hoặc huỷ đơn miễn phí.");
+    }
+
+    /** Past the time it was expected and still on its way: both sides are told once. */
+    @EventListener
+    void onDeliveryLate(com.bonbon.backend.commerce.order.events.DeliveryLate e) {
+        raise(e.customerId(), "DELIVERY_LATE", e.orderId(), e.orderNumber(), "Đơn #" + e.orderNumber() + " đang bị trễ",
+                "Đơn chưa tới dù đã quá " + clock(e.expectedBy()) + ". Bạn có thể nhắn quán, hoặc huỷ đơn miễn phí nếu không muốn chờ.");
+        toShop(e.vendorId(), "DELIVERY_LATE", e.orderId(), e.orderNumber(), "Đơn #" + e.orderNumber() + " đang bị trễ",
+                "Khách giờ có thể huỷ miễn phí. Nếu đang gặp sự cố, hãy báo sự cố kèm giờ giao mới cho khách.");
+    }
+
+    /** The courier's phone stopped sending its position: only the shop, so it can check the app is still open. */
+    @EventListener
+    void onCourierSignalLost(com.bonbon.backend.commerce.order.events.CourierSignalLost e) {
+        toShop(e.vendorId(), "COURIER_SIGNAL_LOST", e.orderId(), e.orderNumber(), "Mất vị trí người giao đơn #" + e.orderNumber(),
+                "Từ " + clock(e.lastSeen()) + " không nhận được vị trí. Hãy kiểm tra điện thoại người giao còn mở app và có mạng.");
+    }
+
+    private static String clock(java.time.Instant at) {
+        return java.time.format.DateTimeFormatter.ofPattern("HH:mm").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).format(at);
+    }
+
     /** The shop could not reach the customer at the door: the customer is asked to answer, with the time they have. */
     @EventListener
     void onNoShowReported(NoShowReported e) {

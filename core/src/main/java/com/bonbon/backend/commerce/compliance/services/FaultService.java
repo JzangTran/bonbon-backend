@@ -53,6 +53,9 @@ public class FaultService {
             if (shop) {
                 return "SHOP_CANCELLED";
             }
+            if (e.by() == ActorType.CUSTOMER && e.from() == OrderStatus.OUT_FOR_DELIVERY) {
+                return "DELIVERY_FAILED";   // allowed only when it was late or the shop reported a problem on the way
+            }
             if (e.by() == ActorType.SYSTEM && e.from() == OrderStatus.OUT_FOR_DELIVERY) {
                 return "NO_SHOW_SHOP_AT_FAULT";
             }

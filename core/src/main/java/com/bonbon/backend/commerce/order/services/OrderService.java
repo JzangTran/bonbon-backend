@@ -71,12 +71,14 @@ public class OrderService {
     private final OrderSettings orderSettings;
     private final TransactionTemplate tx;
     private final com.bonbon.backend.identity.authentication.services.AccountLinks accounts;
+    private final DeliveryProblemService problems;
 
     OrderService(OrderRepository orders, OrderStatusHistoryRepository history, ShopOrderingService shops, VoucherService vouchers, AddressService addresses,
             CategoryService categories, SystemSettingsService settings, OrderTransitions transitions,
             ReviewRepository reviews, OnlinePayments payments, OrderSettings orderSettings, PlatformTransactionManager transactions,
-            com.bonbon.backend.identity.authentication.services.AccountLinks accounts) {
+            com.bonbon.backend.identity.authentication.services.AccountLinks accounts, DeliveryProblemService problems) {
         this.accounts = accounts;
+        this.problems = problems;
         this.orders = orders;
         this.history = history;
         this.shops = shops;
@@ -293,6 +295,13 @@ public class OrderService {
     private OrderViews.Detail move(UUID customerId, UUID orderId, OrderStatus to, String reason) {
         Order order = orders.findByIdAndCustomerId(orderId, customerId)
                 .orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
+        if (to == OrderStatus.CANCELLED && order.getStatus() == OrderStatus.OUT_FOR_DELIVERY && !problems.customerMayCancel(order, Instant.now())) {
+            throw BusinessException.conflict("INVALID_TRANSITION", "Đơn đang được giao. Bạn huỷ được khi đơn trễ hoặc quán báo sự cố.")
+                    .withProperty("status", order.getStatus().name());
+        }
+        if (to == OrderStatus.CANCELLED && order.getStatus() == OrderStatus.OUT_FOR_DELIVERY && (reason == null || reason.isBlank())) {
+            reason = "Huỷ vì đơn giao trễ hoặc gặp sự cố";
+        }
         transitions.move(order, to, ActorType.CUSTOMER, customerId, reason);
         return detail(orders.findById(orderId).orElseThrow());
     }
@@ -365,7 +374,7 @@ public class OrderService {
                 new OrderViews.Delivery(o.getDeliveryName(), o.getDeliveryPhone(), o.getDeliveryAddress(), o.getNote()), lines,
                 new OrderViews.Totals(o.getItemsTotal(), o.getDiscount(), o.getDeliveryFee(), o.getGrandTotal()), o.getPlacedAt(),
                 timeline, paymentOf(o), refundOf(o), reviews.findByOrderId(o.getId()).map(r -> new OrderViews.Reviewed(r.getId(), r.getRating(), r.isHidden())).orElse(null),
-                null, null, null);
+                null, null, null, OrderViews.DeliveryWatch.of(problems.watchOf(o, Instant.now())));
     }
 
     /** Money owed back or given back for a paid online order that did not go through. */

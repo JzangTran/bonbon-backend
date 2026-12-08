@@ -47,6 +47,13 @@ public final class OrderRequests {
             @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng) {
     }
 
+    @Schema(name = "DeliveryIncidentRequest", description = "Quán báo sự cố khi đang giao.")
+    public record DeliveryIncident(
+            @NotNull @Pattern(regexp = "VEHICLE|ACCIDENT|TRAFFIC|WEATHER|LOST|OTHER", message = "Lý do không hợp lệ.") String reason,
+            @Size(max = 300) String note,
+            @Schema(description = "Cần thêm bao nhiêu phút nữa, 5 đến 120.") @NotNull @Min(5) @Max(120) Integer delayMinutes) {
+    }
+
     @Schema(name = "CancelOrderRequest")
     public record Cancel(@Size(max = 300) String reason) {
     }

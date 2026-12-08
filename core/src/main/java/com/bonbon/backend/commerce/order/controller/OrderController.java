@@ -128,7 +128,7 @@ class OrderController {
     }
 
     /** Free until the shop starts preparing; {@code reason} is optional. */
-    @Operation(operationId = "cancelMyOrder", summary = "Huỷ đơn", description = "Miễn phí khi đơn còn `PENDING_PAYMENT` (bỏ thanh toán), `PLACED` hoặc `CONFIRMED`; quán đã bắt đầu chuẩn bị thì không huỷ được. Lý do không bắt buộc.")
+    @Operation(operationId = "cancelMyOrder", summary = "Huỷ đơn", description = "Miễn phí khi đơn còn `PENDING_PAYMENT` (bỏ thanh toán), `PLACED` hoặc `CONFIRMED`; quán đã bắt đầu chuẩn bị thì không huỷ được, trừ khi đơn đang giao mà đã trễ hoặc quán báo sự cố (`deliveryWatch.customerMayCancel`): khi đó huỷ miễn phí, tiền đã trả online được hoàn đủ. Lý do không bắt buộc. Quán cũng dùng đường này, kể cả lúc đang giao (bắt buộc lý do, tính lỗi cho quán).")
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác).")
     @ApiError(status = 409, code = "INVALID_TRANSITION", when = "Trạng thái hiện tại không cho phép bước này; `status` là trạng thái hiện tại.")
     @ApiError(status = 409, code = "ORDER_ALREADY_CHANGED", when = "Người khác vừa đổi trạng thái đơn trước; tải lại đơn để xem trạng thái mới.")
@@ -193,6 +193,17 @@ class OrderController {
     @PreAuthorize("hasAuthority('order:read')")
     OrderViews.DeliveryRoute route(CurrentPrincipal principal, @PathVariable UUID id) {
         return OrderViewMapper.of(shopOrders.route(principal, id));
+    }
+
+    @Operation(operationId = "reportDeliveryIncident", summary = "Quán báo sự cố khi đang giao", description = "Dành cho quán, khi đơn `OUT_FOR_DELIVERY`: lý do (`VEHICLE`, `ACCIDENT`, `TRAFFIC`, `WEATHER`, `LOST`, `OTHER`), ghi chú và cần thêm bao nhiêu phút (5 đến 120). Khách nhận thông báo kèm giờ dự kiến mới và được huỷ miễn phí. Tối đa 3 lần mỗi đơn; không giao được nữa thì huỷ đơn kèm lý do.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của quán người gọi.")
+    @ApiError(status = 409, code = "NOT_OUT_FOR_DELIVERY", when = "Đơn không ở bước đang giao; `status` là trạng thái hiện tại.")
+    @ApiError(status = 409, code = "TOO_MANY_INCIDENT_REPORTS", when = "Đơn đã báo sự cố 3 lần.")
+    @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
+    @PostMapping("/{id}/delivery-incidents")
+    @PreAuthorize("hasAuthority('order:write')")
+    OrderViews.Detail reportDeliveryIncident(CurrentPrincipal principal, @PathVariable UUID id, @Valid @RequestBody OrderRequests.DeliveryIncident request) {
+        return OrderViewMapper.of(shopOrders.reportDeliveryIncident(principal, id, request.reason(), request.note(), request.delayMinutes()));
     }
 
     @Operation(operationId = "reportCourierPosition", summary = "Người đi giao gửi vị trí", description = "Dành cho quán. App của người đi giao gửi vị trí điện thoại khoảng 10 giây một lần trong lúc đơn `OUT_FOR_DELIVERY`; khách của đơn nhận ngay qua socket (`type: courier`). Chỉ giữ vị trí mới nhất trong 2 phút, không lưu lại, và xoá khi đơn kết thúc.")
