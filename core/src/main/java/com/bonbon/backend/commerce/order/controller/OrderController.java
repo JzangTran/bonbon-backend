@@ -100,6 +100,14 @@ class OrderController {
         return ResponseEntity.status(placed.created() ? HttpStatus.CREATED : HttpStatus.OK).body(placed.order());
     }
 
+    @Operation(operationId = "getOrderSplit", summary = "Chia tiền đơn nhóm", description = "Mỗi người trong đơn nhóm nợ bao nhiêu: tiền món của họ cộng phần giảm giá và phí giao chia theo tỷ lệ tiền món (đồng lẻ dồn vào phần lớn nhất để cộng lại đúng tổng đơn). Chỉ để tham khảo: người đặt trả cả đơn và đòi lại ngoài ứng dụng. Host và thành viên xem được.")
+    @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại, không phải đơn nhóm, hoặc người gọi không ở trong nhóm.")
+    @PreAuthorize("hasAuthority('order:create')")
+    @GetMapping("/{id}/split")
+    OrderViews.Split split(CurrentPrincipal principal, @PathVariable UUID id) {
+        return orders.split(principal.id(), id);
+    }
+
     /** Newest first. {@code status} may be repeated or comma separated; empty means every status. */
     @Operation(operationId = "listMyOrders", summary = "Danh sách đơn của tôi", description = "Mới nhất trước; `status` lặp lại được, bỏ trống là mọi trạng thái. Mỗi đơn có tóm tắt món.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")

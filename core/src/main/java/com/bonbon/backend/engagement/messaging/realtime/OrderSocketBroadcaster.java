@@ -40,6 +40,18 @@ class OrderSocketBroadcaster {
         }
     }
 
+    /** A group cart changed: every listed member re-reads it (the hint carries no data). */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onGroupCart(com.bonbon.backend.commerce.grouporder.events.GroupCartChanged event) {
+        for (java.util.UUID member : event.recipients()) {
+            Map<String, Object> message = new LinkedHashMap<>();
+            message.put("type", "group");
+            message.put("cartId", event.cartId());
+            message.put("change", event.change());
+            deliver(OrderSocketHandler.customerChannel(member), message);
+        }
+    }
+
     /** A chat message reaches the other side's open sockets; the sender already has it from the request. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onMessage(MessageSent event) {

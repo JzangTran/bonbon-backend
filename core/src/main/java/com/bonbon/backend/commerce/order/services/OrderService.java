@@ -99,13 +99,32 @@ public class OrderService {
 
     public Placed place(CurrentPrincipal customer, String idempotencyKey, OrderRequests.Place req, ClientContext client,
             String userAgent) {
+        return place(customer, idempotencyKey, req, client, userAgent, null, null);
+    }
+
+    /** A line of a group cart: what was chosen, who chose it and the name to show for them (group-order.md). */
+    public record GroupLine(OrderRequests.Line line, UUID memberId, String memberName) {
+    }
+
+    /**
+     * Places the order of a group cart for its host: one order with the lines of everybody, each marked with who chose it. The host's
+     * standing, address and payment count, the members' do not. Same {@code Idempotency-Key} rules as {@link #place}.
+     */
+    public Placed placeGroup(CurrentPrincipal host, String idempotencyKey, UUID cartId, UUID vendorId, UUID addressId, String paymentMethod,
+            String note, String voucherCode, List<GroupLine> lines, ClientContext client, String userAgent) {
+        var req = new OrderRequests.Place(vendorId, addressId, paymentMethod, note, lines.stream().map(GroupLine::line).toList(), voucherCode);
+        return place(host, idempotencyKey, req, client, userAgent, lines, cartId);
+    }
+
+    private Placed place(CurrentPrincipal customer, String idempotencyKey, OrderRequests.Place req, ClientContext client,
+            String userAgent, List<GroupLine> groupLines, UUID cartId) {
         var existing = tx.execute(status -> orders.findByCustomerIdAndIdempotencyKey(customer.id(), idempotencyKey)
                 .map(this::detail));
         if (existing != null && existing.isPresent()) {
             return new Placed(existing.get(), false);
         }
         try {
-            OrderViews.Detail created = tx.execute(status -> create(customer.id(), idempotencyKey, req, client, userAgent));
+            OrderViews.Detail created = tx.execute(status -> create(customer.id(), idempotencyKey, req, client, userAgent, groupLines, cartId));
             if ("ONLINE".equals(req.paymentMethod())) {
                 created = startPayment(created.id(), created.number(), customer.id(), created.totals().grandTotal(), created.placedAt());
             }
@@ -121,7 +140,8 @@ public class OrderService {
         }
     }
 
-    private OrderViews.Detail create(UUID customerId, String key, OrderRequests.Place req, ClientContext client, String userAgent) {
+    private OrderViews.Detail create(UUID customerId, String key, OrderRequests.Place req, ClientContext client, String userAgent,
+            List<GroupLine> groupLines, UUID cartId) {
         OrderableShop shop = shops.shop(req.vendorId())
                 .orElseThrow(() -> BusinessException.notFound("VENDOR_NOT_FOUND", "Không tìm thấy quán."));
         if (!shop.open()) {
@@ -150,10 +170,12 @@ public class OrderService {
                 address.recipientPhone(), address.address(), address.lat(), address.lng(), blankToNull(req.note()), key,
                 client.ip(), truncate(userAgent, 300));
 
+        order.setGroupCartId(cartId);
         Map<UUID, Integer> quantityByDish = new LinkedHashMap<>();
         int itemsTotal = 0;
         int commission = 0;
-        for (OrderRequests.Line line : req.items()) {
+        for (int lineNo = 0; lineNo < req.items().size(); lineNo++) {
+            OrderRequests.Line line = req.items().get(lineNo);
             OrderableDish dish = dishes.get(line.menuItemId());
             if (dish == null || !dish.orderable()) {
                 throw itemProblem(HttpStatus.CONFLICT, "ITEM_UNAVAILABLE", "Một món trong giỏ hiện không còn bán.", line.menuItemId());
@@ -172,6 +194,9 @@ public class OrderService {
                         item.addOption(group.name(), option.name(), option.priceDelta());
                     }
                 }
+            }
+            if (groupLines != null) {
+                item.chosenBy(groupLines.get(lineNo).memberId(), groupLines.get(lineNo).memberName());
             }
             order.addItem(item);
             quantityByDish.merge(dish.id(), line.quantity(), Integer::sum);
@@ -241,6 +266,27 @@ public class OrderService {
     }
 
     /** Resolves the chosen option ids against the dish's groups and enforces each group's min and max. */
+    /** A dish as a customer would pay for it with these options (group-order.md: the cart shows live prices); throws when the choice is not valid. */
+    public record DishPrice(int unitPrice, int lineTotal, List<OrderViews.Option> options) {
+    }
+
+    public DishPrice quote(OrderableDish dish, OrderRequests.Line line) {
+        if (!dish.orderable()) {
+            throw itemProblem(HttpStatus.CONFLICT, "ITEM_UNAVAILABLE", "Món này hiện không còn bán.", dish.id());
+        }
+        List<OrderableOption> chosen = chooseOptions(dish, line);
+        int unitPrice = dish.price() + chosen.stream().mapToInt(OrderableOption::priceDelta).sum();
+        List<OrderViews.Option> options = new ArrayList<>();
+        for (OrderableGroup group : dish.groups()) {
+            for (OrderableOption option : chosen) {
+                if (group.options().contains(option)) {
+                    options.add(new OrderViews.Option(group.name(), option.name(), option.priceDelta()));
+                }
+            }
+        }
+        return new DishPrice(unitPrice, unitPrice * line.quantity(), options);
+    }
+
     private static List<OrderableOption> chooseOptions(OrderableDish dish, OrderRequests.Line line) {
         List<UUID> ids = line.optionIds() == null ? List.of() : line.optionIds();
         if (new HashSet<>(ids).size() != ids.size()) {
@@ -333,8 +379,72 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public OrderViews.Detail get(UUID customerId, UUID orderId) {
-        return orders.findByIdAndCustomerId(orderId, customerId).map(this::detail)
+        var own = orders.findByIdAndCustomerId(orderId, customerId);
+        if (own.isPresent()) {
+            return detail(own.get());
+        }
+        // a member of the group that placed it reads it, without the host's phone and without being able to act on it
+        return orders.findById(orderId).filter(o -> orders.hasMemberLine(orderId, customerId)).map(o -> detailForMember(o))
                 .orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
+    }
+
+    /** Who owes what in a group order, for the host and the members (group-order.md, "Who owes what"). */
+    @Transactional(readOnly = true)
+    public OrderViews.Split split(UUID customerId, UUID orderId) {
+        Order o = orders.findById(orderId).filter(x -> x.getGroupCartId() != null
+                && (x.getCustomerId().equals(customerId) || orders.hasMemberLine(orderId, customerId)))
+                .orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn nhóm này."));
+        Map<UUID, Integer> food = new LinkedHashMap<>();
+        Map<UUID, String> names = new LinkedHashMap<>();
+        for (OrderItem i : o.getItems()) {
+            UUID who = i.getMemberId() == null ? o.getCustomerId() : i.getMemberId();
+            food.merge(who, i.getLineTotal(), Integer::sum);
+            names.putIfAbsent(who, i.getMemberName() == null ? "Người đặt" : i.getMemberName());
+        }
+        food.putIfAbsent(o.getCustomerId(), 0);
+        int[] discounts = shares(o.getDiscount(), food);
+        int[] fees = shares(o.getDeliveryFee(), food);
+        List<OrderViews.Share> shares = new ArrayList<>();
+        int n = 0;
+        for (Map.Entry<UUID, Integer> e : food.entrySet()) {
+            shares.add(new OrderViews.Share(e.getKey(), names.getOrDefault(e.getKey(), "Người đặt"), e.getKey().equals(o.getCustomerId()), e.getValue(),
+                    discounts[n], fees[n], e.getValue() - discounts[n] + fees[n]));
+            n++;
+        }
+        return new OrderViews.Split(o.getGrandTotal(), shares);
+    }
+
+    /** {@code amount} shared in proportion to the food each person chose; the leftover dong go to the largest share so the parts add up exactly. */
+    static int[] shares(int amount, Map<UUID, Integer> food) {
+        int[] out = new int[food.size()];
+        long total = food.values().stream().mapToLong(Integer::longValue).sum();
+        if (total == 0 || amount == 0) {
+            return out;
+        }
+        int n = 0;
+        int largest = 0;
+        int given = 0;
+        List<Integer> values = new ArrayList<>(food.values());
+        for (int v : values) {
+            out[n] = (int) (amount * (long) v / total);
+            given += out[n];
+            if (v > values.get(largest)) {
+                largest = n;
+            }
+            n++;
+        }
+        out[largest] += amount - given;
+        return out;
+    }
+
+    private OrderViews.Detail detailForMember(Order o) {
+        OrderViews.Detail d = detail(o);
+        String phone = d.delivery().phone();
+        String masked = phone == null || phone.length() < 4 ? "••••" : "••••" + phone.substring(phone.length() - 3);
+        return new OrderViews.Detail(d.id(), d.number(), d.status(), d.paymentMethod(), d.paymentStatus(), d.shop(),
+                new OrderViews.Delivery(d.delivery().name(), masked, d.delivery().address(), d.delivery().note()), d.items(), d.totals(), d.placedAt(),
+                d.timeline(), null, d.refund(), null, d.responseDeadline(), d.handoverDeadline(), d.contactMasked(), d.deliveryWatch(),
+                new OrderViews.Group(o.getGroupCartId(), d.group() == null ? 0 : d.group().memberCount(), false, true));
     }
 
     /** Newest first; {@code statuses} empty means all. */
@@ -365,8 +475,11 @@ public class OrderService {
     OrderViews.Detail detail(Order o) {
         List<OrderViews.Line> lines = o.getItems().stream().map(i -> new OrderViews.Line(i.getId(), i.getMenuItemId(), i.getName(),
                 i.getQuantity(), i.getUnitPrice(), i.getLineTotal(), i.getNote(),
-                i.getOptions().stream().map(op -> new OrderViews.Option(op.getGroupName(), op.getOptionName(), op.getPriceDelta())).toList()))
+                i.getOptions().stream().map(op -> new OrderViews.Option(op.getGroupName(), op.getOptionName(), op.getPriceDelta())).toList(),
+                i.getMemberName()))
                 .toList();
+        OrderViews.Group group = o.getGroupCartId() == null ? null : new OrderViews.Group(o.getGroupCartId(),
+                (int) o.getItems().stream().map(i -> i.getMemberId()).filter(java.util.Objects::nonNull).distinct().count(), true, false);
         List<OrderViews.Step> timeline = history.findByOrderIdOrderByCreatedAtAsc(o.getId()).stream().map(h -> new OrderViews.Step(
                 h.getFromStatus(), h.getToStatus(), actor(h.getActedByType()), h.getReason(), h.getCreatedAt())).toList();
         return new OrderViews.Detail(o.getId(), o.getNumber(), o.getStatus(), o.getPaymentMethod(), o.getPaymentStatus(),
@@ -374,7 +487,7 @@ public class OrderService {
                 new OrderViews.Delivery(o.getDeliveryName(), o.getDeliveryPhone(), o.getDeliveryAddress(), o.getNote()), lines,
                 new OrderViews.Totals(o.getItemsTotal(), o.getDiscount(), o.getDeliveryFee(), o.getGrandTotal()), o.getPlacedAt(),
                 timeline, paymentOf(o), refundOf(o), reviews.findByOrderId(o.getId()).map(r -> new OrderViews.Reviewed(r.getId(), r.getRating(), r.isHidden())).orElse(null),
-                null, null, null, OrderViews.DeliveryWatch.of(problems.watchOf(o, Instant.now())));
+                null, null, null, OrderViews.DeliveryWatch.of(problems.watchOf(o, Instant.now())), group);
     }
 
     /** Money owed back or given back for a paid online order that did not go through. */

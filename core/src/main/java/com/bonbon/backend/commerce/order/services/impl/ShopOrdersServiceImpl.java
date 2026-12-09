@@ -173,7 +173,7 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
                 && o.getFinishedAt().plus(window).isBefore(Instant.now());
         List<Line> lines = o.getItems().stream().map(i -> new Line(i.getName(), i.getQuantity(), i.getUnitPrice(), i.getLineTotal(), i.getNote(),
                 i.getOptions().stream().map(op -> new LineOption(op.getGroupName(), op.getOptionName(), op.getPriceDelta())).toList(),
-                i.getMenuItemId())).toList();
+                i.getMenuItemId(), i.getMemberName())).toList();
         List<Step> timeline = history.findByOrderIdOrderByCreatedAtAsc(o.getId()).stream().map(h -> new Step(h.getFromStatus(), h.getToStatus(),
                 switch (h.getActedByType()) {
                     case CUSTOMER -> "CUSTOMER";

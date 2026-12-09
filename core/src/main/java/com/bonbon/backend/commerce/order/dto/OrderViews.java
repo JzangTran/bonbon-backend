@@ -34,7 +34,20 @@ public final class OrderViews {
             @Schema(description = "Chỉ khi người xem là quán: hạn quán phải trả lời đơn mới; đếm ngược khi đơn còn mới.") Instant responseDeadline,
             @Schema(description = "Chỉ khi người xem là quán: hạn giao đơn cho khách, từ lúc nhận đơn đến lúc rời bếp.") Instant handoverDeadline,
             @Schema(description = "Chỉ khi người xem là quán: điện thoại và địa chỉ của khách đã bị che vì đơn đã xong và hết thời hạn khiếu nại.") Boolean contactMasked,
-            @Schema(description = "Chỉ khi đơn đang giao: giờ dự kiến tới, đã trễ chưa, sự cố quán báo gần nhất, và khách có được huỷ không.") DeliveryWatch deliveryWatch) {
+            @Schema(description = "Chỉ khi đơn đang giao: giờ dự kiến tới, đã trễ chưa, sự cố quán báo gần nhất, và khách có được huỷ không.") DeliveryWatch deliveryWatch,
+            @Schema(description = "Chỉ ở đơn nhóm.") Group group) {
+    }
+
+    @Schema(name = "OrderGroup", description = "Đơn đặt từ giỏ nhóm. `host` là người đặt và trả tiền; thành viên khác chỉ xem (`readOnly`), không huỷ hay xác nhận được.")
+    public record Group(UUID cartId, int memberCount, boolean host, boolean readOnly) {
+    }
+
+    @Schema(name = "OrderSplit", description = "Mỗi người trong đơn nhóm nợ bao nhiêu. Chỉ để tham khảo: người đặt trả cả đơn và đòi lại ngoài ứng dụng.")
+    public record Split(int grandTotal, List<Share> shares) {
+    }
+
+    @Schema(name = "OrderSplitShare", description = "`itemsTotal` là tiền món của người đó; `discount` và `deliveryFee` là phần của họ trong giảm giá và phí giao (chia theo tỷ lệ tiền món); `total` = `itemsTotal` - `discount` + `deliveryFee`.")
+    public record Share(UUID customerId, String name, boolean host, int itemsTotal, int discount, int deliveryFee, int total) {
     }
 
     @Schema(name = "OrderDeliveryIncident", description = "Sự cố quán báo gần nhất khi đang giao.")
@@ -105,7 +118,8 @@ public final class OrderViews {
     @Schema(name = "OrderLine")
     public record Line(
             @Schema(description = "Id của dòng trong đơn; dùng khi báo vấn đề với món này (`orderItemId`).") UUID id,
-            UUID menuItemId, String name, int quantity, int unitPrice, int lineTotal, String note, List<Option> options) {
+            UUID menuItemId, String name, int quantity, int unitPrice, int lineTotal, String note, List<Option> options,
+            @Schema(description = "Chỉ ở đơn nhóm: tên ngắn của người đã chọn món này.") String orderedBy) {
     }
 
     @Schema(name = "OrderLineOption")

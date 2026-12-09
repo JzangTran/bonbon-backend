@@ -71,7 +71,7 @@ class AdminOrdersServiceImpl implements AdminOrdersService {
                 }).list();
         return jdbc.sql("select id, menu_item_id, name, quantity, unit_price, line_total, note from order_items where order_id = :id order by position").param("id", orderId)
                 .query((rs, n) -> new ShopOrdersService.Line(rs.getString("name"), rs.getInt("quantity"), rs.getInt("unit_price"), rs.getInt("line_total"), rs.getString("note"),
-                        options.getOrDefault(rs.getObject("id", UUID.class), List.of()), rs.getObject("menu_item_id", UUID.class)))
+                        options.getOrDefault(rs.getObject("id", UUID.class), List.of()), rs.getObject("menu_item_id", UUID.class), null))
                 .list();
     }
 

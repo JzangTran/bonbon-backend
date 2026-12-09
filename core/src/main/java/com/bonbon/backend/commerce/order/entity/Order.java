@@ -136,6 +136,18 @@ public class Order {
     protected Order() {
     }
 
+    /** The group cart this order was placed from, or null. */
+    @Column(name = "group_cart_id", updatable = false)
+    private UUID groupCartId;
+
+    public UUID getGroupCartId() {
+        return groupCartId;
+    }
+
+    public void setGroupCartId(UUID groupCartId) {
+        this.groupCartId = groupCartId;
+    }
+
     public Order(UUID customerId, UUID vendorId, String vendorName, OrderStatus status, String paymentMethod,
             String deliveryName, String deliveryPhone, String deliveryAddress, double deliveryLat, double deliveryLng,
             String note, String idempotencyKey, String clientIp, String clientAgent) {
