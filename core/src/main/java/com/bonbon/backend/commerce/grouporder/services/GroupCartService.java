@@ -154,7 +154,8 @@ public class GroupCartService {
         Cart cart = openCart(cartId, customerId);
         var item = carts.item(cartId, itemId).filter(i -> i.memberId().equals(customerId))
                 .orElseThrow(() -> BusinessException.notFound("ITEM_NOT_FOUND", "Không tìm thấy món này trong giỏ của bạn."));
-        List<UUID> options = req.optionIds() == null ? List.of() : req.optionIds();
+        // no `optionIds` in the body keeps the options as they are (a quantity change needs not send them again)
+        List<UUID> options = req.optionIds() == null ? item.optionIds() : req.optionIds();
         checkLine(cart, item.menuItemId(), req.quantity(), options, req.note());
         carts.updateItem(itemId, req.quantity(), options, blankToNull(req.note()));
         carts.touch(cartId, Instant.now());

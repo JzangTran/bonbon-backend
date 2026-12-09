@@ -116,6 +116,11 @@ class GroupOrderTests {
         call(friend, delete("/api/group-carts/" + cart + "/items/" + hostLine), null).andExpect(status().isNotFound());
         call(friend, put("/api/group-carts/" + cart + "/deadline"), Map.of()).andExpect(status().isForbidden());
 
+        // a quantity change without options keeps the line
+        call(friend, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/group-carts/" + cart + "/items/" + friendLine),
+                Map.of("menuItemId", dishId, "quantity", 3)).andExpect(status().isOk()).andExpect(jsonPath("$.itemsTotal").value(200000));
+        call(friend, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/group-carts/" + cart + "/items/" + friendLine),
+                Map.of("menuItemId", dishId, "quantity", 1)).andExpect(jsonPath("$.itemsTotal").value(120000));
         call(customer, post("/api/group-carts/" + cart + "/lock"), null).andExpect(jsonPath("$.status").value("LOCKED"));
         call(friend, post("/api/group-carts/" + cart + "/items"), Map.of("menuItemId", dishId, "quantity", 1)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CART_NOT_OPEN"));

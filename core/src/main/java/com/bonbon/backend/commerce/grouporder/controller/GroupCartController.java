@@ -96,7 +96,7 @@ class GroupCartController {
         return carts.addItem(principal.id(), id, request);
     }
 
-    @Operation(operationId = "updateGroupCartItem", summary = "Sửa món của mình", description = "Đổi số lượng, lựa chọn, ghi chú của dòng do chính mình thêm (`menuItemId` trong body bị bỏ qua).")
+    @Operation(operationId = "updateGroupCartItem", summary = "Sửa món của mình", description = "Đổi số lượng, lựa chọn, ghi chú của dòng do chính mình thêm (`menuItemId` trong body bị bỏ qua). Không gửi `optionIds` thì giữ nguyên các lựa chọn cũ.")
     @ApiError(status = 404, code = "CART_NOT_FOUND", when = "Không có giỏ này hoặc người gọi không ở trong giỏ.")
     @ApiError(status = 404, code = "ITEM_NOT_FOUND", when = "Không phải dòng của người gọi.")
     @ApiError(status = 409, code = "CART_NOT_OPEN", when = "Giỏ đã chốt hoặc đã đóng.")
