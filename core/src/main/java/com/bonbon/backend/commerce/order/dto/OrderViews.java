@@ -148,7 +148,8 @@ public final class OrderViews {
             int grandTotal, int itemCount, String itemsPreview, Instant placedAt, String paymentMethod, String paymentStatus,
             @Schema(description = "Tên khách; có khi người xem là quán.") String customerName,
             @Schema(description = "Chỉ khi người xem là quán: hạn quán phải trả lời đơn mới.") Instant responseDeadline,
-            @Schema(description = "Chỉ khi người xem là quán: hạn giao đơn cho khách.") Instant handoverDeadline) {
+            @Schema(description = "Chỉ khi người xem là quán: hạn giao đơn cho khách.") Instant handoverDeadline,
+            @Schema(description = "Chỉ ở đơn nhóm: số người đã chọn món trong đơn.") Integer groupSize) {
     }
 
     @Schema(name = "OrderPage")
