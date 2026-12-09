@@ -146,6 +146,20 @@ public class NotificationService {
         }
     }
 
+    /** A group cart changed in a way worth telling its members (locked, placed, cancelled, expired, someone removed); plain edits only nudge the screen. */
+    @EventListener
+    void onGroupCart(com.bonbon.backend.commerce.grouporder.events.GroupCartChanged e) {
+        if (e.title() == null) {
+            return;
+        }
+        List<Notification> drafts = e.recipients().stream()
+                .map(id -> new Notification(id, CUSTOMER, "GROUP_CART", null, null, e.title(), e.body())).toList();
+        if (!drafts.isEmpty()) {
+            notifications.saveAll(drafts);
+            events.publishEvent(new Created(List.copyOf(drafts)));
+        }
+    }
+
     /** The admin recorded a payout to this shop: the owner is told, with the bank reference to check against their statement. */
     @EventListener
     void onPayoutRecorded(PayoutRecorded e) {

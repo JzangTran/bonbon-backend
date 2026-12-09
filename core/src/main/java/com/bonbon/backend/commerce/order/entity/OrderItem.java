@@ -64,6 +64,13 @@ public class OrderItem {
     @Column(name = "commission_amount", nullable = false)
     private int commissionAmount;
 
+    /** Who chose this line when the order came from a group cart (their short name as it was), otherwise null. */
+    @Column(name = "member_id", updatable = false)
+    private UUID memberId;
+
+    @Column(name = "member_name", updatable = false)
+    private String memberName;
+
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<OrderItemOption> options = new ArrayList<>();
@@ -82,6 +89,19 @@ public class OrderItem {
         this.categoryId = categoryId;
         this.commissionRate = commissionRate;
         this.commissionAmount = commissionAmount;
+    }
+
+    public void chosenBy(UUID memberId, String memberName) {
+        this.memberId = memberId;
+        this.memberName = memberName;
+    }
+
+    public UUID getMemberId() {
+        return memberId;
+    }
+
+    public String getMemberName() {
+        return memberName;
     }
 
     void attachTo(Order order, int position) {

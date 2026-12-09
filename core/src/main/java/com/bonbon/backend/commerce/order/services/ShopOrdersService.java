@@ -49,7 +49,7 @@ public interface ShopOrdersService {
     }
 
     /** {@code menuItemId} lets the shop mark the dish sold out from the order; null for a dish since deleted. */
-    record Line(String name, int quantity, int unitPrice, int lineTotal, String note, List<LineOption> options, UUID menuItemId) {
+    record Line(String name, int quantity, int unitPrice, int lineTotal, String note, List<LineOption> options, UUID menuItemId, String orderedBy) {
     }
 
     record LineOption(String group, String name, int priceDelta) {

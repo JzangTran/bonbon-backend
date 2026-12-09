@@ -39,12 +39,14 @@ final class OrderViewMapper {
     static OrderViews.Detail of(ShopOrdersService.ShopOrderDetail d) {
         List<OrderViews.Line> lines = d.items().stream().map(l -> new OrderViews.Line(null, l.menuItemId(), l.name(), l.quantity(),
                 l.unitPrice(), l.lineTotal(), l.note(),
-                l.options().stream().map(o -> new OrderViews.Option(o.group(), o.name(), o.priceDelta())).toList())).toList();
+                l.options().stream().map(o -> new OrderViews.Option(o.group(), o.name(), o.priceDelta())).toList(), l.orderedBy())).toList();
+        long people = d.items().stream().map(ShopOrdersService.Line::orderedBy).filter(java.util.Objects::nonNull).distinct().count();
         List<OrderViews.Step> timeline = d.timeline().stream().map(s -> new OrderViews.Step(s.from(), s.to(), s.by(), s.reason(), s.at())).toList();
         ShopOrdersService.Totals t = d.totals();
         return new OrderViews.Detail(d.id(), d.number(), d.status(), d.paymentMethod(), d.paymentStatus(), null,
                 new OrderViews.Delivery(d.customerName(), d.customerPhone(), d.deliveryAddress(), d.note()), lines,
                 new OrderViews.Totals(t.itemsTotal(), t.discount(), t.deliveryFee(), t.grandTotal()), d.placedAt(), timeline, null, null, null,
-                d.responseDeadline(), d.handoverDeadline(), d.contactMasked(), OrderViews.DeliveryWatch.of(d.deliveryWatch()));
+                d.responseDeadline(), d.handoverDeadline(), d.contactMasked(), OrderViews.DeliveryWatch.of(d.deliveryWatch()),
+                people > 0 ? new OrderViews.Group(null, (int) people, false, true) : null);
     }
 }
