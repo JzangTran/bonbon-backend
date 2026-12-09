@@ -122,7 +122,7 @@ public class DeliveryProblemService {
         }
         List<Row> rows = jdbc.sql("""
                 select o.id, o.number, o.customer_id, o.vendor_id, o.out_for_delivery_at, o.delivery_late_at, o.courier_lost_alerted_at, o.delivery_stuck_at,
-                       i.reported_at, i.delay_minutes, o.run_expected_minutes
+                       i.reported_at, i.delay_minutes, o.run_expected_minutes as run_minutes
                 from ordering.orders o
                 left join lateral (select reported_at, delay_minutes from ordering.order_delivery_incidents d
                                    where d.order_id = o.id order by reported_at desc limit 1) i on true
@@ -164,7 +164,7 @@ public class DeliveryProblemService {
         record Row(UUID id, long number, UUID vendorId, String vendorName, java.sql.Timestamp outForDeliveryAt, java.sql.Timestamp deliveryStuckAt, Integer runMinutes) {
         }
         List<Row> rows = jdbc.sql("""
-                select id, number, vendor_id, vendor_name, out_for_delivery_at, delivery_stuck_at, run_expected_minutes from ordering.orders
+                select id, number, vendor_id, vendor_name, out_for_delivery_at, delivery_stuck_at, run_expected_minutes as run_minutes from ordering.orders
                 where status = 'OUT_FOR_DELIVERY' and delivery_stuck_at is not null order by delivery_stuck_at limit :n""")
                 .param("n", BATCH).query(Row.class).list();
         return rows.stream().map(r -> {
