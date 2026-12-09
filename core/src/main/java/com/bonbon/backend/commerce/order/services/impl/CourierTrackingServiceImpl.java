@@ -85,10 +85,14 @@ class CourierTrackingServiceImpl implements CourierTrackingService {
     public Track track(UUID customerId, UUID orderId, Instant now) {
         Order order = orders.findByIdAndCustomerId(orderId, customerId)
                 .orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
-        requireDelivering(order);
+        if (!TRACKABLE.contains(order.getStatus())) {
+            throw BusinessException.conflict("COURIER_NOT_AVAILABLE", "Đơn đã kết thúc, không còn theo dõi trên bản đồ.")
+                    .withProperty("status", order.getStatus().name());
+        }
         Point destination = new Point(order.getDeliveryLat(), order.getDeliveryLng());
         Point shop = shops.location(order.getVendorId()).map(l -> new Point(l.lat(), l.lng())).orElse(null);
-        Courier courier = position(orderId);
+        // before it leaves the shop there is no courier: the map shows the shop, the drop-off and the road between them
+        Courier courier = order.getStatus() == OrderStatus.OUT_FOR_DELIVERY ? position(orderId) : null;
         Point origin = courier != null ? new Point(courier.lat(), courier.lng()) : shop;
         if (origin == null) {
             return new Track(null, null, destination, null, null, List.of());
@@ -130,6 +134,10 @@ class CourierTrackingServiceImpl implements CourierTrackingService {
     }
 
     // --- internals
+
+    /** From placing it until it arrives, the customer follows the order on a map. */
+    private static final java.util.Set<OrderStatus> TRACKABLE = java.util.EnumSet.of(OrderStatus.PENDING_PAYMENT, OrderStatus.PLACED,
+            OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.OUT_FOR_DELIVERY);
 
     private static void requireDelivering(Order order) {
         if (order.getStatus() != OrderStatus.OUT_FOR_DELIVERY) {
