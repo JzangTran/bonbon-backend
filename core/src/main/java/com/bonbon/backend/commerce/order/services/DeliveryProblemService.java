@@ -60,7 +60,7 @@ public class DeliveryProblemService {
      * the customer may cancel it (only while it is on its way and something went wrong). Null for orders not out for delivery.
      */
     @io.swagger.v3.oas.annotations.media.Schema(name = "DeliveryProblemWatch")
-    public record Watch(Incident incident, Instant expectedBy, boolean late, boolean customerMayCancel) {
+    public record Watch(Incident incident, Instant expectedBy, boolean late, boolean customerMayCancel, Integer runStop, Integer runSize) {
     }
 
     @Transactional
@@ -95,10 +95,15 @@ public class DeliveryProblemService {
             return null;
         }
         Optional<Incident> incident = latest(order.getId());
+        var run = jdbc.sql("select run_stop, run_expected_minutes, (select count(*) from ordering.orders x where x.delivery_run_id = o.delivery_run_id) from ordering.orders o where o.id = :o")
+                .param("o", order.getId()).query((rs, n) -> new Object[] {rs.getObject(1), rs.getObject(2), rs.getInt(3)}).single();
+        Integer runMinutes = run[1] == null ? null : ((Number) run[1]).intValue();
         Instant expectedBy = incident.map(i -> i.reportedAt().plus(Duration.ofMinutes(i.delayMinutes())))
-                .orElse(order.getOutForDeliveryAt().plus(settings.expectedDelivery()));
+                .orElse(order.getOutForDeliveryAt().plus(baseExpected(runMinutes)));
         boolean late = now.isAfter(expectedBy);
-        return new Watch(incident.orElse(null), expectedBy, late, late || incident.isPresent());
+        boolean inRun = run[0] != null;
+        return new Watch(incident.orElse(null), expectedBy, late, late || incident.isPresent(), inRun ? ((Number) run[0]).intValue() : null,
+                inRun ? (Integer) run[2] : null);
     }
 
     public boolean customerMayCancel(Order order, Instant now) {
@@ -113,11 +118,11 @@ public class DeliveryProblemService {
     @Transactional
     public void watch(Instant now) {
         record Row(UUID id, long number, UUID customerId, UUID vendorId, java.sql.Timestamp outForDeliveryAt, java.sql.Timestamp deliveryLateAt,
-                java.sql.Timestamp courierLostAlertedAt, java.sql.Timestamp deliveryStuckAt, java.sql.Timestamp reportedAt, Integer delayMinutes) {
+                java.sql.Timestamp courierLostAlertedAt, java.sql.Timestamp deliveryStuckAt, java.sql.Timestamp reportedAt, Integer delayMinutes, Integer runMinutes) {
         }
         List<Row> rows = jdbc.sql("""
                 select o.id, o.number, o.customer_id, o.vendor_id, o.out_for_delivery_at, o.delivery_late_at, o.courier_lost_alerted_at, o.delivery_stuck_at,
-                       i.reported_at, i.delay_minutes
+                       i.reported_at, i.delay_minutes, o.run_expected_minutes
                 from ordering.orders o
                 left join lateral (select reported_at, delay_minutes from ordering.order_delivery_incidents d
                                    where d.order_id = o.id order by reported_at desc limit 1) i on true
@@ -125,7 +130,7 @@ public class DeliveryProblemService {
                 order by o.out_for_delivery_at limit :n""").param("n", BATCH).query(Row.class).list();
         for (Row r : rows) {
             Instant expectedBy = r.reportedAt() != null ? r.reportedAt().toInstant().plus(Duration.ofMinutes(r.delayMinutes()))
-                    : r.outForDeliveryAt().toInstant().plus(settings.expectedDelivery());
+                    : r.outForDeliveryAt().toInstant().plus(baseExpected(r.runMinutes()));
             if (r.deliveryLateAt() == null && now.isAfter(expectedBy)
                     && jdbc.sql("update ordering.orders set delivery_late_at = :t where id = :o and delivery_late_at is null")
                             .param("t", java.sql.Timestamp.from(now)).param("o", r.id()).update() == 1) {
@@ -156,16 +161,16 @@ public class DeliveryProblemService {
     /** The administrators' queue, longest-waiting first. */
     @Transactional(readOnly = true)
     public List<Stuck> stuck(Instant now) {
-        record Row(UUID id, long number, UUID vendorId, String vendorName, java.sql.Timestamp outForDeliveryAt, java.sql.Timestamp deliveryStuckAt) {
+        record Row(UUID id, long number, UUID vendorId, String vendorName, java.sql.Timestamp outForDeliveryAt, java.sql.Timestamp deliveryStuckAt, Integer runMinutes) {
         }
         List<Row> rows = jdbc.sql("""
-                select id, number, vendor_id, vendor_name, out_for_delivery_at, delivery_stuck_at from ordering.orders
+                select id, number, vendor_id, vendor_name, out_for_delivery_at, delivery_stuck_at, run_expected_minutes from ordering.orders
                 where status = 'OUT_FOR_DELIVERY' and delivery_stuck_at is not null order by delivery_stuck_at limit :n""")
                 .param("n", BATCH).query(Row.class).list();
         return rows.stream().map(r -> {
             Optional<Incident> incident = latest(r.id());
             Instant expectedBy = incident.map(i -> i.reportedAt().plus(Duration.ofMinutes(i.delayMinutes())))
-                    .orElse(r.outForDeliveryAt().toInstant().plus(settings.expectedDelivery()));
+                    .orElse(r.outForDeliveryAt().toInstant().plus(baseExpected(r.runMinutes())));
             int late = (int) Math.max(0, Duration.between(expectedBy, now).toMinutes());
             return new Stuck(r.id(), r.number(), r.vendorId(), r.vendorName(), r.outForDeliveryAt().toInstant(), expectedBy,
                     r.deliveryStuckAt().toInstant(), late, incident.orElse(null), courier.lastSeen(r.id()).orElse(null));
@@ -183,6 +188,11 @@ public class DeliveryProblemService {
             throw BusinessException.conflict("NOT_OUT_FOR_DELIVERY", "Đơn không còn đang giao.").withProperty("status", order.getStatus().name());
         }
         transitions.move(order, OrderStatus.CANCELLED, ActorType.ADMIN, adminId, reason.strip());
+    }
+
+    /** How long after leaving the shop an order is expected: the usual time, or for a stop of a run the time worked out for that stop. */
+    private Duration baseExpected(Integer runMinutes) {
+        return runMinutes == null ? settings.expectedDelivery() : Duration.ofMinutes(runMinutes);
     }
 
     private Optional<Incident> latest(UUID orderId) {

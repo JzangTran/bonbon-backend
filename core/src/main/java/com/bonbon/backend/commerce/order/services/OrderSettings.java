@@ -16,6 +16,9 @@ public class OrderSettings {
     static final String DELIVERY_EXPECTED_MINUTES = "order.delivery_expected_minutes";
     static final String COURIER_LOST_MINUTES = "order.courier_lost_minutes";
     static final String DELIVERY_STUCK_MINUTES = "order.delivery_stuck_minutes";
+    static final String RUN_STOP_MINUTES = "order.run_stop_minutes";
+    static final String RUN_MAX_MINUTES = "order.run_max_minutes";
+    static final String RUN_TIGHT_MINUTES = "order.run_tight_minutes";
 
     private final SystemSettingsService settings;
 
@@ -51,6 +54,21 @@ public class OrderSettings {
     /** How long the courier's phone may stay silent, after it has sent a position, before the shop is told. */
     public Duration courierLost() {
         return Duration.ofMinutes(settings.getLong(COURIER_LOST_MINUTES, 5));
+    }
+
+    /** Time spent handing the food over at each stop of a delivery run. */
+    public int runStopMinutes() {
+        return settings.getInt(RUN_STOP_MINUTES, 3);
+    }
+
+    /** The latest a stop of a run is ever expected: later than this is late, however many orders share the run. */
+    public int runMaxMinutes() {
+        return settings.getInt(RUN_MAX_MINUTES, 30);
+    }
+
+    /** Up to this many minutes from leaving the shop a stop is comfortable; between this and {@link #runMaxMinutes()} it is tight. */
+    public int runTightMinutes() {
+        return settings.getInt(RUN_TIGHT_MINUTES, 20);
     }
 
     /** How long past its expected time an order on its way may go, with nothing done about it, before an administrator steps in. */
