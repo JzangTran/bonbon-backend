@@ -69,7 +69,7 @@ public interface ShopOrdersService {
     }
 
     record ShopOrderSummary(UUID id, long number, OrderStatus status, String customerName, int grandTotal, int itemCount,
-            String itemsPreview, Instant placedAt, Instant responseDeadline, Instant handoverDeadline) {
+            String itemsPreview, Instant placedAt, Instant responseDeadline, Instant handoverDeadline, Integer groupSize) {
     }
 
     record ShopOrderPage(List<ShopOrderSummary> items, int page, int size, long total) {

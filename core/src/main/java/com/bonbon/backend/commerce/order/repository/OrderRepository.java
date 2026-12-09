@@ -43,6 +43,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findForCustomerWithStatus(@Param("customerId") UUID customerId,
             @Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
 
+    /** For the orders that came from a group cart: how many people chose dishes in each. */
+    @Query("select i.order.id, count(distinct i.memberId) from OrderItem i where i.order.id in :orderIds and i.memberId is not null group by i.order.id")
+    List<Object[]> groupSizes(@Param("orderIds") Collection<UUID> orderIds);
+
     /** Whether a line of this order was chosen by this customer (a member of the group cart it came from). */
     @Query("select count(i) > 0 from OrderItem i where i.order.id = :orderId and i.memberId = :memberId")
     boolean hasMemberLine(@Param("orderId") UUID orderId, @Param("memberId") UUID memberId);

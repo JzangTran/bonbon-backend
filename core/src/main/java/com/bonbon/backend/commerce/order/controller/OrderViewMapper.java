@@ -15,7 +15,7 @@ final class OrderViewMapper {
     static OrderViews.Page of(ShopOrdersService.ShopOrderPage page) {
         List<OrderViews.Summary> items = page.items().stream().map(s -> new OrderViews.Summary(s.id(), s.number(), s.status(), null,
                 s.grandTotal(), s.itemCount(), s.itemsPreview(), s.placedAt(), null, null, s.customerName(), s.responseDeadline(),
-                s.handoverDeadline())).toList();
+                s.handoverDeadline(), s.groupSize())).toList();
         return new OrderViews.Page(items, page.page(), page.size(), page.total());
     }
 

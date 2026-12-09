@@ -94,9 +94,15 @@ class ShopOrdersServiceImpl implements ShopOrdersService {
                 counts.merge(id, (Integer) row[2], Integer::sum);
             }
         }
+        Map<UUID, Integer> groups = new LinkedHashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] row : orders.groupSizes(ids)) {
+                groups.put((UUID) row[0], ((Number) row[1]).intValue());
+            }
+        }
         List<ShopOrderSummary> items = result.getContent().stream().map(o -> new ShopOrderSummary(o.getId(), o.getNumber(), o.getStatus(),
                 o.getDeliveryName(), o.getGrandTotal(), counts.getOrDefault(o.getId(), 0),
-                String.join(", ", lines.getOrDefault(o.getId(), List.of())), o.getPlacedAt(), responseDeadline(o), handoverDeadline(o))).toList();
+                String.join(", ", lines.getOrDefault(o.getId(), List.of())), o.getPlacedAt(), responseDeadline(o), handoverDeadline(o), groups.get(o.getId()))).toList();
         return new ShopOrderPage(items, page, size, result.getTotalElements());
     }
 

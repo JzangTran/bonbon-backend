@@ -139,6 +139,7 @@ class GroupOrderTests {
         call(friend, post("/api/orders/" + id + "/cancel"), null).andExpect(status().isNotFound());
         call(stranger, get("/api/orders/" + id), null).andExpect(status().isNotFound());
         call(seller, get("/api/merchant/orders/" + id), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[1].orderedBy").exists());
+        call(seller, get("/api/merchant/orders"), null).andExpect(jsonPath("$.items[0].groupSize").value(2));
 
         // 130.000 = 120.000 of food + 10.000 delivery: 80.000 and 40.000 of food share the fee 2:1, the spare dong goes to the larger share
         call(friend, get("/api/orders/" + id + "/split"), null).andExpect(status().isOk()).andExpect(jsonPath("$.grandTotal").value(130000))
