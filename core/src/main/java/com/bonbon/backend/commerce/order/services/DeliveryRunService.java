@@ -38,6 +38,15 @@ public class DeliveryRunService {
     static final double NEAR_KM = 0.15;
     static final int ADVISED_SIZE = 4;
     static final int MAX_SUGGESTIONS = 5;
+    private static final int KEPT_LEGS = 5000;
+
+    /** Road minutes of recently planned legs, oldest dropped first. */
+    private final Map<String, Double> legs = new LinkedHashMap<>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Double> eldest) {
+            return size() > KEPT_LEGS;
+        }
+    };
 
     private final JdbcClient jdbc;
     private final OrderRepository orders;
@@ -272,16 +281,31 @@ public class DeliveryRunService {
         return stops;
     }
 
+    /**
+     * Road minutes between two points. A run's stops are planned again on every look at it, so each leg is kept for a while (points
+     * rounded to about a metre); the road between two places does not change within a shift.
+     */
     private double minutes(RoutePlanner.Point a, RoutePlanner.Point b) {
+        String key = Math.round(a.lat() * 1e5) + ":" + Math.round(a.lng() * 1e5) + ">" + Math.round(b.lat() * 1e5) + ":" + Math.round(b.lng() * 1e5);
+        synchronized (legs) {
+            Double known = legs.get(key);
+            if (known != null) {
+                return known;
+            }
+        }
+        double found = GeoDistance.haversineKm(a.lat(), a.lng(), b.lat(), b.lng()) * 3;
         try {
-            List<RoutePlanner.Route> found = roads.routes(a, b);
-            if (!found.isEmpty()) {
-                return found.get(0).durationMinutes();
+            List<RoutePlanner.Route> routes = roads.routes(a, b);
+            if (!routes.isEmpty()) {
+                found = routes.get(0).durationMinutes();
             }
         } catch (GeocodingUnavailableException e) {
-            // fall through to a straight line at a city speed
+            return found; // a straight line at a city speed, not kept: the road may answer next time
         }
-        return GeoDistance.haversineKm(a.lat(), a.lng(), b.lat(), b.lng()) * 3;
+        synchronized (legs) {
+            legs.put(key, found);
+        }
+        return found;
     }
 
     private void requireAcknowledged(List<Stop> plan, boolean acknowledge) {
