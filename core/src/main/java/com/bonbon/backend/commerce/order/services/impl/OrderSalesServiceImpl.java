@@ -38,6 +38,30 @@ class OrderSalesServiceImpl implements OrderSalesService {
 
     @Override
     @Transactional(readOnly = true)
+    public RunStats deliveryRuns(UUID vendorId, Instant from, Instant to) {
+        return jdbc.sql("""
+                select count(distinct delivery_run_id) as runs,
+                       count(*) filter (where delivery_run_id is not null) as batched,
+                       count(*) filter (where delivery_run_id is null) as single,
+                       avg(extract(epoch from finished_at - out_for_delivery_at) / 60) filter (where delivery_run_id is not null) as batched_minutes,
+                       avg(extract(epoch from finished_at - out_for_delivery_at) / 60) filter (where delivery_run_id is null) as single_minutes,
+                       avg(case when delivery_late_at is not null then 1.0 else 0.0 end) filter (where delivery_run_id is not null) as batched_late,
+                       avg(case when delivery_late_at is not null then 1.0 else 0.0 end) filter (where delivery_run_id is null) as single_late
+                from orders
+                where status = 'DELIVERED' and out_for_delivery_at is not null and finished_at >= :from and finished_at < :to
+                  and (cast(:v as uuid) is null or vendor_id = cast(:v as uuid))""")
+                .param("v", vendorId).param("from", Timestamp.from(from)).param("to", Timestamp.from(to))
+                .query((rs, n) -> new RunStats(rs.getLong("runs"), rs.getLong("batched"), rs.getLong("single"), decimal(rs, "batched_minutes"),
+                        decimal(rs, "single_minutes"), decimal(rs, "batched_late"), decimal(rs, "single_late"))).single();
+    }
+
+    private static Double decimal(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        java.math.BigDecimal v = rs.getBigDecimal(column);
+        return v == null ? null : Math.round(v.doubleValue() * 100) / 100.0;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<TopDish> topDishes(UUID vendorId, Instant from, Instant to, int limit) {
         return jdbc.sql("""
                 select i.menu_item_id, (array_agg(i.name order by o.finished_at desc))[1] as name, sum(i.quantity) as quantity, sum(i.line_total) as revenue

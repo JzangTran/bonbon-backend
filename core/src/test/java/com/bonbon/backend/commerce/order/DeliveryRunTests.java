@@ -114,6 +114,10 @@ class DeliveryRunTests {
         String second = JsonPath.read(call(seller, get("/api/merchant/delivery-runs/" + run), null).andReturn().getResponse().getContentAsString(), "$.stops[1].orderId");
         call(seller, post("/api/merchant/delivery-runs/" + run + "/stops/" + second + "/delivered"), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DONE"));
         call(seller, post("/api/merchant/delivery-runs/" + run + "/stops/" + UUID.randomUUID() + "/delivered"), null).andExpect(status().isNotFound());
+        // the shop's statistics count the run and its two orders apart from lone ones
+        call(seller, get("/api/merchant/stats/delivery-runs"), null).andExpect(status().isOk()).andExpect(jsonPath("$.runs").value(1))
+                .andExpect(jsonPath("$.batchedOrders").value(2)).andExpect(jsonPath("$.ordersPerRun").value(2.0)).andExpect(jsonPath("$.singleOrders").value(0))
+                .andExpect(jsonPath("$.batchedLateShare").value(0.0));
     }
 
     @Test

@@ -36,10 +36,24 @@ public class PlatformStatisticsService {
 
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final com.bonbon.backend.commerce.order.services.OrderSalesService sales;
 
-    PlatformStatisticsService(JdbcClient jdbc, Clock clock) {
+    PlatformStatisticsService(JdbcClient jdbc, Clock clock, com.bonbon.backend.commerce.order.services.OrderSalesService sales) {
         this.jdbc = jdbc;
         this.clock = clock;
+        this.sales = sales;
+    }
+
+    /** Run-delivered orders against lone ones across every shop, between `from` and `to` (default the last 30 days). */
+    @Transactional(readOnly = true)
+    public com.bonbon.backend.operation.statistics.dto.StatsViews.DeliveryRuns deliveryRuns(LocalDate from, LocalDate to) {
+        LocalDate end = to == null ? today() : to;
+        LocalDate start = from == null ? end.minusDays(29) : from;
+        if (start.isAfter(end)) {
+            throw new com.bonbon.backend.shared.exception.BusinessException(org.springframework.http.HttpStatus.BAD_REQUEST, "INVALID_RANGE", "`from` không được sau `to`.");
+        }
+        return com.bonbon.backend.operation.statistics.dto.StatsViews.DeliveryRuns.of(start, end,
+                sales.deliveryRuns(null, start.atStartOfDay(VIETNAM).toInstant(), end.plusDays(1).atStartOfDay(VIETNAM).toInstant()));
     }
 
     @Transactional(readOnly = true)

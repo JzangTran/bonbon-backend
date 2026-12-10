@@ -41,6 +41,14 @@ class PlatformStatsController {
         return statistics.overview(from, to, granularity);
     }
 
+    @Operation(operationId = "getPlatformDeliveryRunStats", summary = "Chuyến giao: đơn gom so với đơn lẻ", description = "Mọi cửa hàng, đơn đã giao trong khoảng `from`–`to` (mặc định 30 ngày gần nhất, theo lúc giao, giờ Việt Nam): số chuyến, đơn mỗi chuyến, thời gian giao trung bình và tỉ lệ trễ của đơn gom so với đơn đi lẻ.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "`from` sau `to`.")
+    @GetMapping("/delivery-runs")
+    com.bonbon.backend.operation.statistics.dto.StatsViews.DeliveryRuns deliveryRuns(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return statistics.deliveryRuns(from, to);
+    }
+
     @Operation(operationId = "getRevenueByMerchant", summary = "Doanh thu theo cửa hàng", description = "Mỗi cửa hàng có đơn đã giao trong khoảng một dòng: số đơn, doanh thu gộp, hoa hồng. `sort` là `revenue` (mặc định), `orders`, `commission` hoặc `name`; `q` tìm theo tên, không phân biệt hoa thường và dấu. Khớp với báo cáo doanh thu của chính cửa hàng trong cùng khoảng.")
     @ApiError(status = 400, code = "INVALID_RANGE", when = "`from` sau `to`.")
     @ApiError(status = 400, code = "INVALID_SORT", when = "`sort` không hợp lệ.")
