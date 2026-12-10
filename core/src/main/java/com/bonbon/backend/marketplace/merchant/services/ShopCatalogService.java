@@ -42,7 +42,8 @@ public interface ShopCatalogService {
             boolean restricted) {
     }
 
-    record FeedCard(Shop shop, List<FeedDish> dishes) {
+    /** {@code deals}: the shop's vouchers a customer can use now, soonest ending first (the same as {@code /api/vendors/{id}/vouchers}). */
+    record FeedCard(Shop shop, List<FeedDish> dishes, List<VoucherService.Offer> deals) {
     }
 
     record FeedDish(UUID id, String name, String photoUrl, int price, Integer originalPrice, int discountPercent) {
@@ -55,6 +56,12 @@ public interface ShopCatalogService {
     Optional<ShopSchedule> schedule(UUID shopId);
 
     record ShopSchedule(boolean open, String closesAt, Integer opensDay, String opensAt) {
+    }
+
+    /** How to reach an approved shop: its phone, its web page and where it is. */
+    Optional<ShopContact> contact(UUID shopId);
+
+    record ShopContact(String phone, String website, Double lat, Double lng) {
     }
 
     /**

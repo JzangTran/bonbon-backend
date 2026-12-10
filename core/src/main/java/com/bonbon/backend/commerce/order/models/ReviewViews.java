@@ -31,7 +31,10 @@ public final class ReviewViews {
             @Schema(description = "Hạn cuối để khách sửa hoặc xoá (chỉ khách xem đánh giá của mình).") Instant editableUntil,
             @Schema(description = "Đánh giá đang bị quản trị ẩn (khách và quản trị).") Boolean hidden,
             @Schema(description = "Lý do ẩn (khách và quản trị).") String hiddenReason,
-            @Schema(description = "Phản hồi của quán, nếu có và đang hiển thị với người xem.") Reply reply) {
+            @Schema(description = "Phản hồi của quán, nếu có và đang hiển thị với người xem.") Reply reply,
+            @Schema(description = "Ảnh khách gửi kèm, tối đa 5, theo thứ tự khách thêm.") List<String> photoUrls,
+            @Schema(description = "Mã của từng ảnh, cùng thứ tự với `photoUrls` (chỉ khách xem đánh giá của mình), để gửi lại trong `photoKeys` khi sửa.") List<String> photoKeys,
+            @Schema(description = "Số đánh giá đang hiển thị của người này ở mọi quán (chỉ ở danh sách công khai).") Integer reviewerReviewCount) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -46,11 +49,16 @@ public final class ReviewViews {
             @Schema(description = "Lý do ẩn (quán và quản trị).") String hiddenReason) {
     }
 
+    @Schema(name = "ReviewPhotoUpload", description = "Ảnh đã tải lên cho đánh giá; gửi `key` trong `photoKeys`.")
+    public record PhotoUpload(String key, String url) {
+    }
+
     /** {@code ratingAverage} is null and {@code ratingCount} 0 while the shop has no visible review. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @Schema(name = "ReviewPage")
     public record Page(List<Review> items, int page, int size, long total,
             @Schema(description = "Điểm trung bình một chữ số thập phân (chỉ ở danh sách công khai của quán).") Double ratingAverage,
-            @Schema(description = "Số đánh giá đang hiển thị (chỉ ở danh sách công khai của quán).") Integer ratingCount) {
+            @Schema(description = "Số đánh giá đang hiển thị (chỉ ở danh sách công khai của quán).") Integer ratingCount,
+            @Schema(description = "Số đánh giá theo mức sao, từ 5 sao xuống 1 sao (5 phần tử; chỉ ở danh sách công khai của quán).") List<Integer> ratingBreakdown) {
     }
 }

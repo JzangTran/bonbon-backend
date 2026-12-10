@@ -48,6 +48,7 @@ public class ReportService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int MAX_PAGE_SIZE = 100;
 
+    private final ReportReasonService reasons;
     private final JdbcClient jdbc;
     private final Clock clock;
     private final RateLimiter limiter;
@@ -59,7 +60,8 @@ public class ReportService {
     private final ApplicationEventPublisher events;
 
     ReportService(JdbcClient jdbc, Clock clock, RateLimiter limiter, ShopOrderingService shops, ShopNamesService shopNames, ReviewReportsService reviews,
-            ReportedMessages messages, ObjectStorage storage, ApplicationEventPublisher events) {
+            ReportedMessages messages, ObjectStorage storage, ApplicationEventPublisher events, ReportReasonService reasons) {
+        this.reasons = reasons;
         this.jdbc = jdbc;
         this.clock = clock;
         this.limiter = limiter;
@@ -84,6 +86,9 @@ public class ReportService {
             case "SELLER" -> "SELLER";
             default -> throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_A_REPORTER", "Chỉ khách và người bán mới báo cáo được.");
         };
+        if (!reasons.allowed(request.reasonCode(), request.targetType())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_REASON", "Lý do này không dùng được cho nội dung này.");
+        }
         if ("OTHER".equals(request.reasonCode()) && (request.note() == null || request.note().isBlank())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "NOTE_REQUIRED", "Hãy ghi rõ lý do khi chọn Khác.")
                     .withProperty("errors", List.of(Map.of("field", "note", "message", "Hãy ghi rõ lý do khi chọn Khác.")));
@@ -238,7 +243,7 @@ public class ReportService {
         SqlFilter filters = new SqlFilter()
                 .and("status = :p", "ALL".equals(s) ? null : s)
                 .and("target_type = :p", targetType == null || targetType.isBlank() ? null : targetType)
-                .and("reason_code = :p", SqlFilter.oneOf(filter.reasonCode(), "reasonCode", "SPAM", "OFFENSIVE", "SCAM_OR_FRAUD", "INAPPROPRIATE_IMAGE", "FALSE_INFORMATION", "OTHER"))
+                .and("reason_code = :p", reasonFilter(filter.reasonCode()))
                 .and("reporter_side = :p", SqlFilter.oneOf(filter.reporterSide(), "reporterSide", "CUSTOMER", "SELLER"))
                 .flag(filter.contested(), "contested_at is not null", "contested_at is null")
                 .between("created_at", filter.createdFrom(), filter.createdTo());
@@ -256,10 +261,21 @@ public class ReportService {
                     Instant created = rs.getTimestamp("created_at").toInstant();
                     String st = rs.getString("status");
                     return new ReportDtos.Row(rs.getObject("id", UUID.class), rs.getString("target_type"), rs.getObject("target_id", UUID.class),
-                            label(rs.getString("target_type"), read(rs.getString("evidence"))), rs.getString("reason_code"), st, rs.getString("decision_code"),
+                            label(rs.getString("target_type"), read(rs.getString("evidence"))), rs.getString("reason_code"), reasons.label(rs.getString("reason_code")), st, rs.getString("decision_code"),
                             "OPEN".equals(st) && created.isBefore(overdueBefore), rs.getTimestamp("contested_at") != null, created);
                 }).list();
         return new ReportDtos.Page(items, page, size, total);
+    }
+
+    /** Any well-formed code filters; one nobody used just finds nothing. */
+    private static String reasonFilter(String code) {
+        if (code == null || code.isBlank()) {
+            return null;
+        }
+        if (!code.matches("^[A-Z][A-Z0-9_]{1,39}$")) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_FILTER", "Giá trị lọc reasonCode không hợp lệ.");
+        }
+        return code;
     }
 
     @Transactional(readOnly = true)
@@ -282,7 +298,7 @@ public class ReportService {
         long targetActioned = r.owner() == null ? 0 : jdbc.sql("select count(*) from support.content_reports where target_owner_user_id = :o and status = 'ACTIONED' and id <> :id")
                 .param("o", r.owner()).param("id", id).query(Long.class).single();
         Map<String, Object> evidence = withImageLinks(read(r.evidence()));
-        return new ReportDtos.Detail(r.id(), r.type(), r.target(), label(r.type(), evidence), r.vendor(), r.reason(), r.note(), r.side(), reporterTotal,
+        return new ReportDtos.Detail(r.id(), r.type(), r.target(), label(r.type(), evidence), r.vendor(), r.reason(), reasons.label(r.reason()), r.note(), r.side(), reporterTotal,
                 reporterDismissed, targetActioned, evidence, r.status(), r.decision(), r.decisionReason(), instant(r.decidedAt()), instant(r.contestedAt()),
                 r.contestNote(), r.createdAt().toInstant(), allowedActions(admin, r.type()));
     }

@@ -39,6 +39,8 @@ public final class ShopProfileRequests {
             @Size(min = 1, max = 100) String name,
             @VnPhone(kind = VnPhone.Kind.ANY, message = "Số điện thoại không hợp lệ: số di động hoặc số bàn có mã vùng, ví dụ 0912345678 hay 02838123456") String phone,
             @RealEmail @Size(max = 255) String email,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Trang web hoặc trang mạng xã hội của quán, bắt đầu bằng `http://` hoặc `https://`; chuỗi rỗng để xoá.")
+            @Size(max = 300) @jakarta.validation.constraints.Pattern(regexp = "^$|^https?://\\S+$", message = "Địa chỉ trang web phải bắt đầu bằng http:// hoặc https://") String website,
             @Min(1) @Max(1000) Integer provinceCode,
             @Min(1) @Max(100_000) Integer wardCode,
             @Size(max = 200) String addressDetail,

@@ -46,6 +46,6 @@ class OrderAfterDeliveryInputTests {
             DG-07 | 0 | letters:1001      | comment+rating
             """)
     void review(String id, int rating, String comment, String expected) {
-        assertThat(verdict(new ReviewRequests.Write(rating, expand(comment)))).as(id).isEqualTo(expected);
+        assertThat(verdict(new ReviewRequests.Write(rating, expand(comment), null))).as(id).isEqualTo(expected);
     }
 }

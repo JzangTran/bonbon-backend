@@ -157,6 +157,9 @@ public class ShopProfileService {
         if (req.email() != null) {
             vendor.setEmail(req.email().strip());
         }
+        if (req.website() != null) {
+            vendor.setWebsite(req.website().isBlank() ? null : req.website().strip());
+        }
         boolean movesPlace = req.provinceCode() != null || req.wardCode() != null || req.lat() != null || req.lng() != null;
         boolean moved = false;
         if (movesPlace) {

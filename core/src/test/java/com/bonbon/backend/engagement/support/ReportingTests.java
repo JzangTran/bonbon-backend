@@ -240,6 +240,31 @@ class ReportingTests {
     }
 
     @Test
+    void theReasonsAreKeptByTheAdmins() throws Exception {
+        // a review offers its own reasons, "Khác" last; a shop-only reason is not among them
+        call(customer, get("/api/reports/reasons?targetType=REVIEW"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("OFFENSIVE")).andExpect(jsonPath("$[?(@.code == 'PERSONAL_INFO')]").exists())
+                .andExpect(jsonPath("$[?(@.code == 'SCAM_OR_FRAUD')]").isEmpty()).andExpect(jsonPath("$[-1:].code").value("OTHER"))
+                .andExpect(jsonPath("$[-1:].needsNote").value(true));
+        call(customer, get("/api/reports/reasons?targetType=ORDER"), null).andExpect(status().isBadRequest());
+        // an admin adds one for shops only, and it can be used at once
+        String code = "TEST_" + System.nanoTime();
+        call(customer, post("/api/report-reasons"), Map.of("code", code, "label", "Thử", "appliesTo", java.util.List.of("SHOP"))).andExpect(status().isForbidden());
+        call(admin, post("/api/report-reasons"), Map.of("code", code, "label", "Giá không đúng", "appliesTo", java.util.List.of("SHOP")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.active").value(true));
+        call(admin, post("/api/report-reasons"), Map.of("code", code, "label", "Lần nữa", "appliesTo", java.util.List.of("SHOP"))).andExpect(status().isConflict());
+        call(admin, post("/api/report-reasons"), Map.of("code", "OTHER", "label", "Khác", "appliesTo", java.util.List.of("SHOP"))).andExpect(status().isBadRequest());
+        report(customer, "SHOP", vendorId.toString(), code, null).andExpect(status().isCreated());
+        call(admin, get("/api/reports?targetType=SHOP"), null).andExpect(jsonPath("$.items[?(@.reasonCode == '" + code + "')].reasonLabel").value("Giá không đúng"));
+        // switched off, it is no longer offered nor accepted, and old reports keep its name
+        call(admin, put("/api/report-reasons/" + code), Map.of("active", false)).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        call(customer, get("/api/reports/reasons?targetType=SHOP"), null).andExpect(jsonPath("$[?(@.code == '" + code + "')]").isEmpty());
+        String other = tokenOf(newUser("Khách Khác", Role.CUSTOMER), Role.CUSTOMER);
+        report(other, "SHOP", vendorId.toString(), code, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REASON"));
+        call(admin, put("/api/report-reasons/NOPE_" + System.nanoTime()), Map.of("active", true)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void reportsArePerDayLimited() throws Exception {
         String conversation = firstMessage("Chào");
         for (int i = 0; i < 10; i++) {

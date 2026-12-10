@@ -58,6 +58,10 @@ public class Vendor {
     @Column(columnDefinition = "text")
     private String phone;
 
+    /** The shop's own web or social page, shown on its details page. */
+    @Column(columnDefinition = "text")
+    private String website;
+
     @Column(columnDefinition = "text")
     private String email;
 
@@ -271,6 +275,14 @@ public class Vendor {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public void setWebsite(String website) {
+        this.website = website;
     }
 
     public String getEmail() {

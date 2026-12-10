@@ -33,6 +33,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             from ordering.orders o where o.vendor_id = :vendorId and o.placed_at >= :since group by 1, 2""", nativeQuery = true)
     List<Object[]> countByDayAndHour(@Param("vendorId") UUID vendorId, @Param("since") Instant since);
 
+    /** The shop's dishes by portions delivered since then, most first. */
+    @Query(value = """
+            select i.menu_item_id from ordering.order_items i join ordering.orders o on o.id = i.order_id
+            where o.vendor_id = :vendorId and o.status = 'DELIVERED' and o.placed_at >= :since
+            group by i.menu_item_id order by sum(i.quantity) desc, i.menu_item_id limit 20""", nativeQuery = true)
+    List<UUID> topDishes(@Param("vendorId") UUID vendorId, @Param("since") Instant since);
+
     @Query("select o.vendorId from Order o where o.status = :status and o.placedAt >= :since group by o.vendorId having count(o) >= :minimum")
     List<UUID> findVendorsWithOrders(@Param("status") OrderStatus status, @Param("since") Instant since, @Param("minimum") long minimum);
 

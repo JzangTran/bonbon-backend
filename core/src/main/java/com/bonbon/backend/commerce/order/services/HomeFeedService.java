@@ -91,9 +91,19 @@ public class HomeFeedService {
     /**
      * What the customer narrowed the home page to. {@code byRating}: best rated first instead of the usual order. The others each
      * leave shops out, and together a shop has to pass them all. {@code nearby} needs a position; without one it does nothing.
+     * {@code query}: shops whose name or one of whose dishes matches it, accents ignored (the search bar of a scope page); it too
+     * needs a position. Blank counts as none.
      */
-    public record Filters(boolean byRating, boolean highlyRated, boolean promotions, boolean bestSellers, boolean nearby) {
-        public static final Filters NONE = new Filters(false, false, false, false, false);
+    public record Filters(boolean byRating, boolean highlyRated, boolean promotions, boolean bestSellers, boolean nearby, String query) {
+        public static final Filters NONE = new Filters(false, false, false, false, false, null);
+
+        public Filters {
+            query = query == null || query.isBlank() ? null : query.strip();
+        }
+
+        public Filters(boolean byRating, boolean highlyRated, boolean promotions, boolean bestSellers, boolean nearby) {
+            this(byRating, highlyRated, promotions, bestSellers, nearby, null);
+        }
     }
 
     /**
@@ -142,6 +152,10 @@ public class HomeFeedService {
         }
         if (filters.nearby() && lat != null) {
             stream = stream.filter(e -> GeoDistance.haversineKm(lat, lng, e.lat(), e.lng()) <= NEARBY_KM);
+        }
+        if (filters.query() != null && lat != null) {
+            Set<UUID> matching = shops.shopsInArea(lat, lng, filters.query(), null).stream().map(ShopCatalogService.Shop::id).collect(java.util.stream.Collectors.toSet());
+            stream = stream.filter(e -> matching.contains(e.id()));
         }
         if (filters.byRating()) {
             stream = bestRatedFirst(stream.toList()).stream();

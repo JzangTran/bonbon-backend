@@ -12,6 +12,12 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.bonbon.backend.shared.exception.BusinessException;
+import com.bonbon.backend.shared.ratelimit.RateLimiter;
+import com.bonbon.backend.shared.storage.ObjectStorage;
+import com.bonbon.backend.shared.storage.ObjectStorage.Visibility;
+import com.bonbon.backend.shared.storage.ValidatedFile;
+import com.bonbon.backend.commerce.order.entity.ReviewPhoto;
+import com.bonbon.backend.commerce.order.repository.ReviewPhotoRepository;
 import com.bonbon.backend.shared.persistence.ActorType;
 import com.bonbon.backend.shared.settings.SystemSettingsService;
 import com.bonbon.backend.marketplace.merchant.services.ShopOrderingService;
@@ -43,6 +49,8 @@ public class ReviewServiceImpl implements ReviewService {
 
     static final String EDIT_WINDOW_KEY = "review.edit_window_hours";
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int PHOTO_UPLOADS_PER_HOUR = 30;
+    private static final long PHOTO_MAX_BYTES = 5L * 1024 * 1024;
 
     private final ReviewRepository reviews;
     private final ReviewResponseRepository responses;
@@ -51,9 +59,16 @@ public class ReviewServiceImpl implements ReviewService {
     private final ShopRatingService ratings;
     private final SystemSettingsService settings;
     private final JdbcClient jdbc;
+    private final ReviewPhotoRepository photos;
+    private final ObjectStorage storage;
+    private final RateLimiter limiter;
 
     ReviewServiceImpl(ReviewRepository reviews, ReviewResponseRepository responses, OrderRepository orders, ShopOrderingService shops,
-            ShopRatingService ratings, SystemSettingsService settings, JdbcClient jdbc) {
+            ShopRatingService ratings, SystemSettingsService settings, JdbcClient jdbc, ReviewPhotoRepository photos, ObjectStorage storage,
+            RateLimiter limiter) {
+        this.photos = photos;
+        this.storage = storage;
+        this.limiter = limiter;
         this.reviews = reviews;
         this.responses = responses;
         this.orders = orders;
@@ -67,7 +82,7 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional
     @Override
-    public ReviewViews.Review post(UUID customerId, UUID orderId, int rating, String comment) {
+    public ReviewViews.Review post(UUID customerId, UUID orderId, int rating, String comment, List<String> photoKeys) {
         Order order = orders.findByIdAndCustomerId(orderId, customerId)
                 .orElseThrow(() -> BusinessException.notFound("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
         if (order.getStatus() != OrderStatus.DELIVERED) {
@@ -83,6 +98,7 @@ public class ReviewServiceImpl implements ReviewService {
         } catch (DataIntegrityViolationException e) {
             throw BusinessException.conflict("ALREADY_REVIEWED", "Bạn đã đánh giá đơn này rồi.");
         }
+        savePhotos(customerId, review.getId(), photoKeys);
         refreshRating(order.getVendorId());
         return customerView(review, order.getNumber(), null);
     }
@@ -98,11 +114,16 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional
     @Override
-    public ReviewViews.Review edit(UUID customerId, UUID orderId, int rating, String comment) {
+    public ReviewViews.Review edit(UUID customerId, UUID orderId, int rating, String comment, List<String> photoKeys) {
         Order order = ownOrder(customerId, orderId);
         Review review = editable(orderId);
         review.edit(rating, clean(comment), Instant.now());
         reviews.saveAndFlush(review);
+        if (photoKeys != null) {
+            photos.deleteByReview(review.getId());
+            photos.flush();
+            savePhotos(customerId, review.getId(), photoKeys);
+        }
         refreshRating(review.getVendorId());
         return customerView(review, order.getNumber(), responses.findByReviewId(review.getId()).orElse(null));
     }
@@ -121,15 +142,89 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
-    public ReviewViews.Page forShop(UUID vendorId, int page, int size) {
+    public ReviewViews.Page forShop(UUID vendorId, boolean topRated, boolean withPhotosOnly, int page, int size) {
         checkPage(page, size);
         shops.shop(vendorId).orElseThrow(() -> BusinessException.notFound("VENDOR_NOT_FOUND", "Không tìm thấy quán."));
-        Page<Review> found = reviews.findVisibleByVendor(vendorId, PageRequest.of(page, size, newestFirst()));
+        Sort order = topRated ? Sort.by(Sort.Order.desc("rating"), Sort.Order.desc("createdAt"), Sort.Order.desc("id")) : newestFirst();
+        Page<Review> found = reviews.findVisibleByVendor(vendorId, withPhotosOnly, PageRequest.of(page, size, order));
         Map<UUID, ReviewResponse> replies = repliesOf(found.getContent());
-        List<ReviewViews.Review> items = found.getContent().stream().map(r -> publicView(r, replies.get(r.getId()))).toList();
+        Map<UUID, Integer> reviewerCounts = reviewerCounts(found.getContent().stream().map(Review::getCustomerId).distinct().toList());
+        Map<UUID, List<String>> pictures = photoUrls(found.getContent().stream().map(Review::getId).toList());
+        List<ReviewViews.Review> items = found.getContent().stream()
+                .map(r -> publicView(r, replies.get(r.getId()), pictures.get(r.getId()),
+                        reviewerCounts.getOrDefault(r.getCustomerId(), 1))).toList();
         ShopRatingService.RatingTotals totals = totals(vendorId);
         Double average = totals.count() == 0 ? null : Math.round(totals.sum() * 10.0 / totals.count()) / 10.0;
-        return new ReviewViews.Page(items, page, size, found.getTotalElements(), average, totals.count());
+        return new ReviewViews.Page(items, page, size, found.getTotalElements(), average, totals.count(), breakdown(vendorId));
+    }
+
+    @Override
+    public ReviewViews.PhotoUpload uploadPhoto(UUID customerId, org.springframework.web.multipart.MultipartFile file) {
+        if (!limiter.tryAcquire("review-photo:" + customerId, PHOTO_UPLOADS_PER_HOUR, java.time.Duration.ofHours(1))) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_UPLOADS", "Tải ảnh quá nhiều lần, hãy thử lại sau.");
+        }
+        String key = storage.put(Visibility.PUBLIC, photoPrefix(customerId), ValidatedFile.of(file, ValidatedFile.IMAGES, PHOTO_MAX_BYTES));
+        return new ReviewViews.PhotoUpload(key, storage.publicUrl(key));
+    }
+
+    private static String photoPrefix(UUID customerId) {
+        return "review/" + customerId;
+    }
+
+    /** Keeps the photos in order; a key must be one this customer uploaded. */
+    private void savePhotos(UUID customerId, UUID reviewId, List<String> keys) {
+        if (keys == null || keys.isEmpty()) {
+            return;
+        }
+        String prefix = photoPrefix(customerId) + "/";
+        List<String> distinct = keys.stream().map(String::strip).distinct().toList();
+        if (distinct.size() > 5 || distinct.stream().anyMatch(k -> !k.startsWith(prefix) || k.contains(".."))) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PHOTO", "Ảnh không hợp lệ, hãy tải ảnh lên lại.");
+        }
+        for (int i = 0; i < distinct.size(); i++) {
+            photos.save(new ReviewPhoto(reviewId, i, distinct.get(i)));
+        }
+        photos.flush();
+    }
+
+    private List<String> photoKeys(UUID reviewId) {
+        List<String> keys = photos.findByReviewIdInOrderByReviewIdAscPositionAsc(List.of(reviewId)).stream().map(ReviewPhoto::getPhotoKey).toList();
+        return keys.isEmpty() ? null : keys;
+    }
+
+    private List<String> photoUrls(UUID reviewId) {
+        // none: left out of the JSON, like the other fields that do not apply
+        return photoUrls(List.of(reviewId)).get(reviewId);
+    }
+
+    private Map<UUID, List<String>> photoUrls(List<UUID> reviewIds) {
+        if (reviewIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<String>> urls = new java.util.HashMap<>();
+        for (ReviewPhoto p : photos.findByReviewIdInOrderByReviewIdAscPositionAsc(reviewIds)) {
+            urls.computeIfAbsent(p.getReviewId(), k -> new java.util.ArrayList<>()).add(storage.publicUrl(p.getPhotoKey()));
+        }
+        return urls;
+    }
+
+    /** Visible reviews by each of these customers, at any shop. */
+    private Map<UUID, Integer> reviewerCounts(List<UUID> customers) {
+        if (customers.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Integer> counts = new java.util.HashMap<>();
+        jdbc.sql("select customer_id, count(*)::int from reviews where customer_id in (:ids) and hidden_at is null group by customer_id")
+                .param("ids", customers).query((rs, n) -> counts.put(rs.getObject(1, UUID.class), rs.getInt(2))).list();
+        return counts;
+    }
+
+    /** Visible reviews per star, five stars first. */
+    private List<Integer> breakdown(UUID vendorId) {
+        int[] counts = new int[5];
+        jdbc.sql("select rating, count(*)::int from reviews where vendor_id = :v and hidden_at is null group by rating").param("v", vendorId)
+                .query((rs, n) -> counts[5 - rs.getInt(1)] = rs.getInt(2)).list();
+        return java.util.Arrays.stream(counts).boxed().toList();
     }
 
     // --- the shop
@@ -143,7 +238,7 @@ public class ReviewServiceImpl implements ReviewService {
         Map<UUID, Long> numbers = numbers(found.getContent().stream().map(Review::getOrderId).toList());
         List<ReviewViews.Review> items = found.getContent().stream()
                 .map(r -> shopView(r, numbers.get(r.getOrderId()), replies.get(r.getId()))).toList();
-        return new ReviewViews.Page(items, page, size, found.getTotalElements(), null, null);
+        return new ReviewViews.Page(items, page, size, found.getTotalElements(), null, null, null);
     }
 
     @Override
@@ -212,7 +307,7 @@ public class ReviewServiceImpl implements ReviewService {
         return new ReviewViews.Review(r.getId(), r.getOrderId(), orderNumber, r.getVendorId(), r.getRating(), r.getComment(),
                 r.getReviewerName(), r.getCreatedAt(), r.getUpdatedAt(), null, r.isHidden(), r.getHiddenReason(),
                 reply == null ? null : new ReviewViews.Reply(reply.getId(), reply.getText(), reply.getCreatedAt(), reply.getUpdatedAt(),
-                        null, reply.isHidden(), reply.getHiddenReason()));
+                        null, reply.isHidden(), reply.getHiddenReason()), photoUrls(r.getId()), null, null);
     }
 
     // --- internals
@@ -268,7 +363,8 @@ public class ReviewServiceImpl implements ReviewService {
                 : new ReviewViews.Reply(null, reply.getText(), reply.getCreatedAt(), reply.getUpdatedAt(), null, null, null);
         Instant until = r.isHidden() ? null : r.getCreatedAt().plus(editWindow());
         return new ReviewViews.Review(r.getId(), r.getOrderId(), orderNumber, r.getVendorId(), r.getRating(), r.getComment(),
-                r.getReviewerName(), r.getCreatedAt(), r.getUpdatedAt(), until, r.isHidden(), r.getHiddenReason(), shown);
+                r.getReviewerName(), r.getCreatedAt(), r.getUpdatedAt(), until, r.isHidden(), r.getHiddenReason(), shown, photoUrls(r.getId()),
+                photoKeys(r.getId()), null);
     }
 
     private ReviewViews.Review shopView(Review r, Long orderNumber, ReviewResponse reply) {
@@ -276,14 +372,14 @@ public class ReviewServiceImpl implements ReviewService {
                 reply.getUpdatedAt(), reply.isHidden() ? null : reply.getCreatedAt().plus(editWindow()), reply.isHidden(),
                 reply.getHiddenReason());
         return new ReviewViews.Review(r.getId(), r.getOrderId(), orderNumber, null, r.getRating(), r.getComment(), r.getReviewerName(),
-                r.getCreatedAt(), r.getUpdatedAt(), null, null, null, shown);
+                r.getCreatedAt(), r.getUpdatedAt(), null, null, null, shown, photoUrls(r.getId()), null, null);
     }
 
-    private ReviewViews.Review publicView(Review r, ReviewResponse reply) {
+    private ReviewViews.Review publicView(Review r, ReviewResponse reply, List<String> photoUrls, Integer reviewerCount) {
         ReviewViews.Reply shown = reply == null || reply.isHidden() ? null
                 : new ReviewViews.Reply(null, reply.getText(), reply.getCreatedAt(), reply.getUpdatedAt(), null, null, null);
         return new ReviewViews.Review(r.getId(), null, null, null, r.getRating(), r.getComment(), r.getReviewerName(), r.getCreatedAt(),
-                r.getUpdatedAt(), null, null, null, shown);
+                r.getUpdatedAt(), null, null, null, shown, photoUrls, null, reviewerCount);
     }
 
     private static Sort newestFirst() {
