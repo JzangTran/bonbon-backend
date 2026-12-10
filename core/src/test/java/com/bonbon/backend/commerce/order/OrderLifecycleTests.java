@@ -332,19 +332,21 @@ class OrderLifecycleTests {
         // late (40 minutes out, 30 expected) but not yet stuck (30 more past that)
         jdbc.sql("update ordering.orders set out_for_delivery_at = now() - interval '40 minutes' where id = :o::uuid").param("o", id).update();
         problems.watch(now);
-        call(admin, get("/api/stuck-deliveries"), null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        // other tests leave their own old deliveries in the list: look at this order only
+        call(admin, get("/api/stuck-deliveries"), null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.orderId == '" + id + "')]").isEmpty());
 
         jdbc.sql("update ordering.orders set out_for_delivery_at = now() - interval '70 minutes' where id = :o::uuid").param("o", id).update();
         problems.watch(now);
         problems.watch(now.plusSeconds(60));
         org.assertj.core.api.Assertions.assertThat(notifications(id, "DELIVERY_STUCK")).isEqualTo(2);
-        call(admin, get("/api/stuck-deliveries"), null).andExpect(status().isOk()).andExpect(jsonPath("$[0].orderId").value(id))
-                .andExpect(jsonPath("$[0].vendorName").value("Quán Vòng Đời")).andExpect(jsonPath("$[0].minutesLate").value(org.hamcrest.Matchers.greaterThanOrEqualTo(39)));
+        call(admin, get("/api/stuck-deliveries"), null).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.orderId == '" + id + "')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.orderId == '" + id + "')].vendorName").value("Quán Vòng Đời"))
+                .andExpect(jsonPath("$[?(@.orderId == '" + id + "')].minutesLate").value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.greaterThanOrEqualTo(39))));
         call(customer, get("/api/stuck-deliveries"), null).andExpect(status().isForbidden());
 
         // a new estimate from the shop takes it out of the queue
         call(seller, post("/api/orders/" + id + "/delivery-incidents"), Map.of("reason", "TRAFFIC", "delayMinutes", 15)).andExpect(status().isOk());
-        call(admin, get("/api/stuck-deliveries"), null).andExpect(jsonPath("$.length()").value(0));
+        call(admin, get("/api/stuck-deliveries"), null).andExpect(jsonPath("$[?(@.orderId == '" + id + "')]").isEmpty());
 
         call(admin, post("/api/stuck-deliveries/" + id + "/cancel"), Map.of()).andExpect(status().isBadRequest());
         call(admin, post("/api/stuck-deliveries/" + id + "/cancel"), Map.of("reason", "Quán không liên lạc được")).andExpect(status().isNoContent());
