@@ -74,7 +74,7 @@ public class ReviewModerationService {
         Map<UUID, Long> numbers = reviewService.numbers(ordered.stream().map(Review::getOrderId).toList());
         List<ReviewViews.Review> items = ordered.stream()
                 .map(r -> reviewService.adminView(r, numbers.get(r.getOrderId()), replies.get(r.getId()))).toList();
-        return new ReviewViews.Page(items, page, size, total, null, null);
+        return new ReviewViews.Page(items, page, size, total, null, null, null);
     }
 
     @Transactional

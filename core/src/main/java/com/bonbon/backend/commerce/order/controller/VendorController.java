@@ -58,7 +58,7 @@ class VendorController {
         return browse.menu(id, lat, lng);
     }
 
-    @Operation(operationId = "getShopPlaceInfo", summary = "Giờ mở cửa và giờ đông khách của quán", description = "Quán đang mở hay đóng và thời điểm đổi trạng thái tiếp theo theo giờ Việt Nam, kèm số đơn trung bình mỗi giờ trong 8 tuần gần nhất, tách ngày làm việc (T2 đến T6) và cuối tuần (T7, CN). Không cần đăng nhập.")
+    @Operation(operationId = "getShopPlaceInfo", summary = "Thông tin chi tiết của quán", description = "Quán đang mở hay đóng và thời điểm đổi trạng thái tiếp theo theo giờ Việt Nam, kèm số đơn trung bình mỗi giờ trong 8 tuần gần nhất, tách ngày làm việc (T2 đến T6) và cuối tuần (T7, CN); số điện thoại, trang web, vị trí của quán và tối đa 5 món bán chạy. Không cần đăng nhập.")
     @ApiError(status = 404, code = "VENDOR_NOT_FOUND", when = "Quán không tồn tại hoặc chưa được duyệt.")
     @GetMapping("/{id}/place-info")
     com.bonbon.backend.commerce.order.dto.PlaceInfo placeInfo(@PathVariable UUID id) {
@@ -71,11 +71,18 @@ class VendorController {
         return vouchers.offers(id);
     }
 
-    @Operation(operationId = "listShopReviews", summary = "Đánh giá của quán", description = "Công khai, mới nhất trước. Chỉ gồm đánh giá đang hiển thị (đánh giá bị quản trị ẩn không có ở đây) kèm phản hồi của quán nếu có. Kèm điểm trung bình (một chữ số thập phân) và số đánh giá. Tên người đánh giá được rút gọn, không có thông tin đơn.")
+    @Operation(operationId = "listShopReviews", summary = "Đánh giá của quán", description = "Công khai. `sort=NEWEST` (mặc định) mới nhất trước, `sort=TOP` nhiều sao nhất trước; `withPhotos=true` chỉ lấy đánh giá có ảnh. Chỉ gồm đánh giá đang hiển thị (đánh giá bị quản trị ẩn không có ở đây) kèm phản hồi của quán nếu có và số đánh giá của người viết ở mọi quán. Kèm điểm trung bình (một chữ số thập phân), số đánh giá và số đánh giá theo từng mức sao. Tên người đánh giá được rút gọn, không có thông tin đơn.")
     @ApiError(status = 404, code = "VENDOR_NOT_FOUND", when = "Quán không tồn tại hoặc chưa được duyệt.")
     @ApiError(status = 400, code = "INVALID_PAGE", when = "`page` âm hoặc `size` ngoài 1–100.")
+    @ApiError(status = 400, code = "INVALID_SORT", when = "`sort` không phải `NEWEST` hoặc `TOP`.")
     @GetMapping("/{id}/reviews")
-    ReviewViews.Page shopReviews(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return reviews.forShop(id, page, size);
+    ReviewViews.Page shopReviews(@PathVariable UUID id, @RequestParam(defaultValue = "NEWEST") String sort,
+            @io.swagger.v3.oas.annotations.Parameter(description = "Chỉ đánh giá có ảnh.") @RequestParam(defaultValue = "false") boolean withPhotos, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (!"NEWEST".equals(sort) && !"TOP".equals(sort)) {
+            throw new com.bonbon.backend.shared.exception.BusinessException(org.springframework.http.HttpStatus.BAD_REQUEST, "INVALID_SORT",
+                    "Cách sắp xếp không hợp lệ.");
+        }
+        return reviews.forShop(id, "TOP".equals(sort), withPhotos, page, size);
     }
 }

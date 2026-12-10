@@ -25,6 +25,14 @@ public interface VoucherRepository extends JpaRepository<Voucher, UUID> {
             order by v.validTo, v.code""")
     List<Voucher> findOffers(@Param("vendorId") UUID vendorId, @Param("now") Instant now);
 
+    /** The same for several shops at once (a page of the home page). */
+    @Query("""
+            select v from Voucher v
+            where v.vendorId in :vendorIds and v.status = 'ACTIVE' and v.validFrom <= :now and v.validTo > :now
+              and (v.usageLimit is null or v.usedCount < v.usageLimit)
+            order by v.validTo, v.code""")
+    List<Voucher> findOffersOf(@Param("vendorIds") java.util.Collection<UUID> vendorIds, @Param("now") Instant now);
+
     @Query("""
             select distinct v.vendorId from Voucher v
             where v.status = 'ACTIVE' and v.validFrom <= :now and v.validTo > :now

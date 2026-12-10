@@ -23,6 +23,8 @@ public class VendorBrowseService {
     static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_QUERY_LENGTH = 100;
     private static final int BUSY_WEEKS = 8;
+    private static final int FEATURED_DAYS = 90;
+    private static final int FEATURED_MAX = 5;
 
     private final ShopCatalogService shops;
     private final CategoryService categories;
@@ -64,7 +66,23 @@ public class VendorBrowseService {
             double[] day = ((Number) row[0]).intValue() >= 6 ? weekend : weekday;
             day[((Number) row[1]).intValue()] += ((Number) row[2]).doubleValue();
         }
-        return new PlaceInfo(schedule, average(weekday, 5 * BUSY_WEEKS), average(weekend, 2 * BUSY_WEEKS));
+        ShopCatalogService.ShopContact contact = shops.contact(shopId).orElse(new ShopCatalogService.ShopContact(null, null, null, null));
+        return new PlaceInfo(schedule, average(weekday, 5 * BUSY_WEEKS), average(weekend, 2 * BUSY_WEEKS), contact.phone(), contact.website(),
+                contact.lat(), contact.lng(), featured(shopId));
+    }
+
+    /** Up to five dishes still on sale, best sellers of the last 90 days first, then the menu's own order. */
+    private List<PlaceInfo.FeaturedDish> featured(UUID shopId) {
+        List<ShopCatalogService.Item> items = shops.menu(shopId, null, null).map(m -> m.sections().stream().flatMap(s -> s.items().stream()).toList())
+                .orElse(List.of());
+        java.util.Map<UUID, ShopCatalogService.Item> byId = new java.util.LinkedHashMap<>();
+        items.stream().filter(i -> !i.soldOut()).forEach(i -> byId.putIfAbsent(i.id(), i));
+        java.util.LinkedHashSet<UUID> order = new java.util.LinkedHashSet<>();
+        orders.topDishes(shopId, Instant.now().minus(Duration.ofDays(FEATURED_DAYS))).stream().filter(byId::containsKey).forEach(order::add);
+        if (order.isEmpty()) {
+            order.addAll(byId.keySet());
+        }
+        return order.stream().limit(FEATURED_MAX).map(byId::get).map(i -> new PlaceInfo.FeaturedDish(i.id(), i.name(), i.photoUrl())).toList();
     }
 
     private static List<Double> average(double[] hours, int days) {

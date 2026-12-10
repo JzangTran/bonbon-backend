@@ -30,6 +30,7 @@ import com.bonbon.backend.marketplace.merchant.repository.MenuSectionRepository;
 import com.bonbon.backend.marketplace.merchant.repository.OptionGroupRepository;
 import com.bonbon.backend.marketplace.merchant.repository.OptionRepository;
 import com.bonbon.backend.marketplace.merchant.repository.VendorRepository;
+import com.bonbon.backend.marketplace.merchant.repository.VoucherRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,10 +54,12 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
     private final OptionService optionService;
     private final ObjectStorage storage;
     private final JdbcClient jdbc;
+    private final VoucherRepository vouchers;
 
     ShopCatalogServiceImpl(VendorRepository vendors, MenuSectionRepository sections, MenuItemRepository items,
             OptionGroupRepository groups, OptionRepository options, OptionService optionService, ObjectStorage storage,
-            JdbcClient jdbc) {
+            JdbcClient jdbc, VoucherRepository vouchers) {
+        this.vouchers = vouchers;
         this.vendors = vendors;
         this.sections = sections;
         this.items = items;
@@ -200,6 +203,12 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
                             price, original, MenuItem.discountPercent(price, original)));
                     return Boolean.TRUE;
                 }).list();
+        Map<UUID, List<VoucherService.Offer>> deals = new HashMap<>();
+        for (var v : vouchers.findOffersOf(ids, java.time.Instant.now())) {
+            deals.computeIfAbsent(v.getVendorId(), k -> new ArrayList<>()).add(new VoucherService.Offer(v.getId(), v.getCode(),
+                    v.getDiscountType(), v.getDiscountValue(), v.getMaxDiscount(), v.getMinOrderValue(), v.getValidFrom(), v.getValidTo(),
+                    v.getMaxPerCustomer()));
+        }
         ZonedDateTime now = ZonedDateTime.now();
         Map<UUID, Vendor> found = new HashMap<>();
         for (Vendor v : vendors.findAllById(ids)) {
@@ -214,7 +223,7 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
                 continue;
             }
             Double distance = lat == null || lng == null ? null : GeoDistance.haversineKm(lat, lng, v.getLat(), v.getLng());
-            cards.add(new FeedCard(shop(v, distance, now), dishes.getOrDefault(id, List.of())));
+            cards.add(new FeedCard(shop(v, distance, now), dishes.getOrDefault(id, List.of()), deals.getOrDefault(id, List.of())));
         }
         return cards;
     }
@@ -232,6 +241,13 @@ class ShopCatalogServiceImpl implements ShopCatalogService {
             return opens.isPresent() ? new ShopSchedule(false, null, opens.getAsInt() / 1440 + 1, clock(opens.getAsInt()))
                     : new ShopSchedule(false, null, null, null);
         });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShopContact> contact(UUID shopId) {
+        return vendors.findById(shopId).filter(v -> v.getStatus() == VendorStatus.APPROVED)
+                .map(v -> new ShopContact(v.getPhone(), v.getWebsite(), v.getLat(), v.getLng()));
     }
 
     private static String clock(int minuteOfWeek) {

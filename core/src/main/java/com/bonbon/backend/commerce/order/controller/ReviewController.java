@@ -37,15 +37,16 @@ class ReviewController {
         this.reviews = reviews;
     }
 
-    @Operation(operationId = "reviewOrder", summary = "Đánh giá đơn", description = "Chỉ đơn của chính khách và đã giao (`DELIVERED`), mỗi đơn một đánh giá. Số sao 1–5, nhận xét tối đa 1000 ký tự (có thể bỏ trống). Điểm trung bình của quán được cập nhật ngay.")
+    @Operation(operationId = "reviewOrder", summary = "Đánh giá đơn", description = "Chỉ đơn của chính khách và đã giao (`DELIVERED`), mỗi đơn một đánh giá. Số sao 1–5, nhận xét tối đa 1000 ký tự (có thể bỏ trống), tối đa 5 ảnh đã tải lên trước. Điểm trung bình của quán được cập nhật ngay.")
     @ApiError(status = 404, code = "ORDER_NOT_FOUND", when = "Đơn không tồn tại hoặc không phải của người gọi.")
     @ApiError(status = 409, code = "REVIEW_NOT_ALLOWED", when = "Đơn chưa giao xong nên chưa đánh giá được.")
     @ApiError(status = 409, code = "ALREADY_REVIEWED", when = "Đơn này đã có đánh giá.")
+    @ApiError(status = 400, code = "INVALID_PHOTO", when = "Có ảnh không phải do chính khách tải lên, hoặc quá 5 ảnh.")
     @ApiResponse(responseCode = "201", description = "Đã tạo đánh giá.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ReviewViews.Review create(CurrentPrincipal principal, @PathVariable UUID orderId, @Valid @RequestBody ReviewRequests.Write request) {
-        return reviews.post(principal.id(), orderId, request.rating(), request.comment());
+        return reviews.post(principal.id(), orderId, request.rating(), request.comment(), request.photoKeys());
     }
 
     @Operation(operationId = "getMyOrderReview", summary = "Xem đánh giá của tôi", description = "Gồm hạn sửa (`editableUntil`), phản hồi của quán nếu có, và nhãn `hidden` kèm `hiddenReason` nếu quản trị đã ẩn đánh giá (khách vẫn thấy đánh giá của mình).")
@@ -63,7 +64,7 @@ class ReviewController {
     @ApiError(status = 409, code = "REVIEW_HIDDEN", when = "Đánh giá đã bị quản trị ẩn.")
     @PutMapping
     ReviewViews.Review edit(CurrentPrincipal principal, @PathVariable UUID orderId, @Valid @RequestBody ReviewRequests.Write request) {
-        return reviews.edit(principal.id(), orderId, request.rating(), request.comment());
+        return reviews.edit(principal.id(), orderId, request.rating(), request.comment(), request.photoKeys());
     }
 
     @Operation(operationId = "deleteMyOrderReview", summary = "Xoá đánh giá", description = "Trong 24 giờ kể từ lúc đăng; phản hồi của quán cũng mất theo. Đánh giá đã bị ẩn thì không xoá được. Sau khi xoá có thể đánh giá lại đơn.")

@@ -20,14 +20,13 @@ public final class ReportDtos {
     }
 
     public static final String TARGETS = "SHOP|MESSAGE|REVIEW|REVIEW_RESPONSE";
-    public static final String REASONS = "SPAM|OFFENSIVE|SCAM_OR_FRAUD|INAPPROPRIATE_IMAGE|FALSE_INFORMATION|OTHER";
 
     @Schema(name = "ReportRequest", description = "Báo cáo một cửa hàng, một tin nhắn, một đánh giá hoặc phản hồi của quán.")
     public record Create(
             @Schema(description = "`SHOP`, `MESSAGE`, `REVIEW` hoặc `REVIEW_RESPONSE`.") @NotNull @Pattern(regexp = TARGETS, message = "Loại nội dung không hợp lệ.") String targetType,
             @NotNull UUID targetId,
-            @Schema(description = "`SPAM`, `OFFENSIVE` (quấy rối, thù ghét, đe doạ), `SCAM_OR_FRAUD` (lừa đảo, đòi trả tiền ngoài ứng dụng), `INAPPROPRIATE_IMAGE`, `FALSE_INFORMATION`, `OTHER` (cần ghi chú).")
-            @NotNull @Pattern(regexp = REASONS, message = "Lý do không hợp lệ.") String reasonCode,
+            @Schema(description = "Mã lý do lấy từ `listReportReasonOptions` cho đúng loại nội dung, hoặc `OTHER` (Khác, cần ghi chú).")
+            @NotNull @Pattern(regexp = "^[A-Z][A-Z0-9_]{1,39}$", message = "Lý do không hợp lệ.") String reasonCode,
             @Schema(description = "Tối đa 500 ký tự; bắt buộc khi lý do là `OTHER`.") @Size(max = 500) String note) {
     }
 
@@ -49,7 +48,8 @@ public final class ReportDtos {
     }
 
     @Schema(name = "ReportRow", description = "Một báo cáo trong hàng đợi.")
-    public record Row(UUID id, String targetType, UUID targetId, String targetLabel, String reasonCode, String status, String decisionCode,
+    public record Row(UUID id, String targetType, UUID targetId, String targetLabel, String reasonCode,
+            @Schema(description = "Tên lý do như người báo cáo thấy.") String reasonLabel, String status, String decisionCode,
             @Schema(description = "Đã quá 24 giờ mà chưa quyết định.") boolean overdue,
             @Schema(description = "Người bị xử lý đã khiếu nại quyết định trước.") boolean contested,
             Instant createdAt) {
@@ -61,7 +61,8 @@ public final class ReportDtos {
 
     @Schema(name = "ReportDetail")
     public record Detail(
-            UUID id, String targetType, UUID targetId, String targetLabel, UUID targetVendorId, String reasonCode, String note,
+            UUID id, String targetType, UUID targetId, String targetLabel, UUID targetVendorId, String reasonCode,
+            @Schema(description = "Tên lý do như người báo cáo thấy.") String reasonLabel, String note,
             @Schema(description = "`CUSTOMER` hoặc `SELLER`.") String reporterSide,
             @Schema(description = "Báo cáo của người báo cáo trong 90 ngày: tổng số và số bị bác.") long reporterReports90d, long reporterDismissed90d,
             @Schema(description = "Số báo cáo trước đây về cùng người hoặc quán đã bị xử lý.") long targetActionedBefore,

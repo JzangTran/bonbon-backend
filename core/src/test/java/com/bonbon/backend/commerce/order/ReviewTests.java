@@ -21,6 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -30,6 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -141,7 +144,47 @@ class ReviewTests {
 
         // The shop list carries the same figures.
         call(null, get("/api/vendors/" + vendorId + "/reviews"), null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.ratingAverage").value(2.0)).andExpect(jsonPath("$.ratingCount").value(2));
+                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.ratingAverage").value(2.0)).andExpect(jsonPath("$.ratingCount").value(2))
+                // five stars down to one, and each writer's own count across shops
+                .andExpect(jsonPath("$.ratingBreakdown[0]").value(0)).andExpect(jsonPath("$.ratingBreakdown[2]").value(1))
+                .andExpect(jsonPath("$.ratingBreakdown[4]").value(1)).andExpect(jsonPath("$.items[0].rating").value(1))
+                .andExpect(jsonPath("$.items[0].reviewerReviewCount").value(2));
+        call(null, get("/api/vendors/" + vendorId + "/reviews?sort=TOP"), null).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].rating").value(3));
+        call(null, get("/api/vendors/" + vendorId + "/reviews?sort=OLDEST"), null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SORT"));
+    }
+
+    @Test
+    void photosGoWithTheReviewAndCanBeFilteredOn() throws Exception {
+        String key = JsonPath.read(mvc.perform(multipart("/api/reviews/photos").file(new MockMultipartFile("file", "a.png", "image/png", com.bonbon.backend.TestImages.PNG))
+                .header("Authorization", "Bearer " + customer)).andExpect(status().isOk()).andExpect(jsonPath("$.url").exists())
+                .andReturn().getResponse().getContentAsString(), "$.key");
+        String withPhoto = deliveredOrder();
+        String without = deliveredOrder();
+        // someone else's key is refused
+        call(customer, post("/api/orders/" + withPhoto + "/review"), Map.of("rating", 5, "photoKeys", List.of("review/" + UUID.randomUUID() + "/x.png")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PHOTO"));
+        call(customer, post("/api/orders/" + withPhoto + "/review"), Map.of("rating", 5, "comment", "Có ảnh", "photoKeys", List.of(key)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.photoUrls.length()").value(1)).andExpect(jsonPath("$.photoKeys[0]").value(key));
+        call(customer, post("/api/orders/" + without + "/review"), Map.of("rating", 4)).andExpect(status().isCreated());
+        call(null, get("/api/vendors/" + vendorId + "/reviews?withPhotos=true"), null).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].photoUrls[0]").exists()).andExpect(jsonPath("$.items[0].photoKeys").doesNotExist())
+                .andExpect(jsonPath("$.ratingCount").value(2));
+        // editing without the field keeps them, an empty list removes them
+        call(customer, put("/api/orders/" + withPhoto + "/review"), Map.of("rating", 4)).andExpect(jsonPath("$.photoUrls.length()").value(1));
+        call(customer, put("/api/orders/" + withPhoto + "/review"), Map.of("rating", 4, "photoKeys", List.of())).andExpect(jsonPath("$.photoUrls").doesNotExist());
+        call(null, get("/api/vendors/" + vendorId + "/reviews?withPhotos=true"), null).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void theShopDetailsCarryContactAndBestSellers() throws Exception {
+        call(seller, patch("/api/merchant/shop"), Map.of("website", "ftp://quan")).andExpect(status().isBadRequest());
+        call(seller, patch("/api/merchant/shop"), Map.of("website", "https://quan.example")).andExpect(status().isOk());
+        call(null, get("/api/vendors/" + vendorId + "/place-info"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.website").value("https://quan.example")).andExpect(jsonPath("$.phone").value("0912345678"))
+                .andExpect(jsonPath("$.lat").exists()).andExpect(jsonPath("$.featured[0].id").value(dishId));
+        call(seller, patch("/api/merchant/shop"), Map.of("website", "")).andExpect(status().isOk());
+        call(null, get("/api/vendors/" + vendorId + "/place-info"), null).andExpect(jsonPath("$.website").doesNotExist());
     }
 
     @Test

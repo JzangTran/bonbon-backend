@@ -48,15 +48,19 @@ public interface ReviewService {
     /** Removes the reply, within the edit window. */
     void deleteResponse(UUID vendorId, UUID reviewId);
 
-    ReviewViews.Review post(UUID customerId, UUID orderId, int rating, String comment);
+    ReviewViews.Review post(UUID customerId, UUID orderId, int rating, String comment, java.util.List<String> photoKeys);
 
     ReviewViews.Review mine(UUID customerId, UUID orderId);
 
-    ReviewViews.Review edit(UUID customerId, UUID orderId, int rating, String comment);
+    ReviewViews.Review edit(UUID customerId, UUID orderId, int rating, String comment, java.util.List<String> photoKeys);
 
     void delete(UUID customerId, UUID orderId);
 
-    ReviewViews.Page forShop(UUID vendorId, int page, int size);
+    /** {@code topRated}: highest stars first (newest among equals); otherwise newest first. */
+    ReviewViews.Page forShop(UUID vendorId, boolean topRated, boolean withPhotosOnly, int page, int size);
+
+    /** A photo the customer is about to add to a review; the key goes into {@code photoKeys}. */
+    ReviewViews.PhotoUpload uploadPhoto(UUID customerId, org.springframework.web.multipart.MultipartFile file);
 
     void refreshRating(UUID vendorId);
 

@@ -260,9 +260,15 @@ class HomeFeedTests {
         feed.clearCache();
 
         feedAt(baseLat, baseLng).andExpect(jsonPath("$.items[*].shop.id", contains(near, low, far)));
+        // a card carries the shop's vouchers usable now, for the deal chips under its rating
+        feedAt(baseLat, baseLng).andExpect(jsonPath("$.items[1].deals[0].code").value("GIAM10")).andExpect(jsonPath("$.items[0].deals").isEmpty());
         feedAt(baseLat, baseLng, "sort", "RATING").andExpect(jsonPath("$.items[*].shop.id", contains(far, near, low)));
         feedAt(baseLat, baseLng, "highlyRated", "true").andExpect(jsonPath("$.items[*].shop.id", contains(near, far)));
         feedAt(baseLat, baseLng, "nearby", "true").andExpect(jsonPath("$.items[*].shop.id", contains(near, low)));
+        // the search bar of a scope page: a shop's name or one of its dishes, accents ignored, within the same filters
+        feedAt(baseLat, baseLng, "q", "co voucher").andExpect(jsonPath("$.items[*].shop.id", contains(low)));
+        feedAt(baseLat, baseLng, "q", "sao", "nearby", "true").andExpect(jsonPath("$.items[*].shop.id", contains(near, low)));
+        feedAt(baseLat, baseLng, "q", "x".repeat(101)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_QUERY"));
         feedAt(baseLat, baseLng, "promotions", "true").andExpect(jsonPath("$.items[*].shop.id", contains(low, far)));
         feedAt(baseLat, baseLng, "promotions", "true", "highlyRated", "true").andExpect(jsonPath("$.items[*].shop.id", contains(far)));
         feedAt(baseLat, baseLng, "sort", "SOMETHING").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
