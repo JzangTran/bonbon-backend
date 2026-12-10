@@ -61,7 +61,9 @@ public final class OrderViews {
             @Schema(description = "Vắng mặt khi quán chưa báo sự cố.") DeliveryIncident incident,
             @Schema(description = "Giờ dự kiến tới: thời gian giao thường lệ trong khu, hoặc theo sự cố quán báo gần nhất.") Instant expectedBy,
             @Schema(description = "Đã quá giờ dự kiến.") boolean late,
-            @Schema(description = "Khách được huỷ miễn phí (đơn trễ hoặc quán đã báo sự cố); tiền đã trả online được hoàn đủ.") boolean customerMayCancel) {
+            @Schema(description = "Khách được huỷ miễn phí (đơn trễ hoặc quán đã báo sự cố); tiền đã trả online được hoàn đủ.") boolean customerMayCancel,
+            @Schema(description = "Chỉ khi đơn đi trong chuyến giao ghép: đây là điểm dừng thứ mấy.") Integer runStop,
+            @Schema(description = "Chỉ khi đơn đi trong chuyến giao ghép: chuyến có bao nhiêu đơn.") Integer runSize) {
 
         public static DeliveryWatch of(com.bonbon.backend.commerce.order.services.DeliveryProblemService.Watch w) {
             if (w == null) {
@@ -69,7 +71,7 @@ public final class OrderViews {
             }
             var i = w.incident();
             return new DeliveryWatch(i == null ? null : new DeliveryIncident(i.reason(), i.note(), i.delayMinutes(), i.reportedAt()),
-                    w.expectedBy(), w.late(), w.customerMayCancel());
+                    w.expectedBy(), w.late(), w.customerMayCancel(), w.runStop(), w.runSize());
         }
     }
 
