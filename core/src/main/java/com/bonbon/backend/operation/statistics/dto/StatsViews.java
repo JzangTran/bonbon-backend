@@ -71,4 +71,21 @@ public final class StatsViews {
             @Schema(description = "Nơi khách mở trang quán, nhiều nhất trước.") List<InsightClient.Source> sources,
             @Schema(description = "Tối đa 10 từ được nhiều người quanh quán tìm nhất trong kỳ.") List<InsightClient.Term> terms) {
     }
+
+    @Schema(name = "DeliveryRunStats", description = "Đơn đã giao trong khoảng (theo lúc giao): đi trong chuyến giao ghép so với đi lẻ.")
+    public record DeliveryRuns(LocalDate from, LocalDate to,
+            @Schema(description = "Số chuyến giao có đơn đã giao trong khoảng.") long runs,
+            long batchedOrders, long singleOrders,
+            @Schema(description = "Số đơn trung bình mỗi chuyến; vắng khi chưa có chuyến.") Double ordersPerRun,
+            @Schema(description = "Phút trung bình từ lúc ra giao tới lúc giao xong, đơn gom.") Double batchedMinutes,
+            @Schema(description = "Như trên, đơn đi lẻ.") Double singleMinutes,
+            @Schema(description = "Tỉ lệ (0–1) đơn gom bị tính trễ.") Double batchedLateShare,
+            @Schema(description = "Tỉ lệ (0–1) đơn đi lẻ bị tính trễ.") Double singleLateShare) {
+
+        public static DeliveryRuns of(LocalDate from, LocalDate to, com.bonbon.backend.commerce.order.services.OrderSalesService.RunStats s) {
+            Double perRun = s.runs() == 0 ? null : Math.round(s.batchedOrders() * 100.0 / s.runs()) / 100.0;
+            return new DeliveryRuns(from, to, s.runs(), s.batchedOrders(), s.singleOrders(), perRun, s.batchedMinutes(), s.singleMinutes(),
+                    s.batchedLateShare(), s.singleLateShare());
+        }
+    }
 }

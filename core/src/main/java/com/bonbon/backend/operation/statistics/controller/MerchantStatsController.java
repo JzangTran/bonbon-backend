@@ -49,6 +49,15 @@ class MerchantStatsController {
         return statistics.topDishes(principal, from, to, limit);
     }
 
+    @Operation(operationId = "getShopDeliveryRunStats", summary = "Chuyến giao: đơn gom so với đơn lẻ", description = "Đơn đã giao trong khoảng `from`–`to` (mặc định 30 ngày gần nhất, theo lúc giao, giờ Việt Nam): số chuyến, đơn mỗi chuyến, thời gian giao trung bình và tỉ lệ trễ của đơn gom so với đơn đi lẻ.")
+    @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
+    @ApiError(status = 400, code = "INVALID_RANGE", when = "`from` sau `to`.")
+    @GetMapping("/delivery-runs")
+    StatsViews.DeliveryRuns deliveryRuns(CurrentPrincipal principal, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return statistics.deliveryRuns(principal, from, to);
+    }
+
     @Operation(operationId = "getDishTrends", summary = "Xu hướng bán của từng món", description = "Số phần đã bán của mỗi món theo tuần trong 8 tuần gần nhất (đơn đã giao, theo lúc giao; mỗi tuần là 7 ngày tính lùi từ lúc xem), tuần cũ nhất trước. Món không bán được phần nào trong 8 tuần không có trong danh sách. Dùng để vẽ đường xu hướng cạnh từng món trong thực đơn.")
     @ApiError(status = 409, code = "SHOP_NOT_APPROVED", when = "Người gọi chưa có cửa hàng được duyệt.")
     @GetMapping("/dish-trends")

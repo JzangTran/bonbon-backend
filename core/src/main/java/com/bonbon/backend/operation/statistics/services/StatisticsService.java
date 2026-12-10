@@ -123,6 +123,17 @@ public class StatisticsService {
         return new StatsViews.TopDishes(start, end, items);
     }
 
+    /** Run-delivered orders against lone ones for the caller's shop, between `from` and `to` (default the last 30 days). */
+    @Transactional(readOnly = true)
+    public StatsViews.DeliveryRuns deliveryRuns(CurrentPrincipal caller, LocalDate from, LocalDate to) {
+        LocalDate end = to == null ? LocalDate.now(VIETNAM) : to;
+        LocalDate start = from == null ? end.minusDays(29) : from;
+        if (start.isAfter(end)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_RANGE", "`from` không được sau `to`.");
+        }
+        return StatsViews.DeliveryRuns.of(start, end, sales.deliveryRuns(vendorOf(caller), startOf(start), startOf(end.plusDays(1))));
+    }
+
     /** How many weeks a dish trend covers. */
     static final int TREND_WEEKS = 8;
 

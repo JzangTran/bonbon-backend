@@ -25,6 +25,17 @@ public interface OrderSalesService {
      */
     List<DishWeeks> weeklyDishSales(UUID vendorId, Instant now, int weeks);
 
+    /**
+     * Delivered orders that went out in a delivery run next to those that went alone, delivered from `from` up to `to`;
+     * for one shop, or every shop when {@code vendorId} is null. Minutes are from leaving the shop to delivered; averages are null
+     * when there is nothing to average.
+     */
+    RunStats deliveryRuns(UUID vendorId, Instant from, Instant to);
+
+    record RunStats(long runs, long batchedOrders, long singleOrders, Double batchedMinutes, Double singleMinutes, Double batchedLateShare,
+            Double singleLateShare) {
+    }
+
     record Bucket(LocalDate start, long orders, long revenue) {
     }
 
